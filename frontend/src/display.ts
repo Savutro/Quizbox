@@ -685,6 +685,10 @@ function render() {
     activeScreenTransition?.skipTransition();
     const transition = document.startViewTransition(renderImmediately);
     activeScreenTransition = transition;
+    // A newer scene can skip this transition before its first frame.
+    transition.ready.catch((error: unknown) => {
+      if (!(error instanceof DOMException && error.name === "AbortError")) throw error;
+    });
     transition.finished.finally(() => {
       if (activeScreenTransition === transition) {
         activeScreenTransition = null;

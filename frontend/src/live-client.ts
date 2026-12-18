@@ -1,27 +1,47 @@
 import type * as Api from "./contracts";
 export type Role = "host" | "display" | "player";
-export interface Snapshot {
+export type PlayerOrdering = Api.RoundState<
+  Omit<Api.OrderRound, "teamOrders" | "correctItems" | "rowPoints" | "roundPoints">
+>;
+export type PlayerListing = Api.RoundState<Omit<Api.ListRound, "drafts" | "review">>;
+export type PlayerSync = Omit<Api.Sync, "connectedParticipantIds"> & { connectedParticipantIds: string[] };
+export interface Channels {
   revision: number;
+  presenceRevision: number;
   presentation: Api.Presentation;
+  roster: Api.Roster;
   buzzer: Api.Buzzer;
   teamLobby: Api.Lobby;
+
+  [channel: string]: unknown;
+}
+export interface Snapshot extends Channels {
   ordering: Api.Ordering;
   listing: Api.Listing;
   sync: Api.Sync;
-  [channel: string]: unknown;
 }
-export interface LiveOptions {
+export interface PlayerSnapshot extends Channels {
+  ordering: PlayerOrdering;
+  listing: PlayerListing;
+  sync: PlayerSync;
+}
+export interface DisplaySnapshot extends Channels {
+  ordering: Api.RoundState<Omit<Api.OrderRound, "correctItems" | "teamOrder">>;
+  listing: Api.RoundState<Omit<Api.ListRound, "drafts" | "teamItems" | "teamSubmitted">>;
+  sync: Omit<Api.Sync, "connectedParticipantIds" | "selfParticipantId">;
+}
+export interface LiveOptions<S extends Channels = Snapshot> {
   role: Role;
   identity?: () => Record<string, string | number | null>;
-  onSnapshot: (snapshot: Snapshot) => void;
+  onSnapshot: (snapshot: S) => void;
   onConnectionChange?: (connected: boolean) => void;
 }
-export function createLiveConnection({
+export function createLiveConnection<S extends Channels = Snapshot>({
   role,
   identity = () => ({}),
   onSnapshot,
   onConnectionChange = () => {},
-}: LiveOptions) {
+}: LiveOptions<S>) {
   let socket: WebSocket;
   let stopped = false;
   let retryTimer: number | undefined;
@@ -38,14 +58,28 @@ export function createLiveConnection({
   function connect() {
     if (stopped) return;
     signature = query();
-    const url = new URL("/ws/live", location.href);
+    const url = new URL("/api/v1/live", location.href);
     url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
     url.search = signature;
     socket = new WebSocket(url);
     let ready = false;
     socket.onmessage = (event) => {
-      const message = JSON.parse(event.data);
-      if (message.type !== "snapshot") return;
+      let message;
+      try {
+        message = JSON.parse(event.data);
+      } catch {
+        socket.close();
+        return;
+      }
+      if (
+        message?.type !== "snapshot" ||
+        typeof message.data?.presentation?.screen !== "string" ||
+        !message.data.roster ||
+        !message.data.teamLobby
+      ) {
+        socket.close();
+        return;
+      }
       attempts = 0;
       if (!ready) onConnectionChange(true);
       ready = true;

@@ -1,11 +1,12 @@
+import { timerControl, timerSeconds } from "../../components/timer";
 import type * as Api from "../../contracts";
 import { publishSync } from "../../presentation-host.js";
-import { state, applyAward, recordAnalyticsEvent, saveState } from "../../store.js";
+import { state, commitSession } from "../../store.js";
 import { renderScoreboard } from "../../scoreboard.js";
-import { hostCommand, readChannel } from "../../slot-api.js";
+import { readChannel } from "../../slot-api.js";
 import { confirmAction } from "../../confirm-dialog.js";
 import { subscribeHostState } from "../../host/live-state.js";
-import { isGameSnapshot } from "../control-state.js";
+import { moduleCommands } from "../control-state.js";
 import { formatInteger } from "../../format-number.js";
 
 let root: HTMLElement;
@@ -16,36 +17,7 @@ let events: () => void;
 let ticker: number;
 let rulesButton: HTMLButtonElement;
 
-async function request(action: string, extra: object = {}) {
-  const response = await hostCommand("sync", { action, ...extra });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
-  if (isGameSnapshot(payload)) render(payload);
-  return payload;
-}
-
-function timerControl(seconds: number) {
-  const label = document.createElement("label");
-  label.className = "sync-time-control";
-  label.append("Zeit (Sekunden)");
-  const input = document.createElement("input");
-  input.type = "number";
-  input.min = "1";
-  input.step = "1";
-  input.required = true;
-  input.value = String(seconds);
-  label.append(input);
-  return { label, input };
-}
-
-function timerSeconds(input: HTMLInputElement) {
-  const seconds = input.valueAsNumber;
-  if (!Number.isInteger(seconds) || seconds <= 0) {
-    input.focus();
-    throw new Error("Die Zeit muss eine positive Ganzzahl sein.");
-  }
-  return seconds;
-}
+const request = moduleCommands("sync", render);
 
 function button(
   label: string,
@@ -219,11 +191,7 @@ function renderOverview() {
           return;
         }
         await request("prepare", {
-          question: {
-            ...question,
-            timeLimitSeconds: state.config!.games.sync!.timeLimitSeconds,
-            pointsPerSync: state.config!.games.sync!.pointsPerSync,
-          },
+          question: { id: question.id },
         });
       },
     );
@@ -262,7 +230,7 @@ function renderPrepared(round: Api.SyncRound) {
   panel.className = "sync-prompt-panel";
   const prompt = document.createElement("h2");
   prompt.textContent = round.prompt;
-  const timer = timerControl(round.timeLimitSeconds);
+  const timer = timerControl(round.timeLimitSeconds, "sync");
   const actions = document.createElement("div");
   actions.className = "sync-actions";
   actions.append(
@@ -365,28 +333,10 @@ async function confirmReset(trigger: HTMLButtonElement) {
 }
 
 async function distribute() {
-  const award = await request("awards");
-  if (applyAward(award.awardId, award.awards, "sync")) {
-    const round = syncState.round!;
-    recordAnalyticsEvent({
-      id: `sync:${award.awardId}`,
-      type: "sync-round",
-      questionId: round.questionId,
-      prompt: round.prompt,
-      teams: round.results.flatMap((result) => {
-        const mapping = syncState.syncTeams.find(({ id }) => id === result.syncTeamId);
-        return (mapping?.quizTeamIndices || []).map((teamIndex) => ({
-          teamIndex,
-          syncTeamId: result.syncTeamId,
-          synced: result.synced,
-          points: result.points,
-        }));
-      }),
-    });
-    renderScoreboard();
-  }
-  await saveState();
-
+  const round = syncState.round;
+  if (!round) return;
+  await commitSession({ action: "distribute", game: "sync", roundId: round.id });
+  renderScoreboard();
   await publishSync();
 }
 
@@ -412,10 +362,6 @@ export async function mount(element: HTMLElement, { showRules }: { showRules: ()
       statusLine.textContent = error instanceof Error ? error.message : String(error);
     }),
   );
-  await request("configure", {
-    teams: state.teams.map((team) => team.name),
-    questionIds: state.config!.games.sync!.questions.map((question) => question.id),
-  });
   await publishSync();
   render(await readChannel("sync"));
   events = subscribeHostState("sync", (snapshot) => {

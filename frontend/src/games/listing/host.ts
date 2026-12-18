@@ -1,12 +1,13 @@
+import { timerControl, timerSeconds } from "../../components/timer";
 import type * as Api from "../../contracts";
 import { publishListing } from "../../presentation-host.js";
-import { state, applyAward, recordAnalyticsEvent, saveState } from "../../store.js";
+import { state, commitSession, saveState } from "../../store.js";
 import { renderScoreboard } from "../../scoreboard.js";
 import { formatInteger } from "../../format-number.js";
-import { hostCommand, readChannel } from "../../slot-api.js";
+import { readChannel } from "../../slot-api.js";
 import { confirmAction } from "../../confirm-dialog.js";
 import { subscribeHostState } from "../../host/live-state.js";
-import { isGameSnapshot } from "../control-state.js";
+import { moduleCommands } from "../control-state.js";
 import { listingPlacementPoints } from "../../listing-points.js";
 
 let root: HTMLElement;
@@ -41,39 +42,10 @@ function publishQuestionSelection(highlightedQuestionId: string | null) {
   publishListing(questionSelection(highlightedQuestionId)).catch(() => undefined);
 }
 
-async function request(action: string, extra: object = {}) {
-  const response = await hostCommand("listing", { action, ...extra });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
-  if (isGameSnapshot(payload)) render(payload);
-  return payload;
-}
+const request = moduleCommands("listing", render);
 
 function setStatus(message = "") {
   statusLine.textContent = message;
-}
-
-function timerControl(seconds: number) {
-  const label = document.createElement("label");
-  label.className = "listing-time-control";
-  label.append("Zeit (Sekunden)");
-  const input = document.createElement("input");
-  input.type = "number";
-  input.min = "1";
-  input.step = "1";
-  input.required = true;
-  input.value = String(seconds);
-  label.append(input);
-  return { label, input };
-}
-
-function timerSeconds(input: HTMLInputElement) {
-  const seconds = input.valueAsNumber;
-  if (!Number.isInteger(seconds) || seconds <= 0) {
-    input.focus();
-    throw new Error("Die Zeit muss eine positive Ganzzahl sein.");
-  }
-  return seconds;
 }
 
 function button(
@@ -193,13 +165,13 @@ function renderPreview() {
   prompt.textContent = question.prompt;
   const details = document.createElement("p");
   details.textContent = `Platzierungspunkte ${listingPlacementPoints(state.teams.length).join(" / ")}`;
-  const timer = timerControl(question.timeLimitSeconds);
+  const timer = timerControl(question.timeLimitSeconds, "listing");
   const actions = document.createElement("div");
   actions.className = "listing-actions";
   actions.append(
     button("Starten", "primary-button", () =>
       request("start", {
-        question: { ...question, timeLimitSeconds: timerSeconds(timer.input) },
+        question: { id: question.id, timeLimitSeconds: timerSeconds(timer.input) },
       }),
     ),
     button("Zurück", "secondary-button", async () => {
@@ -416,28 +388,10 @@ function renderResults(round: Api.ListRound) {
 }
 
 async function distribute() {
-  const award = await request("awards");
-  if (applyAward(award.awardId, award.awards, "listing")) {
-    const round = listingState.round!;
-    recordAnalyticsEvent({
-      id: `listing:${award.awardId}`,
-      type: "listing-round",
-      questionId: round.questionId,
-      title: round.title,
-      teams: round.results.map((result) => ({
-        teamIndex: result.teamIndex,
-        place: result.place,
-        points: result.points,
-        accepted: result.items.filter(({ status }) => status === "counted").length,
-        rejected: result.items.filter(({ status }) => status === "rejected").length,
-        duplicate: result.items.filter(({ status }) => status === "duplicate").length,
-        penalized: result.items.filter(({ status }) => status === "penalized").length,
-      })),
-    });
-    renderScoreboard();
-  }
-  await saveState();
-
+  const round = listingState.round;
+  if (!round) return;
+  await commitSession({ action: "distribute", game: "listing", roundId: round.id });
+  renderScoreboard();
   await publishListing(questionSelection());
 }
 
@@ -460,10 +414,6 @@ export async function mount(element: HTMLElement, { showRules }: { showRules: ()
   rulesButton.addEventListener("click", () =>
     showRules().catch((error) => setStatus(error instanceof Error ? error.message : String(error))),
   );
-  await request("configure", {
-    teams: state.teams.map((team) => team.name),
-    questionIds: state.config!.games.listing!.questions.map((question) => question.id),
-  });
   selectedQuestion = null;
   listingState = await readChannel("listing");
   const questionCount = state.config!.games.listing!.questions.length;

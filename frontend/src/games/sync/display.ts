@@ -1,3 +1,4 @@
+import type { AnimationContext, SceneContext } from "../../display/modules";
 import { element } from "../../display/dom.js";
 import { formatInteger } from "../../format-number.js";
 import type { GameState, TimedRound } from "../../display/types.js";
@@ -95,3 +96,57 @@ export function sync(syncState: SyncState) {
 }
 
 export const scenes = { sync: (_presentation: unknown, _root: HTMLElement, state: SyncState) => sync(state) };
+
+export function sceneKey({ presentation, snapshot }: SceneContext) {
+  if (presentation.screen === "sync") {
+    const round = snapshot.sync?.round;
+    if (!snapshot.sync?.rosterLocked) return "sync:lobby";
+    if (!round) return "sync:waiting";
+    const view = ["results", "distributed"].includes(round.phase) ? "results" : round.phase;
+    return `sync:${round.id}:${view}`;
+  }
+  return presentation.screen;
+}
+const animatedSyncRounds = new Set<string>();
+export function animation({
+  presentation,
+  nextPresentation,
+  root,
+  awards: changes,
+  snapshot,
+}: AnimationContext) {
+  const round = snapshot.sync?.round;
+  if (
+    !presentation ||
+    presentation.screen !== "sync" ||
+    nextPresentation.screen !== "sync" ||
+    !round ||
+    animatedSyncRounds.has(round.id) ||
+    !["results", "distributed"].includes(round.phase) ||
+    !Array.isArray(round.results)
+  )
+    return null;
+  const resultBySyncTeam = new Map(round.results.map((result) => [result.syncTeamId, result]));
+  const expectedPoints = new Map<number, number>();
+  snapshot.sync.syncTeams.forEach((team) =>
+    team.quizTeamIndices.forEach((teamIndex) => {
+      expectedPoints.set(teamIndex, resultBySyncTeam.get(team.id)?.points || 0);
+    }),
+  );
+  const awards = changes;
+  if (
+    !awards.some(({ points }) => points > 0) ||
+    awards.some(({ points, teamIndex }) => points !== (expectedPoints.get(teamIndex) || 0))
+  )
+    return null;
+  const origins = awards.map(({ teamIndex }) => {
+    const syncTeam = snapshot.sync.syncTeams.find((team) => team.quizTeamIndices.includes(teamIndex));
+    return (
+      root
+        .querySelector(`.sync-result-team[data-sync-team-id="${syncTeam?.id}"] .sync-result-points`)
+        ?.getBoundingClientRect() || null
+    );
+  });
+  animatedSyncRounds.add(round.id);
+  return { awards: awards.filter(({ points }) => points > 0), origins };
+}

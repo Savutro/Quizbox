@@ -13,29 +13,39 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"quizbox/internal/game"
 	"strings"
 	"sync"
 	"time"
+
+	"quizbox/internal/export"
+	"quizbox/internal/game"
+	"quizbox/internal/library"
+	"quizbox/internal/network"
+	"quizbox/internal/quiz"
+	"quizbox/internal/session"
+	"quizbox/internal/storage"
 )
 
 type App struct {
-	mu      sync.Mutex
-	defs    game.Registry
-	lib     Library
-	session Session
-	clients map[*client]bool
-	files   http.Handler
-	join    game.View
-	now     func() time.Time
+	config   quiz.Config
+	presence uint64
+	mu       sync.Mutex
+	defs     game.Registry
+	lib      library.Library
+	session  session.Session
+	pending  *playerBatch
+	clients  map[*client]bool
+	files    http.Handler
+	join     game.View
+	now      func() time.Time
 }
 
 func New(root string, web fs.FS, defs game.Registry, ip string, port int) (*App, error) {
-	a := &App{defs: defs, lib: Library{Root: root}, clients: map[*client]bool{}, files: http.FileServerFS(web), now: time.Now}
-	if err := os.MkdirAll(a.lib.dir(""), 0755); err != nil {
+	a := &App{defs: defs, lib: library.Library{Root: root}, clients: map[*client]bool{}, files: http.FileServerFS(web), now: time.Now}
+	if err := os.MkdirAll(a.lib.Dir(""), 0755); err != nil {
 		return nil, err
 	}
-	data, _ := os.ReadFile(a.lib.selection())
+	data, _ := os.ReadFile(a.lib.Selection())
 	if err := a.activate(strings.TrimSpace(string(data))); err != nil {
 		slog.Warn("Cannot restore last instance", "error", err)
 		if err = a.activate(""); err != nil {
@@ -45,15 +55,8 @@ func New(root string, web fs.FS, defs game.Registry, ip string, port int) (*App,
 	if port < 1 || port > 65535 || ip != "" && net.ParseIP(ip).To4() == nil {
 		return nil, errors.New("Invalid port or IPv4 address")
 	}
-	if ip == "" {
-		addrs, _ := net.InterfaceAddrs()
-		for _, addr := range addrs {
-			n, ok := addr.(*net.IPNet)
-			if ok && n.IP.To4() != nil && n.IP.IsPrivate() {
-				ip = n.IP.String()
-				break
-			}
-		}
+	if ips := network.Addresses(); ip == "" && len(ips) > 0 {
+		ip = ips[0].IP
 	}
 	local := fmt.Sprintf("http://localhost:%d", port)
 	join := local + "/player"
@@ -65,6 +68,7 @@ func New(root string, web fs.FS, defs game.Registry, ip string, port int) (*App,
 }
 
 func (a *App) JoinURL() string { return a.join["joinUrl"].(string) }
+
 func host(r *http.Request) bool {
 	peer, _, _ := net.SplitHostPort(r.RemoteAddr)
 	name := r.URL.Hostname()
@@ -83,12 +87,12 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Forbidden", 403)
 		return
 	}
-	if path == "/ws/live" {
+	if path == "/api/v1/live" {
 		a.live(w, r, local)
 		return
 	}
 	if strings.HasPrefix(path, "/api/") {
-		if !local && path != "/api/player/commands" {
+		if !local && path != "/api/v1/player/commands" {
 			http.Error(w, "Forbidden", 403)
 			return
 		}
@@ -103,7 +107,7 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
 		l := a.lib
 		a.mu.Unlock()
-		file, ok := l.media(path, local)
+		file, ok := l.Media(path, local)
 		if !ok {
 			http.NotFound(w, r)
 			return
@@ -142,14 +146,30 @@ func respond(w http.ResponseWriter, status int, v any) {
 }
 
 func failure(w http.ResponseWriter, status int, err error) {
-	respond(w, status, game.View{"error": err.Error()})
+	code := "invalid_command"
+	if errors.Is(err, game.Stale) {
+		code = "stale_session"
+	} else if status >= 500 {
+		code = "storage_failure"
+		slog.Error("request failed", "error", err)
+		err = errors.New("Spielstand konnte nicht gespeichert werden.")
+	}
+	respond(w, status, game.View{"code": code, "error": err.Error()})
 }
 
 func (a *App) api(w http.ResponseWriter, r *http.Request, local bool) {
 	var data []byte
+	if strings.HasPrefix(r.URL.Path, "/api/v1/instances/") {
+		if !local {
+			failure(w, 403, game.Invalid)
+			return
+		}
+		a.instance(w, r)
+		return
+	}
 	if r.Method == "POST" {
 		limit := int64(2 << 20)
-		if r.URL.Path == "/api/final-export" {
+		if r.URL.Path == "/api/v1/exports" {
 			limit = 32 << 20
 		}
 		var err error
@@ -160,6 +180,10 @@ func (a *App) api(w http.ResponseWriter, r *http.Request, local bool) {
 		}
 	} else if r.Method != "GET" || !local {
 		failure(w, 405, game.Invalid)
+		return
+	}
+	if r.Method == "POST" && (r.URL.Path == "/api/v1/commands" || r.URL.Path == "/api/v1/player/commands") {
+		a.handleCommand(w, r, data)
 		return
 	}
 	a.mu.Lock()
@@ -174,17 +198,17 @@ func (a *App) api(w http.ResponseWriter, r *http.Request, local bool) {
 	}
 	if r.Method == "GET" {
 		switch r.URL.Path {
-		case "/api/buzzer/info":
+		case "/api/v1/info":
 			respond(w, 200, a.join)
-		case "/api/quiz-library":
-			respond(w, 200, a.lib.list())
-		case "/api/state":
+		case "/api/v1/library":
+			respond(w, 200, a.lib.List())
+		case "/api/v1/session":
 			if a.session.State == nil {
 				failure(w, 404, game.Invalid)
 				return
 			}
 			respond(w, 200, a.session.State)
-		case "/api/host/snapshot":
+		case "/api/v1/snapshot":
 			respond(w, 200, a.snapshot(game.Viewer{Role: "host"}))
 		default:
 			http.NotFound(w, r)
@@ -192,46 +216,23 @@ func (a *App) api(w http.ResponseWriter, r *http.Request, local bool) {
 		return
 	}
 	switch r.URL.Path {
-	case "/api/quiz-library/control":
+	case "/api/v1/instances":
+		var create struct{ Name, VariationID string }
+		if json.Unmarshal(data, &create) != nil {
+			failure(w, 400, game.Invalid)
+			return
+		}
+		data, _ = json.Marshal(game.View{"action": "create", "name": create.Name, "variationId": create.VariationID})
 		if err := a.library(data); err != nil {
 			failure(w, 400, err)
 			return
 		}
 		a.broadcast()
-		respond(w, 200, a.lib.list())
-	case "/api/final-export":
-		result, err := a.export(data)
+		respond(w, 200, a.lib.List())
+	case "/api/v1/exports":
+		result, err := export.Save(filepath.Join(a.lib.Dir(a.lib.Active), "results"), a.session.State, data, a.defs)
 		if err != nil {
 			failure(w, 400, err)
-			return
-		}
-		respond(w, 200, result)
-	case "/api/host/commands", "/api/player/commands":
-		var e Envelope
-		if json.Unmarshal(data, &e) != nil || a.lib.Active == "" {
-			failure(w, 400, game.Invalid)
-			return
-		}
-		v := game.Viewer{Role: "host"}
-		if r.URL.Path == "/api/player/commands" {
-			c, err := game.Decode(e.Payload)
-			if err != nil || len(c.DeviceID) < 8 || len(c.DeviceID) > 100 {
-				failure(w, 400, game.Invalid)
-				return
-			}
-			v.Role = "player"
-			v.Device = c.DeviceID
-		} else if e.InstanceName != a.lib.Active {
-			failure(w, 409, game.Stale)
-			return
-		}
-		result, err := a.execute(v, e)
-		if err != nil {
-			status := 400
-			if errors.Is(err, game.Stale) {
-				status = 409
-			}
-			failure(w, status, err)
 			return
 		}
 		respond(w, 200, result)
@@ -240,29 +241,13 @@ func (a *App) api(w http.ResponseWriter, r *http.Request, local bool) {
 	}
 }
 
-func (a *App) execute(v game.Viewer, e Envelope) (game.View, error) {
-	// Mutate a private candidate. Failed validation or writes leave live state unchanged.
-	next := a.session.clone()
-	result, err := next.apply(a.context(v), e, a.defs)
-	if err != nil {
-		return nil, err
-	}
-	if e.Type == "state" && a.session.State == nil {
-		a.lib.Meta.Started = a.now().UTC().Format(time.RFC3339)
-		if err = a.lib.saveMeta(); err != nil {
-			return nil, err
-		}
-	}
-	return result, a.commit(next)
-}
-
-func (a *App) commit(next Session) error {
+func (a *App) commit(next session.Session) error {
 	next.Revision++
-	data, err := json.Marshal(next)
+	data, err := next.MarshalDurable()
 	if err != nil {
 		return err
 	}
-	if err = atomicWrite(filepath.Join(a.lib.dir(a.lib.Active), "session.json"), data); err != nil {
+	if err = storage.AtomicWrite(filepath.Join(a.lib.Dir(a.lib.Active), "session.json"), data); err != nil {
 		return err
 	}
 	a.session = next
@@ -271,26 +256,14 @@ func (a *App) commit(next Session) error {
 }
 
 func (a *App) expire() error {
-	now := a.now().UnixMilli()
-	for _, d := range a.defs {
-		if len(a.session.Games[d.Channel]) == 0 {
-			continue
-		}
-		m, err := a.session.load(d)
-		if err != nil {
-			return err
-		}
-		if m.Expire(now) {
-			next := a.session.clone()
-			if err = next.store(d, m); err != nil {
-				return err
-			}
-			if err = a.commit(next); err != nil {
-				return err
-			}
-		}
+	if err := a.flushPlayers(); err != nil {
+		return err
 	}
-	return nil
+	next, changed, err := a.session.Expire(a.now().UnixMilli(), a.defs)
+	if err != nil || !changed {
+		return err
+	}
+	return a.commit(next)
 }
 
 func (a *App) Run(ctx context.Context) {
@@ -309,4 +282,39 @@ func (a *App) Run(ctx context.Context) {
 			}
 		}
 	}
+}
+
+func (a *App) instance(w http.ResponseWriter, r *http.Request) {
+	id, tail, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/api/v1/instances/"), "/")
+	cmd := game.View{"name": id}
+	switch {
+	case r.Method == "DELETE" && tail == "":
+		cmd["action"] = "delete"
+	case r.Method == "POST" && tail == "activate":
+		cmd["action"] = "activate"
+	case r.Method == "PATCH" && tail == "":
+		var rename struct{ NewName string }
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&rename) != nil {
+			failure(w, 400, game.Invalid)
+			return
+		}
+		cmd["action"] = "rename"
+		cmd["newName"] = rename.NewName
+	default:
+		failure(w, 405, game.Invalid)
+		return
+	}
+	data, _ := json.Marshal(cmd)
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if err := a.flushPlayers(); err != nil {
+		failure(w, 500, err)
+		return
+	}
+	if err := a.library(data); err != nil {
+		failure(w, 400, err)
+		return
+	}
+	a.broadcast()
+	respond(w, 200, a.lib.List())
 }

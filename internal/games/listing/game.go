@@ -2,10 +2,11 @@ package listing
 
 import (
 	"fmt"
-	"quizbox/internal/game"
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"quizbox/internal/game"
 )
 
 type Game struct {
@@ -16,7 +17,7 @@ type Game struct {
 }
 
 func Definition() game.Definition {
-	return game.Definition{ID: "listing", Channel: "listing", Logo: "Logo_List_It.png", New: func() game.Module { return &Game{} }}
+	return game.Definition{Timed: true, Validate: validateConfig, Label: "List It", ID: "listing", Channel: "listing", Logo: "Logo_List_It.png", New: func() game.Module { return &Game{} }}
 }
 
 func (g *Game) Expire(now int64) bool {
@@ -34,8 +35,8 @@ func (g *Game) Expire(now int64) bool {
 	return true
 }
 
-func (g *Game) submit(ctx game.Context, c game.Command) error {
-	if !g.Active(ctx, c) {
+func (g *Game) submit(ctx game.Context, c command) error {
+	if !g.Active(ctx, c.Command) {
 		return game.Stale
 	}
 	seen := map[string]bool{}
@@ -56,7 +57,21 @@ func (g *Game) submit(ctx game.Context, c game.Command) error {
 }
 
 func itemID(i, j int) string { return fmt.Sprintf("t%d-i%d", i, j) }
-func (g *Game) Apply(ctx game.Context, c game.Command) error {
+
+type command struct {
+	game.Command
+	Items       []string
+	ItemID      string
+	CountImpact int
+}
+
+func (g *Game) Apply(ctx game.Context, base game.Command) error {
+	c := command{Command: base, CountImpact: 2}
+	if err := base.Fields(&c); err != nil {
+		return err
+	}
+	c.Command = base
+
 	if ctx.Role == "player" {
 		return g.submit(ctx, c)
 	}
@@ -98,7 +113,7 @@ func (g *Game) Apply(ctx game.Context, c game.Command) error {
 		}
 		g.Phase = "results"
 	default:
-		return g.Control(c, g.Phase == "results")
+		return g.Control(c.Command, g.Phase == "results")
 	}
 	return nil
 }
@@ -239,4 +254,17 @@ func (g *Game) Snapshot(ctx game.Context) game.View {
 		d["resultView"] = game.View{"mode": "ranking", "teamPosition": 0}
 	}
 	return v
+}
+
+func (g *Game) Analytics(points []int) game.View {
+	teams := make([]game.View, len(points))
+	for i, p := range points {
+		counts := [3]int{}
+		for j := range g.Drafts[i] {
+			counts[g.Decisions[itemID(i, j)]+1]++
+		}
+		place, _ := g.rank(i)
+		teams[i] = game.View{"teamIndex": i, "place": place, "points": p, "accepted": counts[2], "rejected": counts[1], "penalized": counts[0], "duplicate": 0}
+	}
+	return game.View{"questionId": g.QuestionID, "title": g.Question.Title, "teams": teams}
 }

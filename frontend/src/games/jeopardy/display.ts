@@ -1,3 +1,4 @@
+import type { AnimationContext, SceneContext } from "../../display/modules";
 import type { Picture } from "../../media.js";
 import { element } from "../../display/dom.js";
 import { formatInteger } from "../../format-number.js";
@@ -120,3 +121,24 @@ export function jeopardyQuestion(presentation: { question: Question }) {
 }
 
 export const scenes = { "jeopardy-board": jeopardyBoard, "jeopardy-question": jeopardyQuestion };
+
+export function sceneKey({ presentation }: SceneContext) {
+  if (presentation.screen === "jeopardy-question") {
+    return `${presentation.screen}:${presentation.question?.id}:${presentation.question?.answerRevealed ? "answer" : "question"}`;
+  }
+  return presentation.screen;
+}
+export const channel = "buzzer";
+export function animation({ presentation, nextPresentation, root, awards: changes }: AnimationContext) {
+  if (
+    !presentation ||
+    presentation.screen !== "jeopardy-question" ||
+    nextPresentation.screen !== "jeopardy-question" ||
+    presentation.question?.id !== nextPresentation.question?.id
+  )
+    return null;
+  const awards = changes.filter(({ points }) => points !== 0);
+  if (!awards.length) return null;
+  const origin = root.querySelector<HTMLElement>(".display-question-value")?.getBoundingClientRect() || null;
+  return { awards, origins: nextPresentation.teams.map(() => origin) };
+}

@@ -2,11 +2,13 @@ package server
 
 import (
 	"context"
+	"net/http"
+	"time"
+
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
-	"net/http"
+
 	"quizbox/internal/game"
-	"time"
 )
 
 type client struct {
@@ -21,17 +23,19 @@ func (a *App) context(v game.Viewer) game.Context {
 		if c.viewer.Role == "player" {
 			id := c.viewer.Device
 			v.Online[id] = true
-			if i := a.session.Lobby.team(a.session.Lobby.Members[id]); i >= 0 {
+			if i := a.session.Lobby.TeamIndex(a.session.Lobby.Members[id]); i >= 0 {
 				teams[i] = true
 			}
 		}
 	}
 	v.Connected = len(teams)
-	return a.session.context(v, a.now().UnixMilli())
+	return a.session.Context(v, a.now().UnixMilli())
 }
 
 func (a *App) snapshot(v game.Viewer) game.View {
-	return a.session.view(a.context(v), a.defs, a.lib.Logos)
+	data := a.session.View(a.context(v), a.defs, a.lib.Logos)
+	data["presenceRevision"] = a.presence
+	return data
 }
 
 func (a *App) broadcast() {
@@ -68,21 +72,18 @@ func (a *App) live(w http.ResponseWriter, r *http.Request, local bool) {
 	c := &client{v, make(chan struct{}, 1)}
 	a.mu.Lock()
 	a.clients[c] = true
+	a.presence++
 	a.broadcast()
 	a.mu.Unlock()
-	defer func() { a.mu.Lock(); delete(a.clients, c); a.broadcast(); a.mu.Unlock() }()
+	defer func() { a.mu.Lock(); delete(a.clients, c); a.presence++; a.broadcast(); a.mu.Unlock() }()
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-c.changed:
 			a.mu.Lock()
-			err = a.expire()
 			data := a.snapshot(v)
 			a.mu.Unlock()
-			if err != nil {
-				return
-			}
 			write, cancel := context.WithTimeout(ctx, 5*time.Second)
 			err = wsjson.Write(write, conn, game.View{"type": "snapshot", "data": data})
 			cancel()

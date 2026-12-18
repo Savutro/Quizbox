@@ -1,13 +1,14 @@
+import { timerControl, timerSeconds } from "../../components/timer";
 import type * as Api from "../../contracts";
 import { publishOrdering } from "../../presentation-host.js";
-import { state, applyAward, recordAnalyticsEvent, saveState } from "../../store.js";
+import { state, commitSession, saveState } from "../../store.js";
 import { renderScoreboard } from "../../scoreboard.js";
-import { hostCommand, readChannel } from "../../slot-api.js";
+import { readChannel } from "../../slot-api.js";
 import { confirmAction } from "../../confirm-dialog.js";
 import { scheduleTextFit } from "../../fit-text.js";
 import { formatInteger } from "../../format-number.js";
 import { subscribeHostState } from "../../host/live-state.js";
-import { isGameSnapshot } from "../control-state.js";
+import { moduleCommands } from "../control-state.js";
 
 let root: HTMLElement;
 let content: HTMLElement;
@@ -25,13 +26,7 @@ let rulesButton: HTMLButtonElement;
 let privateSolutionRoundId: string | null = null;
 let privateSolutionPreview = false;
 
-async function request(action: string, extra: object = {}) {
-  const response = await hostCommand("ordering", { action, ...extra });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
-  if (isGameSnapshot(payload)) render(payload);
-  return payload;
-}
+const request = moduleCommands("ordering", render);
 
 function setStatus(message = "") {
   statusLine.textContent = message;
@@ -80,29 +75,6 @@ function privateSolutionToggle(label: string) {
 
 function remaining(round: Api.OrderRound) {
   return Math.max(0, Math.ceil((round.deadlineAt - Date.now()) / 1000));
-}
-
-function timerControl(seconds: number) {
-  const label = document.createElement("label");
-  label.className = "ordering-time-control";
-  label.append("Zeit (Sekunden)");
-  const input = document.createElement("input");
-  input.type = "number";
-  input.min = "1";
-  input.step = "1";
-  input.required = true;
-  input.value = String(seconds);
-  label.append(input);
-  return { label, input };
-}
-
-function timerSeconds(input: HTMLInputElement) {
-  const seconds = input.valueAsNumber;
-  if (!Number.isInteger(seconds) || seconds <= 0) {
-    input.focus();
-    throw new Error("Die Zeit muss eine positive Ganzzahl sein.");
-  }
-  return seconds;
 }
 
 function fitResultText(scope = content) {
@@ -282,7 +254,7 @@ function renderPreview() {
   const unit = scoringMode === "relative" ? "richtigem Paar" : "richtiger Position";
   const details = document.createElement("p");
   details.textContent = `${question.items.length} Elemente · ${formatInteger(points)} Punkte pro ${unit} · maximal ${formatInteger(maximum)} Punkte`;
-  const timer = timerControl(question.timeLimitSeconds);
+  const timer = timerControl(question.timeLimitSeconds, "ordering");
   const list = document.createElement("ol");
   question.items.forEach((text) => {
     const item = document.createElement("li");
@@ -295,12 +267,7 @@ function renderPreview() {
   actions.append(
     button("Starten", "primary-button", () =>
       request("start", {
-        question: {
-          ...question,
-          timeLimitSeconds: timerSeconds(timer.input),
-          pointsPerCorrect: points,
-          scoringMode,
-        },
+        question: { id: question.id, timeLimitSeconds: timerSeconds(timer.input) },
       }),
     ),
     button("Zurück", "secondary-button", async () => {
@@ -492,30 +459,10 @@ function renderResults(round: Api.OrderRound) {
 }
 
 async function distribute() {
-  const award = await request("awards");
-  if (applyAward(award.awardId, award.awards, "ordering")) {
-    const round = orderingState.round!;
-    const totalUnits =
-      round.scoringMode === "relative"
-        ? (round.correctItems.length * (round.correctItems.length - 1)) / 2
-        : round.correctItems.length;
-    recordAnalyticsEvent({
-      id: `ordering:${award.awardId}`,
-      type: "ordering-round",
-      questionId: round.questionId,
-      title: round.title,
-      totalUnits,
-      teams: round.roundPoints.map((points, teamIndex) => ({
-        teamIndex,
-        points,
-        correctUnits: points / round.pointsPerCorrect,
-        accuracy: totalUnits ? points / round.pointsPerCorrect / totalUnits : 0,
-      })),
-    });
-    renderScoreboard();
-  }
-  await saveState();
-
+  const round = orderingState.round;
+  if (!round) return;
+  await commitSession({ action: "distribute", game: "ordering", roundId: round.id });
+  renderScoreboard();
   await publishOrdering(questionSelection(), orderingMap());
 }
 
@@ -564,10 +511,6 @@ export async function mount(element: HTMLElement, { showRules }: { showRules: ()
   rulesButton.addEventListener("click", () =>
     showRules().catch((error) => setStatus(error instanceof Error ? error.message : String(error))),
   );
-  await request("configure", {
-    teams: state.teams.map((team) => team.name),
-    questionIds: state.config!.games.ordering!.questions.map((question) => question.id),
-  });
   orderingState = await readChannel("ordering");
   const questionCount = state.config!.games.ordering!.questions.length;
   const firstRevealVisit = !state.revealVisitedGameIds.has("ordering");

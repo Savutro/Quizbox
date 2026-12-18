@@ -1,17 +1,18 @@
-package server
+package session
 
 import (
 	_ "embed"
 	"encoding/json"
-	"quizbox/internal/game"
 	"slices"
 	"strings"
+
+	"quizbox/internal/game"
 )
 
 //go:embed colors.json
 var palette json.RawMessage
 
-type Team struct {
+type LobbyTeam struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
 	Color    string `json:"color"`
@@ -22,12 +23,12 @@ type Team struct {
 
 type Lobby struct {
 	Phase   string
-	Teams   []Team
+	Teams   []LobbyTeam
 	Members map[string]string
 }
 
-func (l Lobby) team(id string) int {
-	return slices.IndexFunc(l.Teams, func(t Team) bool { return t.ID == id })
+func (l Lobby) TeamIndex(id string) int {
+	return slices.IndexFunc(l.Teams, func(t LobbyTeam) bool { return t.ID == id })
 }
 
 func (l Lobby) view(v game.Viewer) game.View {
@@ -96,9 +97,20 @@ func (l *Lobby) validate() error {
 	return nil
 }
 
-func (l *Lobby) apply(v game.Viewer, c game.Command, raw json.RawMessage) error {
+type command struct {
+	game.Command
+	TeamID, Name, Color string
+}
+
+func (l *Lobby) apply(v game.Viewer, base game.Command, raw json.RawMessage) error {
+	c := command{Command: base}
+	if err := base.Fields(&c); err != nil {
+		return err
+	}
+	c.Command = base
+
 	host := v.Role == "host"
-	idx := l.team(c.TeamID)
+	idx := l.TeamIndex(c.TeamID)
 	if !host && c.Action == "select" {
 		if l.Phase != "locked" || c.TeamIndex < 0 || c.TeamIndex >= len(l.Teams) {
 			return game.Invalid
@@ -111,7 +123,7 @@ func (l *Lobby) apply(v game.Viewer, c game.Command, raw json.RawMessage) error 
 	}
 	if host && c.Action == "initialize" {
 		var seed struct {
-			Teams []Team
+			Teams []LobbyTeam
 			Force bool
 		}
 		if json.Unmarshal(raw, &seed) != nil || len(seed.Teams) == 0 {
@@ -153,7 +165,7 @@ func (l *Lobby) apply(v game.Viewer, c game.Command, raw json.RawMessage) error 
 		}
 		l.Members[v.Device] = c.TeamID
 	case "add", "create":
-		t := Team{ID: game.ID(), Name: c.Name}
+		t := LobbyTeam{ID: game.ID(), Name: c.Name}
 		if !host {
 			for _, old := range l.Teams {
 				if old.Owner == v.Device {

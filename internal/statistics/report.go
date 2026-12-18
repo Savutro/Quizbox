@@ -1,18 +1,15 @@
-package server
+package statistics
 
 import (
 	"bytes"
-	"crypto/sha256"
 	"encoding/csv"
-	"encoding/json"
 	"fmt"
-	"image/png"
-	"os"
-	"path/filepath"
-	"quizbox/internal/game"
 	"slices"
 	"strconv"
 	"strings"
+
+	"quizbox/internal/game"
+	"quizbox/internal/session"
 )
 
 type Export struct {
@@ -22,46 +19,6 @@ type Export struct {
 		Title string
 		Cards []struct{ Title, Names, Value string }
 	}
-}
-
-func (a *App) export(data []byte) (game.View, error) {
-	var p Export
-	var s ScoreState
-	if json.Unmarshal(data, &p) != nil || json.Unmarshal(a.session.State, &s) != nil || len(s.ScoreHistory) == 0 {
-		return nil, game.Invalid
-	}
-	base := filepath.Join(a.lib.dir(a.lib.Active), "results")
-	hash := sha256.Sum256([]byte(fmt.Sprint(s.Teams, s.ScoreHistory)))
-	dest := filepath.Join(base, fmt.Sprintf("quizbox-%x", hash[:10]))
-	result := game.View{"saved": true, "directory": dest, "created": false}
-	if _, err := os.Stat(dest); err == nil {
-		return result, nil
-	}
-	if err := os.MkdirAll(base, 0755); err != nil {
-		return nil, err
-	}
-	tmp, err := os.MkdirTemp(base, ".export-")
-	if err != nil {
-		return nil, err
-	}
-	defer os.RemoveAll(tmp)
-	files := map[string][]byte{"podest.png": p.PodiumPNG, "punkteverlauf.png": p.ScoreHistoryPNG, "team-awards.png": p.TeamAwardsPNG, "quiz-rekorde.png": p.QuizRecordsPNG, "spielvergleich.png": p.GameBreakdownPNG}
-	for _, image := range files {
-		if _, err = png.DecodeConfig(bytes.NewReader(image)); err != nil {
-			return nil, game.Invalid
-		}
-	}
-	files["punkteverlauf.csv"], files["statistiken.csv"] = reports(s, p)
-	for name, b := range files {
-		if err = os.WriteFile(filepath.Join(tmp, name), b, 0644); err != nil {
-			return nil, err
-		}
-	}
-	if err = os.Rename(tmp, dest); err != nil {
-		return nil, err
-	}
-	result["created"] = true
-	return result, nil
 }
 
 func table(rows [][]string) []byte {
@@ -92,8 +49,11 @@ func leaders(scores []int) []int {
 	return out
 }
 
-func reports(s ScoreState, p Export) ([]byte, []byte) {
-	labels := map[string]string{"jeopardy": "Jeopardy", "ordering": "Order Up", "listing": "List It", "sync": "Sync Up", "": "Sonstiges"}
+func Reports(s session.Ledger, p Export, defs game.Registry) ([]byte, []byte) {
+	labels := map[string]string{"": "Sonstiges"}
+	for _, d := range defs {
+		labels[d.ID] = d.Label
+	}
 	n := len(s.Teams)
 	history := [][]string{{"Schritt", "Spiel"}}
 	stats := [][]string{{"Typ", "Kennzahl", "Team", "Spiel", "Wert"}}

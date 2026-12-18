@@ -1,6 +1,6 @@
 import type * as Api from "../../contracts";
 import { renderMedia } from "../../media.js";
-import { state, recordAnalyticsEvent, saveState } from "../../store.js";
+import { state, saveState } from "../../store.js";
 import { updateScoreControls } from "../../scoreboard.js";
 import { connectToBuzzer, controlBuzzer } from "../../buzzer-client.js";
 import { commandJeopardyAudio, publishJeopardy } from "../../presentation-host.js";
@@ -203,36 +203,9 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
     }
   });
 
-  async function handleScoreChange(event: Event) {
-    if (!(event instanceof CustomEvent)) return;
-    if (event.detail.source === "manual") return;
-    publishJeopardy().catch(() => undefined);
-    const round = currentRound();
-    if (!round?.open || round.activeTeamIndex !== event.detail.teamIndex) return;
-    const buzz = round.buzzes.find(({ teamIndex }) => teamIndex === event.detail.teamIndex);
-    const { categoryIndex, rowIndex } = state.activeQuestion!;
-    recordAnalyticsEvent({
-      id: `jeopardy:${round.id}:${event.detail.teamIndex}:${state.analyticsEvents.length}`,
-      type: "jeopardy-answer",
-      questionId: `${categoryIndex}:${rowIndex}`,
-      category: state.config!.games.jeopardy!.categories[categoryIndex].name,
-      value: state.config!.games.jeopardy!.values[rowIndex],
-      teamIndex: event.detail.teamIndex,
-      points: event.detail.amount,
-      correct: event.detail.amount > 0,
-      buzzPosition: buzz?.position ?? 1,
-      responseMs: buzz?.responseMs ?? null,
-    });
-    saveState().catch(() => undefined);
-    try {
-      buzzerState = await controlBuzzer("remove", {
-        questionId: activeQuestionId(),
-        teamIndex: event.detail.teamIndex,
-      });
-      renderBuzzer();
-    } catch (error) {
-      buzzerStatus.textContent = `Die Buzzer-Reihenfolge konnte nicht fortgesetzt werden: ${error instanceof Error ? error.message : String(error)}`;
-    }
+  function handleScoreChange(event: Event) {
+    if (event instanceof CustomEvent && event.detail.source !== "manual")
+      publishJeopardy().catch(console.error);
   }
   window.addEventListener("quiz-score-changed", handleScoreChange);
 

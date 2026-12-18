@@ -1,9 +1,17 @@
 import { loadQuizConfig, loadQuizLibrary, saveState, state } from "../store.js";
 import { publishStandby } from "../presentation-host.js";
 
-async function control(action: string, extra: object = {}) {
-  const response = await fetch("/api/quiz-library/control", {
-    method: "POST",
+async function control(
+  action: string,
+  extra: { name?: string; newName?: string; variationId?: string } = {},
+) {
+  const base = "/api/v1/instances";
+  const target =
+    action === "create"
+      ? base
+      : base + "/" + encodeURIComponent(extra.name ?? "") + (action === "activate" ? "/activate" : "");
+  const response = await fetch(target, {
+    method: action === "rename" ? "PATCH" : action === "delete" ? "DELETE" : "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action, ...extra }),
   });

@@ -19,7 +19,7 @@ function deliver(subscription: Subscription, snapshot: Snapshot) {
   const version = value && typeof value === "object" && "version" in value ? value.version : undefined;
   if (version !== undefined) {
     const serverSessionId = snapshot.presentation?.serverSessionId || null;
-    const revision = `${serverSessionId}:${version}`;
+    const revision = `${serverSessionId}:${version}:${snapshot.presenceRevision}`;
     if (subscription.revision === revision) return;
     subscription.revision = revision;
   }

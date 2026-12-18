@@ -35,7 +35,6 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
   const saved = state.savedState;
   const compatible = saved && !saved.invalid;
   let lobby: Api.Lobby;
-  let events: () => void;
   let busy = false;
   const nameDrafts = new Map<string, string>();
   const nameErrors = new Map<string, string>();
@@ -54,7 +53,7 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
   });
   const editingActiveGame = state.gameStarted && lobby.phase === "locked";
 
-  const infoResponse = await hostFetch("/api/buzzer/info", { cache: "no-store" });
+  const infoResponse = await hostFetch("/api/v1/info", { cache: "no-store" });
   if (!infoResponse.ok) throw new Error(`HTTP ${infoResponse.status}`);
   const joinInfo = await infoResponse.json();
   const joinLink = root.querySelector<HTMLAnchorElement>("#setup-join-url")!;
@@ -253,7 +252,7 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
       let number = 1;
       while (names.has(`team ${number}`)) number += 1;
       await control("add", { name: `Team ${number}` });
-      const input = list.lastElementChild?.querySelector<HTMLInputElement>("input")!;
+      const input = list.lastElementChild?.querySelector<HTMLInputElement>("input");
       input?.focus();
       input?.select();
     } catch {
@@ -326,7 +325,7 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
       "Der alte Spielstand passt nicht mehr zur Quizkonfiguration; es kann nur ein neues Spiel gestartet werden.";
   }
   render();
-  events = subscribeHostState("teamLobby", (snapshot) => {
+  const events = subscribeHostState("teamLobby", (snapshot) => {
     lobby = snapshot;
     render();
   });

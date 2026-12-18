@@ -1,3 +1,4 @@
+import type { AnimationContext, SceneContext } from "../../display/modules";
 import { element } from "../../display/dom.js";
 import { formatInteger } from "../../format-number.js";
 import { scheduleTextFit } from "../../fit-text.js";
@@ -157,3 +158,46 @@ export function ordering(presentation: Presentation, root: HTMLElement, ordering
 }
 
 export const scenes = { ordering };
+
+export function sceneKey({ presentation, snapshot }: SceneContext) {
+  if (presentation.screen === "ordering") {
+    const round = snapshot.ordering?.round;
+    const view = !round ? "waiting" : round.phase === "active" ? "active" : "results";
+    return `ordering:${round?.id || "none"}:${view}`;
+  }
+  return presentation.screen;
+}
+const animatedOrderingRounds = new Set<string>();
+export function animation({
+  presentation,
+  nextPresentation,
+  root,
+  awards: changes,
+  snapshot,
+}: AnimationContext) {
+  const round = snapshot.ordering?.round;
+  if (
+    !presentation ||
+    presentation.screen !== "ordering" ||
+    nextPresentation.screen !== "ordering" ||
+    !round ||
+    animatedOrderingRounds.has(round.id) ||
+    round.phase !== "distributed" ||
+    round.revealed?.length !== round.shuffledItems?.length
+  )
+    return null;
+  const awards = changes;
+  if (
+    !awards.some(({ points }) => points > 0) ||
+    awards.some(({ points, teamIndex }) => points !== (round.roundPoints?.[teamIndex] || 0))
+  )
+    return null;
+  const origins = awards.map(
+    ({ teamIndex }) =>
+      root
+        .querySelector(`.display-ordering-column[data-team-index="${teamIndex}"] h2 strong`)
+        ?.getBoundingClientRect() || null,
+  );
+  animatedOrderingRounds.add(round.id);
+  return { awards: awards.filter(({ points }) => points > 0), origins };
+}

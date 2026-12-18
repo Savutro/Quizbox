@@ -254,7 +254,7 @@ function createHistorySvg(teams: Team[], history: ScoreEntry[]) {
   const rawMin = Math.min(0, ...scores);
   const rawMax = Math.max(0, ...scores);
   const tickStep = niceStep(Math.max(1, rawMax - rawMin));
-  let yMin = Math.floor(rawMin / tickStep) * tickStep;
+  const yMin = Math.floor(rawMin / tickStep) * tickStep;
   let yMax = Math.ceil(rawMax / tickStep) * tickStep;
   if (yMin === yMax) yMax += tickStep;
   const xAt = (index: number) =>
@@ -725,7 +725,7 @@ export async function exportFinalResults(
     svgToPngBase64(createHighlightSlideSvg(highlightSlides[1])),
     svgToPngBase64(createGameBreakdownSvg(teams, scoreHistory, gameIds)),
   ]);
-  const response = await hostFetch("/api/final-export", {
+  const response = await hostFetch("/api/v1/exports", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

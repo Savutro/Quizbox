@@ -2,8 +2,9 @@ package ordering
 
 import (
 	"math/rand/v2"
-	"quizbox/internal/game"
 	"slices"
+
+	"quizbox/internal/game"
 )
 
 type Item struct {
@@ -20,7 +21,7 @@ type Game struct {
 }
 
 func Definition() game.Definition {
-	return game.Definition{ID: "ordering", Channel: "ordering", Logo: "Logo_Order_Up.png", New: func() game.Module { return &Game{} }}
+	return game.Definition{Timed: true, Validate: validateConfig, Label: "Order Up", ID: "ordering", Channel: "ordering", Logo: "Logo_Order_Up.png", New: func() game.Module { return &Game{} }}
 }
 
 func (g *Game) Expire(now int64) bool {
@@ -31,9 +32,21 @@ func (g *Game) Expire(now int64) bool {
 	return true
 }
 
-func (g *Game) Apply(ctx game.Context, c game.Command) error {
+type command struct {
+	game.Command
+	Order []string
+	Slot  int
+}
+
+func (g *Game) Apply(ctx game.Context, base game.Command) error {
+	c := command{Command: base, Slot: -1}
+	if err := base.Fields(&c); err != nil {
+		return err
+	}
+	c.Command = base
+
 	if ctx.Role == "player" {
-		if !g.Active(ctx, c) {
+		if !g.Active(ctx, c.Command) {
 			return game.Stale
 		}
 		if len(c.Order) != len(g.Correct) {
@@ -89,7 +102,7 @@ func (g *Game) Apply(ctx game.Context, c game.Command) error {
 		}
 		g.ShowPoints = true
 	default:
-		return g.Control(c, g.ShowPoints)
+		return g.Control(c.Command, g.ShowPoints)
 	}
 	return nil
 }
@@ -160,4 +173,17 @@ func (g *Game) Snapshot(ctx game.Context) game.View {
 		d["rowPoints"], d["roundPoints"] = g.scores()
 	}
 	return v
+}
+
+func (g *Game) Analytics(points []int) game.View {
+	total := len(g.Correct)
+	if g.Question.ScoringMode != "exact" {
+		total = total * (total - 1) / 2
+	}
+	teams := make([]game.View, len(points))
+	for i, p := range points {
+		units := p / max(1, g.Question.PointsPerCorrect)
+		teams[i] = game.View{"teamIndex": i, "points": p, "correctUnits": units, "accuracy": float64(units) / float64(max(1, total))}
+	}
+	return game.View{"questionId": g.QuestionID, "title": g.Question.Title, "totalUnits": total, "teams": teams}
 }

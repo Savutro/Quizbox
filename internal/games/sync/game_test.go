@@ -1,6 +1,7 @@
 package sync
 
 import (
+	"encoding/json"
 	"slices"
 	"testing"
 
@@ -8,6 +9,13 @@ import (
 )
 
 func TestVotePrivacyAndScoring(t *testing.T) {
+	fields := func(c command) []byte {
+		raw, err := json.Marshal(c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return raw
+	}
 	g := fresh()
 	host := game.Context{Viewer: game.Viewer{Role: "host"}, Teams: []string{"Rot", "Blau", "Grün"}, Revision: "one", Now: 100}
 	apply := func(ctx game.Context, cmd game.Command) {
@@ -18,20 +26,20 @@ func TestVotePrivacyAndScoring(t *testing.T) {
 	}
 	apply(host, game.Command{Action: "standard-distribution"})
 	// Rot and Grün will share a result, while Blau votes separately.
-	apply(host, game.Command{Action: "map-quiz-team", SyncTeamID: g.Teams[0].ID, QuizTeamIndex: 2})
+	apply(host, game.Command{Action: "map-quiz-team", Raw: fields(command{SyncTeamID: g.Teams[0].ID, QuizTeamIndex: 2})})
 	register := func(name string, team int) game.Context {
 		t.Helper()
 		player := host
 		player.Role, player.Device = "player", name
-		apply(player, game.Command{Action: "register", Name: name, SyncTeamID: g.Teams[team].ID, TeamsRevision: host.Revision})
+		apply(player, game.Command{Action: "register", Raw: fields(command{Name: name, SyncTeamID: g.Teams[team].ID}), TeamsRevision: host.Revision})
 		return player
 	}
 	anna, ben, clara := register("Anna", 0), register("Ben", 0), register("Clara", 1)
 	apply(host, game.Command{Action: "lock-roster"})
 	apply(host, game.Command{Action: "prepare", Question: game.Question{ID: "first", TimeLimitSeconds: 8, PointsPerSync: 150}})
-	apply(host, game.Command{Action: "start", TimeLimitSeconds: 8})
+	apply(host, game.Command{Action: "start", Raw: fields(command{TimeLimitSeconds: 8})})
 	vote := func(name string) game.Command {
-		return game.Command{Action: "vote", RoundID: g.ID, SelectedParticipantID: g.Devices[name]}
+		return game.Command{Action: "vote", RoundID: g.ID, Raw: fields(command{SelectedParticipantID: g.Devices[name]})}
 	}
 	if g.Apply(clara, vote("Anna")) != game.Invalid {
 		t.Fatal("cross-team vote accepted")

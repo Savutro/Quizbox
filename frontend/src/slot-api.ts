@@ -21,7 +21,7 @@ export function hostCommand(type: string, payload: unknown, keepalive = false) {
 }
 
 export async function readChannel(key: string) {
-  const response = await hostFetch("/api/host/snapshot", { cache: "no-store" });
+  const response = await hostFetch("/api/v1/snapshot", { cache: "no-store" });
   if (!response.ok) throw new Error("HTTP " + response.status);
   return (await response.json())[key];
 }

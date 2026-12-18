@@ -1,9 +1,10 @@
 package jeopardy
 
 import (
-	"quizbox/internal/game"
 	"regexp"
 	"slices"
+
+	"quizbox/internal/game"
 )
 
 type Buzz struct {
@@ -21,10 +22,11 @@ type Game struct {
 }
 
 func Definition() game.Definition {
-	return game.Definition{ID: "jeopardy", Channel: "buzzer", Logo: "Logo_Jeopardy.png", New: func() game.Module { return &Game{} }}
+	return game.Definition{Validate: validateConfig, Label: "Jeopardy", ID: "jeopardy", Channel: "buzzer", Logo: "Logo_Jeopardy.png", New: func() game.Module { return &Game{} }}
 }
 
-func (g *Game) Expire(int64) bool      { return false }
+func (g *Game) Expire(int64) bool { return false }
+
 func (g *Game) Points() ([]int, error) { return nil, game.Invalid }
 
 var tile = regexp.MustCompile(`^[0-9]+:[0-9]+$`)
@@ -71,3 +73,17 @@ func (g *Game) Snapshot(ctx game.Context) game.View {
 	}
 	return game.View{"teams": ctx.Teams, "teamsRevision": ctx.Revision, "round": game.View{"id": g.ID, "open": g.Open, "questionId": g.QuestionID, "buzzes": append([]Buzz{}, g.Buzzes...), "activeTeamIndex": active}}
 }
+
+func (g *Game) Answer(team int, question, category string, points int) game.View {
+	if !g.Open || g.QuestionID != question || len(g.Buzzes) == 0 || g.Buzzes[0].Index != team {
+		return nil
+	}
+	b := g.Buzzes[0]
+	g.Buzzes = g.Buzzes[1:]
+	for i := range g.Buzzes {
+		g.Buzzes[i].Position = i + 1
+	}
+	return game.View{"id": game.ID(), "type": "jeopardy-answer", "teamIndex": team, "questionId": question, "category": category, "points": points, "correct": points > 0, "value": max(points, -points), "responseMs": b.Response, "buzzPosition": b.Position}
+}
+
+func (*Game) Due(int64) bool { return false }

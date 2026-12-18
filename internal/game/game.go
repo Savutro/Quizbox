@@ -29,24 +29,31 @@ type Question struct {
 }
 
 type Command struct {
-	Raw                                                                   json.RawMessage `json:"-"`
-	Action, DeviceID, TeamsRevision, QuestionID, RoundID, ItemID          string
-	TeamID, Name, Color, SyncTeamID, SelectedParticipantID, ParticipantID string
-	TeamIndex, Slot, CountImpact, QuizTeamIndex, TimeLimitSeconds         int
-	Order, Items, QuestionIDs                                             []string
-	Question                                                              Question
+	Raw                                                  json.RawMessage `json:"-"`
+	Action, DeviceID, TeamsRevision, QuestionID, RoundID string
+	TeamIndex                                            int
+	Question                                             Question
+}
+
+// Fields decodes a module's extension of the common command envelope.
+func (c Command) Fields(target any) error {
+	if len(c.Raw) > 0 && json.Unmarshal(c.Raw, target) != nil {
+		return Invalid
+	}
+	return nil
 }
 
 type Module interface {
 	Apply(Context, Command) error
 	Snapshot(Context) View
 	Expire(now int64) bool
-	Points() ([]int, error)
 }
 
 type Definition struct {
-	ID, Channel, Logo string
-	New               func() Module
+	Timed                    bool
+	ID, Channel, Logo, Label string
+	Validate                 func(json.RawMessage) error
+	New                      func() Module
 }
 
 type Registry []Definition
@@ -55,8 +62,9 @@ var Invalid = errors.New("Ungültige Aktion oder Runde.")
 var Stale = errors.New("Die Runde oder die Teamliste wurde geändert.")
 
 func ID() string { return rand.Text() }
+
 func Decode(data json.RawMessage) (Command, error) {
-	c := Command{Raw: data, QuizTeamIndex: -1, TeamIndex: -1, Slot: -1, CountImpact: 2}
+	c := Command{Raw: data, TeamIndex: -1}
 	err := json.Unmarshal(data, &c)
 	return c, err
 }
@@ -120,3 +128,20 @@ func (r Round) View(ctx Context) (View, View) {
 	}
 	return v, d
 }
+
+// Scorable games calculate awards from committed answers. The coordinator
+// confirms the award only after preparing the corresponding score change.
+type Scorable interface {
+	Module
+	RoundID() string
+	Points() ([]int, error)
+	Analytics(points []int) View
+}
+
+func (r Round) RoundID() string { return r.ID }
+
+type AnswerRecorder interface {
+	Answer(team int, question, category string, points int) View
+}
+
+func (r Round) Due(now int64) bool { return r.Phase == "active" && now >= r.Deadline }

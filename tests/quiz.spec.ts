@@ -9,7 +9,7 @@ test("play all four games with host, phone and display", async ({ page: host, br
       errors.push(e.message);
     });
     page.on("response", async (r) => {
-      if (r.status() >= 400 && !r.url().includes("/api/state"))
+      if (r.status() >= 400 && !r.url().includes("/api/v1/session"))
         console.log(
           r.url(),
           r.request().postData()?.slice(0, 110),
@@ -49,6 +49,9 @@ test("play all four games with host, phone and display", async ({ page: host, br
   }
   await phone.click("#buzz-button");
   await expect(host.locator("#buzzer-active-team")).toHaveText("Team Rot");
+  await host.locator(".score-button.add").first().click();
+  await expect(host.locator("#team-score-0")).toHaveText("100");
+  await expect(screen.locator(".display-scoreboard")).toContainText("100");
   await host.click("#reveal-button");
   await host.click("#continue-button");
   await hub();
@@ -98,12 +101,12 @@ test("play all four games with host, phone and display", async ({ page: host, br
   expect(errors).toEqual([]);
 });
 
-test("30 live phone connections, snapshot privacy and viewport widths", async ({ page }) => {
+test("50 live phone connections, snapshot privacy and viewport widths", async ({ page }) => {
   await page.goto("/player");
   const count = await page.evaluate(async () => {
     const connections = Array.from(
-      { length: 30 },
-      (_, i) => new WebSocket("ws://" + location.host + "/ws/live?role=player&deviceId=mobile-test-" + i),
+      { length: 50 },
+      (_, i) => new WebSocket("ws://" + location.host + "/api/v1/live?role=player&deviceId=mobile-test-" + i),
     );
     const snapshots = await Promise.all(
       connections.map(
@@ -125,7 +128,7 @@ test("30 live phone connections, snapshot privacy and viewport widths", async ({
     connections.forEach((ws) => ws.close());
     return snapshots.filter(Boolean).length;
   });
-  expect(count).toBe(30);
+  expect(count).toBe(50);
   for (const width of [320, 360, 390, 430, 844]) {
     await page.setViewportSize({ width, height: width === 844 ? 390 : 640 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -173,4 +176,147 @@ test("the demo includes all four games and decodable pictures and audio", async 
     }, path + track.src);
     expect(duration).toBeGreaterThan(0);
   }
+});
+
+test("50 connected devices submit distinct Sync Up votes and reconnect", async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  const instanceName = "burst";
+  const instance = "/api/v1/instances";
+  const created = await request.post(instance, {
+    data: { name: instanceName, variationId: "beispiel-quiz" },
+  });
+  expect(created.ok()).toBe(true);
+  const command = async (type: string, payload: object) => {
+    const response = await request.post("/api/v1/commands", { data: { type, payload, instanceName } });
+    expect(response.ok(), await response.text()).toBe(true);
+    return response.json();
+  };
+  await command("initialize", { teams: [{ name: "All" }] });
+  await command("team-lobby", { action: "lock" });
+  await command("session", {
+    action: "begin",
+    revision: 0,
+    usedTiles: [],
+    shownRuleGameIds: [],
+    revealVisitedGameIds: [],
+  });
+  const roster = await command("sync", { action: "standard-distribution" });
+  const devices = Array.from({ length: 50 }, (_, i) => "test-phone-" + i);
+  await Promise.all(
+    devices.map(async (deviceId) => {
+      const res = await request.post("/api/v1/player/commands", {
+        data: {
+          type: "sync",
+          payload: {
+            action: "register",
+            name: deviceId,
+            deviceId,
+            teamsRevision: roster.teamsRevision,
+            syncTeamId: roster.syncTeams[0].id,
+          },
+        },
+      });
+      expect(res.ok()).toBe(true);
+    }),
+  );
+  await command("sync", { action: "lock-roster" });
+  await command("sync", { action: "prepare", question: { id: "quizabend-planen" } });
+  const started = await command("sync", { action: "start", timeLimitSeconds: 60 });
+  await page.goto("/player");
+  const times = await page.evaluate(
+    async ({ devices, roundId, choice }) => {
+      const connect = (id: string) =>
+        new WebSocket("ws://" + location.host + "/api/v1/live?role=player&deviceId=" + id);
+      const sockets = devices.map(connect);
+      function wait(ws: WebSocket, submitted: boolean) {
+        return new Promise<void>((resolve, reject) => {
+          ws.onerror = () => reject(new Error("connection lost"));
+          ws.onmessage = (event) => {
+            const round = JSON.parse(event.data).data.sync.round;
+            if (round.results || round.votes) reject(new Error("unrevealed results"));
+            if (!submitted || round.ownSelectionId === choice) resolve();
+          };
+        });
+      }
+      await Promise.all(sockets.map((ws) => wait(ws, false)));
+      const start = performance.now();
+      const times = await Promise.all(
+        sockets.map(async (ws, i) => {
+          const acknowledged = wait(ws, true);
+          const response = await fetch("/api/v1/player/commands", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              type: "sync",
+              payload: { action: "vote", roundId, deviceId: devices[i], selectedParticipantId: choice },
+            }),
+          });
+          if (!response.ok) throw Error(await response.text());
+          await acknowledged;
+          return performance.now() - start;
+        }),
+      );
+      sockets.forEach((ws) => ws.close());
+      const reconnected = connect(devices[0]);
+      await wait(reconnected, true);
+      reconnected.close();
+      return times;
+    },
+    { devices, roundId: started.round.id, choice: started.participants[0].id },
+  );
+  console.log("50 votes, loopback burst p95 (ms)", Math.round(times.sort((a, b) => a - b)[47]));
+  // A single browser tab queues same-origin HTTP requests. Give each simulated
+  // phone an independent connection for a second burst with changed votes.
+  const sockets = devices.map(
+    (id) =>
+      new WebSocket(new URL("/api/v1/live?role=player&deviceId=" + id, baseURL!.replace("http:", "ws:"))),
+  );
+  const waitForVote = (socket: WebSocket, selection: string) =>
+    new Promise<void>((resolve, reject) => {
+      socket.onerror = () => reject(new Error("connection failed"));
+      socket.onmessage = ({ data }) => {
+        const round = JSON.parse(data).data.sync.round;
+        if (round.results || round.votes) reject(new Error("unrevealed results"));
+        if (round.ownSelectionId === selection) resolve();
+      };
+    });
+  try {
+    await Promise.all(sockets.map((socket) => waitForVote(socket, started.participants[0].id)));
+    const choice = started.participants[1].id;
+    const start = performance.now();
+    const independent = await Promise.all(
+      sockets.map(async (socket, i) => {
+        const acknowledged = waitForVote(socket, choice);
+        const response = await fetch(new URL("/api/v1/player/commands", baseURL), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Connection: "close" },
+          body: JSON.stringify({
+            type: "sync",
+            payload: {
+              action: "vote",
+              deviceId: devices[i],
+              roundId: started.round.id,
+              selectedParticipantId: choice,
+            },
+          }),
+        });
+        expect(response.ok, await response.text()).toBe(true);
+        await acknowledged;
+        return performance.now() - start;
+      }),
+    );
+    console.log(
+      "50 changed votes, independent connections p95 (ms)",
+      Math.round(independent.sort((a, b) => a - b)[47]),
+    );
+  } finally {
+    sockets.forEach((socket) => socket.close());
+  }
+  const snapshot = await (await request.get("/api/v1/snapshot")).json();
+  expect(snapshot.sync.round.submittedCount).toBe(50);
+  expect((await request.patch(instance + "/burst", { data: { newName: "archived" } })).ok()).toBe(true);
+  expect((await request.delete(instance + "/archived")).ok()).toBe(true);
 });

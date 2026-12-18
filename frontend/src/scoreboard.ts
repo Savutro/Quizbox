@@ -1,4 +1,4 @@
-import { state, recordScoreHistory, saveState } from "./store.js";
+import { state, commitSession } from "./store.js";
 import { formatInteger } from "./format-number.js";
 import { applyTeamColor } from "./team-colors.js";
 
@@ -96,14 +96,25 @@ function openScoreEditor(teamIndex: number) {
   scoreInput.select();
 }
 
-function updateTeamScore(teamIndex: number, nextScore: number, source: string) {
-  const team = state.teams[teamIndex];
-  const amount = nextScore - team.score;
-  team.score = nextScore;
-  recordScoreHistory();
-  container.querySelector(`#team-score-${teamIndex}`)!.textContent = formatInteger(team.score);
-  updateStandings();
-  saveState().catch(() => undefined);
+async function updateTeamScore(teamIndex: number, nextScore: number, source: string) {
+  const previous = state.teams[teamIndex].score;
+  const tile = state.activeQuestion;
+  try {
+    await commitSession(
+      source === "manual"
+        ? { action: "manual", teamIndex, score: nextScore, game: state.scoreHistoryGame ?? "" }
+        : {
+            action: "question",
+            teamIndex,
+            sign: nextScore > previous ? 1 : -1,
+            roundId: tile ? `${tile.categoryIndex}:${tile.rowIndex}` : "",
+          },
+    );
+  } catch {
+    return;
+  }
+  renderScoreboard();
+  const amount = state.teams[teamIndex].score - previous;
   window.dispatchEvent(new CustomEvent("quiz-score-changed", { detail: { teamIndex, amount, source } }));
 }
 

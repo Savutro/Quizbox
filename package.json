@@ -5,14 +5,26 @@
   "scripts": {
     "check": "tsc",
     "build": "tsc && vite build",
-    "dev": "vite build --watch",
+    "dev": "vite",
     "pretest": "npm run build",
-    "test": "playwright test"
+    "test": "playwright test",
+    "generate": "json2ts -i contracts/session-command.json -o frontend/src/generated/session.ts",
+    "lint": "eslint frontend/src tests *.ts",
+    "format": "prettier --write 'frontend/src/**/*.ts' 'tests/**/*.ts' *.ts",
+    "test:unit": "vitest run",
+    "test:e2e": "npm test"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.63.0",
     "@types/node": "^22.20.8",
+    "eslint": "^9.39.5",
+    "jsdom": "^26.1.0",
+    "json-schema-to-typescript": "^15.0.4",
+    "prettier": "^3.10.3",
     "typescript": "5.9",
-    "vite": "^7.3.8"
+    "typescript-eslint": "^8.76.0",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7"
   }
 }

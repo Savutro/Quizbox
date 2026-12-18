@@ -54,33 +54,49 @@ Team Rot and start the quiz from the host window.
 Return to the hub between games. To replay from scratch without changing an
 earlier run or its exports, create another instance of the same variation.
 
+## Windows host with WSL development
+
+Run `make windows` in WSL. From the repository root in WSL, launch the
+Windows executable directly. The first command only reads network settings.
+
+```sh
+./bin/quizbox.exe -diagnose
+./bin/quizbox.exe
+```
+
+Use the Windows Wi-Fi IPv4 address printed by the diagnostic on phones.
+If automatic selection picks a different adapter, use
+`./bin/quizbox.exe -ip 192.168.1.42` with your actual Wi-Fi address.
+The flag sets the QR address. It does not change firewall rules or bind
+to a particular interface. If localhost works but the phone cannot load
+`http://192.168.1.42:8000/player`, check the Windows network profile, inbound
+access for Quizbox on your trusted private network and guest Wi-Fi isolation.
+Only run one copy against a given data directory.
+
 ## Build and test
 
-Use Go 1.24 or later and Node.js 22.23 with npm. Build the frontend before
-compiling Go because go:embed reads frontend/dist. Rebuild the executable
-after changing frontend files. The dev script watches for Vite changes.
+Use Go 1.24 or later, Node.js 22.23 and npm. Run these targets from Linux
+or WSL. Production machines only need the executable and quiz-data.
 
-```sh
-npm ci
-npm run build
-go build -o bin/quizbox ./cmd/quizbox
-go test -race ./...
-go vet ./...
-npx playwright install chromium
-npm test
-```
+| Command | Purpose |
+| --- | --- |
+| `make setup` | Install dependencies and Playwright Chromium |
+| `make dev` | Start Go on port 8000 and Vite on 127.0.0.1 port 5173 with API and WebSocket proxying |
+| `make generate` | Regenerate TypeScript after editing the session command schema |
+| `make check test` | Run type, lint, formatting, vet, Go race and frontend unit checks |
+| `make e2e` | Build and run browser tests with temporary quiz data on port 18422 |
+| `make benchmark` | Measure Go snapshot generation with 50 viewers |
+| `make build windows` | Build the local executable and Windows amd64 executable in bin |
+| `make release` | Package Linux and Windows amd64 builds with the example variation under release |
 
-`npm test` builds the frontend and a temporary Go executable. Playwright
-uses port 18422 and a separate copy of the demo. It exercises the host,
-display and phone together, checks 30 simultaneous player connections and
-decodes the demo media. Set `CHROMIUM` to use an existing Chromium executable.
-Run `npm run check` for type checking alone. On Windows build with
-`go build -o bin/quizbox.exe ./cmd/quizbox`.
-A Linux host can also cross-compile with the following command.
+For frontend development open http://127.0.0.1:5173. Restart `make dev` for Go
+changes. Use the production build for phone testing. Vite only serves loopback.
+Build targets bundle the frontend before Go embeds it. For a release, copy the
+appropriate release folder, run the executable from that folder and retain
+your own quiz-data directory on upgrades. The release target skips existing
+example files. Use a fresh release directory to refresh the demo.
 
-```sh
-GOOS=windows GOARCH=amd64 go build -o bin/quizbox.exe ./cmd/quizbox
-```
+See [architecture](docs/architecture.md) for the API and state boundaries.
 
 ## Quiz files
 
@@ -93,7 +109,9 @@ digits and hyphens in names. Only configured games appear in the hub.
 - Existing variations, instance metadata, logo overrides and results can
   be copied from Quiz-Show. Python state.json files are ignored. Go sessions
   start fresh, then resume from session.json. Stop the server before backing
-  up or replacing quiz-data. Keep the variation unchanged during a quiz.
+  up or replacing quiz-data. On activation, Quizbox keeps a copy of a
+  format 1 session as session.v1.json and uses format 2 on the next save.
+  To roll back, stop Quizbox and restore the older session backup. Keep the variation unchanged during a quiz.
 - Removing an instance moves it to a hidden .removed-… folder under instances.
 - Revealing the winning team creates five PNGs and two semicolon-delimited
   CSV files. Existing results are retained.

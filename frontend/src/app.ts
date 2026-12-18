@@ -115,8 +115,8 @@ async function showGameRules(gameId: string, automatic = false) {
 
 async function renderRoute() {
   const thisNavigation = ++navigationId;
-  let name = routeName();
-  let route = routes[name];
+  const name = routeName();
+  const route = routes[name];
   if (route?.requiresConfig !== false && !state.config) {
     navigate("master");
     return;
@@ -182,7 +182,7 @@ window.addEventListener("keydown", (event) => {
   requestEndGame();
 });
 try {
-  let library = await loadQuizLibrary();
+  const library = await loadQuizLibrary();
   const requestedLocation = routeLocation();
   const requestedRoute = routeName();
   setActiveInstanceName(library.activeInstanceName);
@@ -216,3 +216,8 @@ try {
   console.error(error);
   renderError(error);
 }
+
+window.addEventListener("quiz-save-error", (event) => {
+  if (event instanceof CustomEvent)
+    window.alert("Spielstand konnte nicht gespeichert werden. " + event.detail);
+});

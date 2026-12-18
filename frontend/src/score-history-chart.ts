@@ -234,7 +234,7 @@ export function createScoreHistoryChart(teams: Team[], history: ScoreEntry[]) {
   const rawMin = Math.min(0, ...scores);
   const rawMax = Math.max(0, ...scores);
   const tickStep = niceStep(Math.max(1, rawMax - rawMin));
-  let yMin = Math.floor(rawMin / tickStep) * tickStep;
+  const yMin = Math.floor(rawMin / tickStep) * tickStep;
   let yMax = Math.ceil(rawMax / tickStep) * tickStep;
   if (yMin === yMax) yMax = yMin + tickStep;
   const xAt = (index: number) =>

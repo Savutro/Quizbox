@@ -1,4 +1,5 @@
-import type { Team, SavedState, HostState, Library, QuizConfig, AnalyticsEvent } from "./host/types";
+import type { SessionCommand } from "./generated/session";
+import type { Team, SavedState, HostState, Library, QuizConfig } from "./host/types";
 const validators = import.meta.glob<{ validate: (config: QuizConfig) => void }>("./games/*/config.ts", {
   eager: true,
 });
@@ -179,7 +180,7 @@ function validateSavedState(saved: SavedState) {
 }
 
 async function loadSavedState(): Promise<HostState["savedState"]> {
-  const response = await hostFetch("/api/state", { cache: "no-store" });
+  const response = await hostFetch("/api/v1/session", { cache: "no-store" });
   if (response.status === 404) return null;
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) return { invalid: true, error: payload.error || `HTTP ${response.status}` };
@@ -209,7 +210,7 @@ export async function loadQuizConfig(configUrl: string) {
 }
 
 export async function loadQuizLibrary(): Promise<Library> {
-  const response = await fetch("/api/quiz-library", { cache: "no-store" });
+  const response = await fetch("/api/v1/library", { cache: "no-store" });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
   state.library = payload;
@@ -222,43 +223,44 @@ export async function loadApplicationData(configUrl: string) {
   document.title = "Quizzy";
 }
 
-export function stateSnapshot() {
-  return {
-    version: 7,
-    updatedAt: new Date().toISOString(),
-    revision: ++state.revision,
-    gameStarted: state.gameStarted,
-    teams: state.teams.map(({ name, score, color }) => ({ name, score, color })),
-    usedTiles: Array.from(state.usedTiles).sort(),
-    activeQuestion: state.activeQuestion ? { ...state.activeQuestion } : null,
-    appliedAwards: Array.from(state.appliedAwards).sort(),
-    scoreHistory: state.scoreHistory.map(({ scores, game }) => ({ scores: [...scores], game })),
-    scoreHistoryGame: state.scoreHistoryGame,
-    shownRuleGameIds: Array.from(state.shownRuleGameIds).sort(),
-    revealVisitedGameIds: Array.from(state.revealVisitedGameIds).sort(),
-    analyticsEvents: state.analyticsEvents.map((event) => structuredClone(event)),
-  };
+// Serialize host edits against the last acknowledged ledger revision.
+export function commitSession(command: Omit<SessionCommand, "revision">) {
+  const operation = state.saveChain
+    .catch(() => undefined)
+    .then(async () => {
+      const payload: SessionCommand = { ...command, revision: state.revision };
+      const response = await hostCommand("session", payload);
+      const result = await response.json();
+      if (!response.ok) {
+        if (response.status === 409) location.reload();
+        throw new Error(result.error || "Speichern fehlgeschlagen");
+      }
+      const saved = validateSavedState(result.state);
+      state.savedState = saved;
+      state.revision = saved.revision;
+      state.teams = saved.teams;
+      state.scoreHistory = saved.scoreHistory;
+      state.analyticsEvents = saved.analyticsEvents;
+      state.appliedAwards = new Set(saved.appliedAwards);
+    });
+  state.saveChain = operation;
+  operation.catch((error) => {
+    console.error(error);
+    window.dispatchEvent(new CustomEvent("quiz-save-error", { detail: String(error) }));
+  });
+  return operation;
 }
 
 export function saveState({ newGame = false } = {}) {
   if (!state.gameStarted) return state.saveChain;
-  const snapshot = stateSnapshot();
-  state.saveChain = state.saveChain
-    .catch(() => undefined)
-    .then(async () => {
-      const response = await hostCommand("state", { ...snapshot, newGame });
-      if (response.status === 409) location.reload();
-      if (!response.ok) {
-        const detail = await response.json().catch(() => ({}));
-        throw new Error(detail.error || `HTTP ${response.status}`);
-      }
-      state.savedState = snapshot;
-    })
-    .catch((error) => {
-      console.error("Could not save quiz state:", error);
-      throw error;
-    });
-  return state.saveChain;
+  return commitSession({
+    action: newGame ? "begin" : "progress",
+    usedTiles: [...state.usedTiles],
+    activeQuestion: state.activeQuestion ? { ...state.activeQuestion } : null,
+    scoreHistoryGame: state.scoreHistoryGame,
+    shownRuleGameIds: [...state.shownRuleGameIds],
+    revealVisitedGameIds: [...state.revealVisitedGameIds],
+  });
 }
 
 export async function deleteSavedState() {
@@ -308,15 +310,6 @@ export function resumeRuntime(teams: Team[]) {
   state.analyticsEvents = saved.analyticsEvents.map((event) => structuredClone(event));
 }
 
-export function recordAnalyticsEvent(event: AnalyticsEvent) {
-  if (!event || typeof event.id !== "string" || !event.id || typeof event.type !== "string" || !event.type) {
-    throw new Error("Das Analyse-Ereignis ist ungültig.");
-  }
-  if (state.analyticsEvents.some(({ id }) => id === event.id)) return false;
-  state.analyticsEvents.push(structuredClone(event));
-  return true;
-}
-
 export function hasShownGameRules(gameId: string) {
   return state.shownRuleGameIds.has(gameId);
 }
@@ -332,35 +325,5 @@ export function setScoreHistoryGame(game: string) {
   if (!SCORE_HISTORY_GAMES.has(game) || !hasConfiguredGame(state.config, game)) return false;
   if (state.scoreHistoryGame === game) return false;
   state.scoreHistoryGame = game;
-  return true;
-}
-
-export function recordScoreHistory(game = state.scoreHistoryGame) {
-  const scores = state.teams.map(({ score }) => score);
-  const previous = state.scoreHistory.at(-1)?.scores;
-  if (previous?.length === scores.length && previous.every((score, index) => score === scores[index]))
-    return false;
-  state.scoreHistory.push({ scores, game: game && SCORE_HISTORY_GAMES.has(game) ? game : null });
-  return true;
-}
-
-export function applyAward(
-  awardId: string,
-  awards: { teamIndex: number; points: number }[],
-  game = state.scoreHistoryGame,
-) {
-  if (state.appliedAwards.has(awardId)) return false;
-  if (typeof awardId !== "string" || !awardId || !Array.isArray(awards))
-    throw new Error("Die Punktevergabe ist ungültig.");
-  awards.forEach(({ teamIndex, points }) => {
-    if (!Number.isInteger(teamIndex) || !state.teams[teamIndex] || !Number.isInteger(points) || points < 0) {
-      throw new Error("Die Punktevergabe enthält ungültige Teampunkte.");
-    }
-  });
-  awards.forEach(({ teamIndex, points }) => {
-    state.teams[teamIndex].score += points;
-  });
-  recordScoreHistory(game);
-  state.appliedAwards.add(awardId);
   return true;
 }

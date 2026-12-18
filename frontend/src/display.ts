@@ -1,11 +1,8 @@
 import type { Team } from "./host/types";
 import type * as Api from "./contracts";
 import { fitBoard } from "./games/jeopardy/display.js";
-const scenes = Object.assign(
-  {},
-  ...Object.values(import.meta.glob("./games/*/display.ts", { eager: true, import: "scenes" })),
-);
-let liveSnapshot: Partial<import("./live-client").Snapshot> = {};
+import { displayModule } from "./display/modules";
+let liveSnapshot: import("./live-client").DisplaySnapshot;
 import { animateScoreDistribution } from "./display-score-animation.js";
 import { applyTeamColor } from "./team-colors.js";
 import { gameDefinition } from "./game-catalog.js";
@@ -21,7 +18,6 @@ import {
 import { element, retryingLogo } from "./display/dom.js";
 import { connectDisplaySession } from "./display/live-session.js";
 import {
-  displaySceneKey,
   gameTransitionPlan,
   jeopardyTransitionPlan,
   manualScoreChanges,
@@ -54,9 +50,6 @@ let resumeJeopardyAudioAfterEnable = false;
 let presentation: Api.Presentation;
 let buzzer: Api.Buzzer;
 let buzzerInitialized = false;
-let orderingState: Api.Ordering;
-let listingState: Api.Listing;
-let syncState: Api.Sync;
 let teamLobbyState: Api.Lobby;
 let highlightedLobbyTeamIds = new Set<string>();
 let displayScoreAnimationActive = false;
@@ -71,9 +64,6 @@ let activeGameTransition: Api.Transition | null = null;
 let activeJeopardyAnimation: Animation | null = null;
 let fallbackTransitionTimer: number;
 const presentationQueue: Api.Presentation[] = [];
-const animatedOrderingRounds = new Set<string>();
-const animatedListingRounds = new Set<string>();
-const animatedSyncRounds = new Set<string>();
 const logoImage = retryingLogo;
 
 function scoreboard(teams: Team[]) {
@@ -425,9 +415,8 @@ function backgroundMusicMode() {
     const hasBuzz = round?.questionId === presentation.question?.id && Boolean(round.buzzes?.length);
     return hasBuzz ? "silent" : "tension";
   }
-  if (presentation.screen === "ordering" && orderingState?.round?.phase === "active") return "tension";
-  if (presentation.screen === "listing" && listingState?.round?.phase === "active") return "tension";
-  if (presentation.screen === "sync" && syncState?.round?.phase === "active") return "tension";
+  const active = liveSnapshot?.[presentation.screen] as { round?: { phase?: string } } | undefined;
+  if (active?.round?.phase === "active") return "tension";
   return "ambient";
 }
 
@@ -668,7 +657,12 @@ function syncVictorySounds(
 }
 
 function sceneKey() {
-  return displaySceneKey(presentation, { ordering: orderingState, listing: listingState, sync: syncState });
+  if (!presentation) return null;
+  if (presentation.screen === "rules-example") return "rules-example:" + presentation.example?.gameId;
+  return (
+    displayModule(presentation.screen)?.module.sceneKey?.({ presentation, snapshot: liveSnapshot }) ??
+    presentation.screen
+  );
 }
 
 function renderImmediately() {
@@ -676,9 +670,7 @@ function renderImmediately() {
   document.title = "Quizzy — Publikumsansicht";
   document.body.classList.toggle(
     "with-scoreboard",
-    ["hub", "jeopardy-board", "jeopardy-question", "ordering", "listing", "sync", "rules-example"].includes(
-      presentation.screen,
-    ),
+    !!displayModule(presentation.screen) || ["hub", "rules-example"].includes(presentation.screen),
   );
   const renderers: Record<string, () => HTMLElement> = {
     standby,
@@ -693,10 +685,11 @@ function renderImmediately() {
     "game-breakdown": gameBreakdown,
   };
   root.querySelectorAll<HTMLVideoElement>(".display-standby video").forEach((video) => video.pause());
-  const gameScene = scenes[presentation.screen];
+  const module = displayModule(presentation.screen)?.module;
+  const gameScene = module?.scenes[presentation.screen];
   const view = gameScene
-    ? gameScene(presentation, root, liveSnapshot[presentation.screen])
-    : renderers[presentation.screen]();
+    ? gameScene(presentation, root, liveSnapshot[module?.channel ?? presentation.screen])
+    : (renderers[presentation.screen] ?? standby)();
   root.replaceChildren(view);
   if (presentation.screen === "standby") syncStandbyPlayback();
   if (document.body.classList.contains("with-scoreboard")) root.append(scoreboard(presentation.teams));
@@ -1014,130 +1007,18 @@ function render() {
   }, SCREEN_TRANSITION_DURATION_MS);
 }
 
-function scoreChanges(nextPresentation: Api.Presentation) {
-  return calculateScoreChanges(presentation, nextPresentation);
-}
-
-function manualScoreAnimationPlan(nextPresentation: Api.Presentation) {
-  const awards = manualScoreChanges(presentation, nextPresentation);
-  return awards.length ? { awards, origins: [] } : null;
-}
-
-function orderingAnimationPlan(nextPresentation: Api.Presentation) {
-  const round = orderingState?.round;
-  if (
-    !presentation ||
-    presentation.screen !== "ordering" ||
-    nextPresentation.screen !== "ordering" ||
-    !round ||
-    animatedOrderingRounds.has(round.id) ||
-    round.phase !== "distributed" ||
-    round.revealed?.length !== round.shuffledItems?.length
-  )
-    return null;
-  const awards = scoreChanges(nextPresentation);
-  if (
-    !awards.some(({ points }) => points > 0) ||
-    awards.some(({ points, teamIndex }) => points !== (round.roundPoints?.[teamIndex] || 0))
-  )
-    return null;
-  const origins = awards.map(
-    ({ teamIndex }) =>
-      root
-        .querySelector(`.display-ordering-column[data-team-index="${teamIndex}"] h2 strong`)
-        ?.getBoundingClientRect() || null,
-  );
-  animatedOrderingRounds.add(round.id);
-  return { awards: awards.filter(({ points }) => points > 0), origins };
-}
-
-function listingAnimationPlan(nextPresentation: Api.Presentation) {
-  const round = listingState?.round;
-  if (
-    !presentation ||
-    presentation.screen !== "listing" ||
-    nextPresentation.screen !== "listing" ||
-    !round ||
-    animatedListingRounds.has(round.id) ||
-    !["results", "distributed"].includes(round.phase) ||
-    !Array.isArray(round.results)
-  )
-    return null;
-  const expectedPoints = new Map(round.results.map(({ teamIndex, points }) => [teamIndex, points]));
-  const awards = scoreChanges(nextPresentation);
-  if (
-    !awards.some(({ points }) => points > 0) ||
-    awards.some(({ points, teamIndex }) => points !== (expectedPoints.get(teamIndex) || 0))
-  )
-    return null;
-  const origins = awards.map(
-    ({ teamIndex }) =>
-      root
-        .querySelector(`.display-listing-result-row[data-team-index="${teamIndex}"] .display-listing-points`)
-        ?.getBoundingClientRect() || null,
-  );
-  animatedListingRounds.add(round.id);
-  return { awards: awards.filter(({ points }) => points > 0), origins };
-}
-
-function syncAnimationPlan(nextPresentation: Api.Presentation) {
-  const round = syncState?.round;
-  if (
-    !presentation ||
-    presentation.screen !== "sync" ||
-    nextPresentation.screen !== "sync" ||
-    !round ||
-    animatedSyncRounds.has(round.id) ||
-    !["results", "distributed"].includes(round.phase) ||
-    !Array.isArray(round.results)
-  )
-    return null;
-  const resultBySyncTeam = new Map(round.results.map((result) => [result.syncTeamId, result]));
-  const expectedPoints = new Map<number, number>();
-  syncState.syncTeams.forEach((team) =>
-    team.quizTeamIndices.forEach((teamIndex) => {
-      expectedPoints.set(teamIndex, resultBySyncTeam.get(team.id)?.points || 0);
-    }),
-  );
-  const awards = scoreChanges(nextPresentation);
-  if (
-    !awards.some(({ points }) => points > 0) ||
-    awards.some(({ points, teamIndex }) => points !== (expectedPoints.get(teamIndex) || 0))
-  )
-    return null;
-  const origins = awards.map(({ teamIndex }) => {
-    const syncTeam = syncState.syncTeams.find((team) => team.quizTeamIndices.includes(teamIndex));
-    return (
-      root
-        .querySelector(`.sync-result-team[data-sync-team-id="${syncTeam?.id}"] .sync-result-points`)
-        ?.getBoundingClientRect() || null
-    );
-  });
-  animatedSyncRounds.add(round.id);
-  return { awards: awards.filter(({ points }) => points > 0), origins };
-}
-
-function jeopardyAnimationPlan(nextPresentation: Api.Presentation) {
-  if (
-    !presentation ||
-    presentation.screen !== "jeopardy-question" ||
-    nextPresentation.screen !== "jeopardy-question" ||
-    presentation.question?.id !== nextPresentation.question?.id
-  )
-    return null;
-  const awards = scoreChanges(nextPresentation).filter(({ points }) => points !== 0);
-  if (!awards.length) return null;
-  const origin = root.querySelector<HTMLElement>(".display-question-value")?.getBoundingClientRect() || null;
-  return { awards, origins: nextPresentation.teams.map(() => origin) };
-}
-
 function audienceAnimationPlan(nextPresentation: Api.Presentation) {
+  if (!presentation) return null;
+  const manual = manualScoreChanges(presentation, nextPresentation);
+  if (manual.length) return { awards: manual, origins: [] };
   return (
-    manualScoreAnimationPlan(nextPresentation) ||
-    jeopardyAnimationPlan(nextPresentation) ||
-    orderingAnimationPlan(nextPresentation) ||
-    listingAnimationPlan(nextPresentation) ||
-    syncAnimationPlan(nextPresentation)
+    displayModule(nextPresentation.screen)?.module.animation?.({
+      root,
+      presentation,
+      nextPresentation,
+      snapshot: liveSnapshot,
+      awards: calculateScoreChanges(presentation, nextPresentation),
+    }) ?? null
   );
 }
 
@@ -1255,12 +1136,12 @@ const liveConnection = connectDisplaySession({
   onConnectionChange: setDisplayConnection,
   onSnapshot: (snapshot) => {
     const key = presentation?.screen === "team-lobby" ? "teamLobby" : presentation?.screen;
-    const gameStateChanged = key && channelVersion(liveSnapshot[key]) !== channelVersion(snapshot[key]);
+    const gameStateChanged =
+      key &&
+      (channelVersion(liveSnapshot?.[key]) !== channelVersion(snapshot[key]) ||
+        liveSnapshot?.presenceRevision !== snapshot.presenceRevision);
     liveSnapshot = snapshot;
     receiveTeamLobbyState(snapshot.teamLobby);
-    orderingState = snapshot.ordering;
-    listingState = snapshot.listing;
-    syncState = snapshot.sync;
     receiveBuzzerState(snapshot.buzzer, !buzzerInitialized);
     const presentationQueued = receivePresentation(snapshot.presentation);
     if (!presentationQueued && gameStateChanged && !displayScoreAnimationActive) render();

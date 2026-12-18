@@ -128,7 +128,7 @@ export function initializeHostControls({
     playerDialog.showModal();
     qrContainer.textContent = "QR-Code wird erstellt…";
     try {
-      const response = await hostFetch("/api/buzzer/info", { cache: "no-store" });
+      const response = await hostFetch("/api/v1/info", { cache: "no-store" });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const { mode, joinUrl, displayUrl: remoteDisplayUrl, localUrl, lanAvailable } = await response.json();
       playerUrl.href = joinUrl;

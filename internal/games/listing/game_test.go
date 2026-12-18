@@ -1,9 +1,10 @@
 package listing
 
 import (
-	"quizbox/internal/game"
 	"slices"
 	"testing"
+
+	"quizbox/internal/game"
 )
 
 func TestTieAndPenalty(t *testing.T) {
@@ -12,4 +13,51 @@ func TestTieAndPenalty(t *testing.T) {
 	if err != nil || !slices.Equal(got, []int{150, 150, 0}) {
 		t.Fatal(got)
 	}
+}
+
+func TestSubmissionLifecycle(t *testing.T) {
+	g := Game{}
+	ctx := game.Context{Viewer: game.Viewer{Role: "host"}, Teams: []string{"A", "B"}, Revision: "a"}
+	apply := func(cmd game.Command) {
+		t.Helper()
+		if err := g.Apply(ctx, cmd); err != nil {
+			t.Fatal(cmd.Action, err)
+		}
+	}
+	apply(game.Command{Action: "start", Question: game.Question{ID: "rainbow", TimeLimitSeconds: 20}})
+	ctx.Role = "player"
+	input := game.Command{RoundID: g.ID, TeamsRevision: "a", Raw: []byte(`{"items":[" Red ","red","  light   blue  "," "]}`)}
+	apply(input)
+	if !slices.Equal(g.Drafts[0], []string{"Red", "light blue"}) {
+		t.Fatal(g.Drafts)
+	}
+	ctx.Team = 1
+	view := g.Snapshot(ctx)["round"].(game.View)
+	if view["drafts"] != nil || len(view["teamItems"].([]string)) != 0 {
+		t.Fatal("private drafts exposed")
+	}
+	if g.Apply(ctx, input) != game.Stale {
+		t.Fatal("accepted another team's submission")
+	}
+	ctx.Role = "host"
+	apply(game.Command{Action: "lock"})
+	if g.Apply(ctx, game.Command{Action: "finish-review"}) == nil {
+		t.Fatal("incomplete review")
+	}
+	apply(game.Command{Action: "review-team", TeamIndex: 0})
+	apply(game.Command{Action: "decide", Raw: []byte(`{"itemId":"t0-i0","countImpact":1}`)})
+	apply(game.Command{Action: "decide", Raw: []byte(`{"itemId":"t0-i1","countImpact":0}`)})
+	apply(game.Command{Action: "finish-review"})
+	points, err := g.Points()
+	if err != nil || !slices.Equal(points, []int{100, 0}) {
+		t.Fatal(points, err)
+	}
+	if g.Analytics(points)["teams"].([]game.View)[0]["accepted"] != 1 {
+		t.Fatal("missing analytics")
+	}
+	if g.Snapshot(ctx)["round"].(game.View)["results"] == nil {
+		t.Fatal("missing results")
+	}
+	apply(game.Command{Action: "confirm-distribution"})
+	apply(game.Command{Action: "close"})
 }

@@ -1,0 +1,30 @@
+name: Quizbox
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run generate
+      - run: git diff --exit-code -- frontend/src/generated
+      - run: make check test
+        if: runner.os == 'Linux'
+      - run: go test ./internal/...
+        if: runner.os == 'Windows'
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - run: make release
+        if: runner.os == 'Linux'

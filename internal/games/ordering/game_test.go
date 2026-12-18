@@ -2,9 +2,11 @@ package ordering
 
 import (
 	"encoding/json"
-	"quizbox/internal/game"
+	"fmt"
 	"strings"
 	"testing"
+
+	"quizbox/internal/game"
 )
 
 func TestPoints(t *testing.T) {
@@ -17,7 +19,8 @@ func TestPoints(t *testing.T) {
 		player := host
 		player.Role = "player"
 		ids := []string{g.Correct[1].ID, g.Correct[0].ID, g.Correct[2].ID}
-		if err := g.Apply(player, game.Command{Order: ids, RoundID: g.ID}); err != nil {
+		payload, _ := json.Marshal(map[string]any{"order": ids})
+		if err := g.Apply(player, game.Command{Raw: payload, RoundID: g.ID}); err != nil {
 			t.Fatal(err)
 		}
 		raw, _ := json.Marshal(g.Snapshot(player))
@@ -26,7 +29,7 @@ func TestPoints(t *testing.T) {
 		}
 		g.Expire(g.Deadline)
 		for i := range 3 {
-			if err := g.Apply(host, game.Command{Action: "reveal", Slot: i}); err != nil {
+			if err := g.Apply(host, game.Command{Action: "reveal", Raw: json.RawMessage(fmt.Sprintf(`{"slot":%d}`, i))}); err != nil {
 				t.Fatal(err)
 			}
 		}

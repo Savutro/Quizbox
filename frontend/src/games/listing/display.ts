@@ -1,3 +1,4 @@
+import type { AnimationContext, SceneContext } from "../../display/modules";
 import { element } from "../../display/dom.js";
 import { formatInteger } from "../../format-number.js";
 import type { Selection, GameState, TimedRound } from "../../display/types.js";
@@ -137,3 +138,53 @@ export function listing(
 }
 
 export const scenes = { listing };
+
+export function sceneKey({ presentation, snapshot }: SceneContext) {
+  if (presentation.screen === "listing") {
+    const round = snapshot.listing?.round;
+    if (!round)
+      return `listing:waiting:${presentation.questionSelection?.selectedQuestion?.id || "overview"}`;
+    if (round.phase === "review") return `listing:${round.id}:review:${round.review?.teamIndex ?? 0}`;
+    if (["results", "distributed"].includes(round.phase)) {
+      const resultView = round.resultView;
+      return `listing:${round.id}:results:${resultView?.mode || "ranking"}:${resultView?.teamPosition ?? 0}`;
+    }
+    return `listing:${round.id}:${round.phase}`;
+  }
+  return presentation.screen;
+}
+const animatedListingRounds = new Set<string>();
+export function animation({
+  presentation,
+  nextPresentation,
+  root,
+  awards: changes,
+  snapshot,
+}: AnimationContext) {
+  const round = snapshot.listing?.round;
+  if (
+    !presentation ||
+    presentation.screen !== "listing" ||
+    nextPresentation.screen !== "listing" ||
+    !round ||
+    animatedListingRounds.has(round.id) ||
+    !["results", "distributed"].includes(round.phase) ||
+    !Array.isArray(round.results)
+  )
+    return null;
+  const expectedPoints = new Map(round.results.map(({ teamIndex, points }) => [teamIndex, points]));
+  const awards = changes;
+  if (
+    !awards.some(({ points }) => points > 0) ||
+    awards.some(({ points, teamIndex }) => points !== (expectedPoints.get(teamIndex) || 0))
+  )
+    return null;
+  const origins = awards.map(
+    ({ teamIndex }) =>
+      root
+        .querySelector(`.display-listing-result-row[data-team-index="${teamIndex}"] .display-listing-points`)
+        ?.getBoundingClientRect() || null,
+  );
+  animatedListingRounds.add(round.id);
+  return { awards: awards.filter(({ points }) => points > 0), origins };
+}

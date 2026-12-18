@@ -2,10 +2,11 @@ package sync
 
 import (
 	"fmt"
-	"quizbox/internal/game"
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"quizbox/internal/game"
 )
 
 type Team struct {
@@ -30,8 +31,9 @@ type Game struct {
 }
 
 func fresh() *Game { return &Game{Teams: []Team{}, Members: []Member{}, Devices: map[string]string{}} }
+
 func Definition() game.Definition {
-	return game.Definition{ID: "sync", Channel: "sync", Logo: "Logo_Sync_Up.png", New: func() game.Module { return fresh() }}
+	return game.Definition{Timed: true, Validate: validateConfig, Label: "Sync Up", ID: "sync", Channel: "sync", Logo: "Logo_Sync_Up.png", New: func() game.Module { return fresh() }}
 }
 
 func (g *Game) Expire(now int64) bool {
@@ -52,7 +54,7 @@ func (g *Game) members(team string) []Member {
 	return out
 }
 
-func (g *Game) player(ctx game.Context, c game.Command) error {
+func (g *Game) player(ctx game.Context, c command) error {
 	id := g.Devices[ctx.Device]
 	own := slices.IndexFunc(g.Members, func(m Member) bool { return m.ID == id })
 	if c.Action == "vote" {
@@ -115,7 +117,19 @@ func (g *Game) player(ctx game.Context, c game.Command) error {
 	return nil
 }
 
-func (g *Game) Apply(ctx game.Context, c game.Command) error {
+type command struct {
+	game.Command
+	Name, SyncTeamID, ParticipantID, SelectedParticipantID string
+	QuizTeamIndex, TimeLimitSeconds                        int
+}
+
+func (g *Game) Apply(ctx game.Context, base game.Command) error {
+	c := command{Command: base, QuizTeamIndex: -1}
+	if err := base.Fields(&c); err != nil {
+		return err
+	}
+	c.Command = base
+
 	if ctx.Role == "player" {
 		return g.player(ctx, c)
 	}
@@ -214,7 +228,7 @@ func (g *Game) Apply(ctx game.Context, c game.Command) error {
 			}
 		}
 	default:
-		return g.Control(c, g.Phase == "results")
+		return g.Control(c.Command, g.Phase == "results")
 	}
 	return nil
 }
@@ -285,4 +299,14 @@ func (g *Game) Snapshot(ctx game.Context) game.View {
 		d["results"], _ = g.results()
 	}
 	return v
+}
+
+func (g *Game) Analytics(points []int) game.View {
+	teams := make([]game.View, len(points))
+	for _, t := range g.Teams {
+		for _, i := range t.Indices {
+			teams[i] = game.View{"teamIndex": i, "syncTeamId": t.ID, "synced": points[i] > 0, "points": points[i]}
+		}
+	}
+	return game.View{"questionId": g.QuestionID, "prompt": g.Question.Prompt, "teams": teams}
 }

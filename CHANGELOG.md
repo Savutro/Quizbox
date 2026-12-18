@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 - 2026-12-18
+
+### Tests
+
+- **fix:** update broken tests (`e555a32`)
+
 ## 0.1.1 - 2026-12-18
 
 ### Feature

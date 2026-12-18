@@ -1,7 +1,7 @@
 import { timerControl, timerSeconds } from "../../components/timer";
 import type * as Api from "../../contracts";
-import { publishOrdering } from "../../presentation-host.js";
-import { state, commitSession, saveState } from "../../store.js";
+import { base, publishPresentation } from "../../presentation-host";
+import { firstReveal, state, commitSession } from "../../store.js";
 import { renderScoreboard } from "../../scoreboard.js";
 import { readChannel } from "../../slot-api.js";
 import { confirmAction } from "../../confirm-dialog.js";
@@ -10,6 +10,7 @@ import { formatInteger } from "../../format-number.js";
 import { subscribeHostState } from "../../host/live-state.js";
 import { moduleCommands } from "../control-state.js";
 
+let visibleQuestionCount = 0;
 let root: HTMLElement;
 let content: HTMLElement;
 let headingTitle: HTMLElement;
@@ -118,7 +119,7 @@ function questionSelection(highlightedQuestionId = selectedQuestion?.id || null)
       completed: orderingState.completedQuestionIds.includes(id),
     })),
     highlightedQuestionId,
-    revealedQuestionCount: state.orderingVisibleQuestionCount,
+    revealedQuestionCount: visibleQuestionCount,
     selectedQuestion: selectedQuestion
       ? {
           id: selectedQuestion.id,
@@ -157,12 +158,12 @@ function renderOverview() {
   revealActions.className = "ordering-reveal-actions";
   const questionCount = state.config!.games.ordering!.questions.length;
   async function revealQuestions(count: number) {
-    const previous = state.orderingVisibleQuestionCount;
-    state.orderingVisibleQuestionCount = Math.min(questionCount, count);
+    const previous = visibleQuestionCount;
+    visibleQuestionCount = Math.min(questionCount, count);
     try {
       await publishOrdering(questionSelection(null), orderingMap());
     } catch (error) {
-      state.orderingVisibleQuestionCount = previous;
+      visibleQuestionCount = previous;
       renderOverview();
       throw error;
     }
@@ -170,19 +171,19 @@ function renderOverview() {
   }
   revealActions.append(
     Object.assign(document.createElement("span"), {
-      textContent: `${state.orderingVisibleQuestionCount} von ${questionCount} Fragen auf dem Display`,
+      textContent: `${visibleQuestionCount} von ${questionCount} Fragen auf dem Display`,
     }),
     button(
       "Nächste Frage zeigen",
       "secondary-button",
-      () => revealQuestions(state.orderingVisibleQuestionCount + 1),
-      state.orderingVisibleQuestionCount >= questionCount,
+      () => revealQuestions(visibleQuestionCount + 1),
+      visibleQuestionCount >= questionCount,
     ),
     button(
       "Alle Fragen zeigen",
       "secondary-button",
       () => revealQuestions(questionCount),
-      state.orderingVisibleQuestionCount >= questionCount,
+      visibleQuestionCount >= questionCount,
     ),
   );
   const grid = document.createElement("div");
@@ -198,7 +199,7 @@ function renderOverview() {
           return;
         }
         selectedQuestion = question;
-        state.orderingVisibleQuestionCount = questionCount;
+        visibleQuestionCount = questionCount;
         selectedPreviewItems = shuffled(question.items);
         visibleMapItem = null;
         renderPreview();
@@ -513,17 +514,8 @@ export async function mount(element: HTMLElement, { showRules }: { showRules: ()
   );
   orderingState = await readChannel("ordering");
   const questionCount = state.config!.games.ordering!.questions.length;
-  const firstRevealVisit = !state.revealVisitedGameIds.has("ordering");
-  state.orderingVisibleQuestionCount = firstRevealVisit && !orderingState.round ? 0 : questionCount;
-  if (firstRevealVisit) {
-    state.revealVisitedGameIds.add("ordering");
-    try {
-      await saveState();
-    } catch (error) {
-      state.revealVisitedGameIds.delete("ordering");
-      throw error;
-    }
-  }
+  const firstRevealVisit = await firstReveal("ordering");
+  visibleQuestionCount = firstRevealVisit && !orderingState.round ? 0 : questionCount;
   selectedQuestion = null;
   selectedPreviewItems = [];
   visibleMapItem = null;
@@ -558,4 +550,8 @@ export async function mount(element: HTMLElement, { showRules }: { showRules: ()
     resultFitObserver?.disconnect();
     window.removeEventListener("quiz-score-changed", handleScoreChange);
   };
+}
+
+function publishOrdering(questionSelection: object | null = null, orderingMap: object | null = null) {
+  return publishPresentation({ ...base("ordering"), questionSelection, orderingMap });
 }

@@ -40,5 +40,19 @@ func TestPoints(t *testing.T) {
 		if err != nil || got[0] != want {
 			t.Fatalf("%s %v", mode, got)
 		}
+		event := g.Analytics(got)
+		if event["totalUnits"] != 3 || event["teams"].([]game.View)[0]["correctUnits"] != want/50 {
+			t.Fatal(event)
+		}
+		if err := g.Apply(host, game.Command{Action: "confirm-distribution"}); err != nil {
+			t.Fatal(err)
+		}
+		if err := g.Apply(host, game.Command{Action: "close"}); err != nil {
+			t.Fatal(err)
+		}
+		if err := g.Apply(host, game.Command{Action: "reopen-question", QuestionID: "q"}); err != nil || len(g.Completed) != 0 {
+			t.Fatal(g.Completed, err)
+		}
+
 	}
 }

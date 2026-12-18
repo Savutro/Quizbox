@@ -1,20 +1,169 @@
 {
-  "title":"SessionCommand",
-  "type":"object",
-  "additionalProperties":false,
-  "required":["action","revision"],
-  "properties":{
-    "action":{"enum":["begin","progress","manual","question","distribute"]},
-    "revision":{"type":"integer","minimum":0},
-    "game":{"type":"string"},
-    "roundId":{"type":"string"},
-    "teamIndex":{"type":"integer"},
-    "score":{"type":"integer"},
-    "sign":{"enum":[1,-1]},
-    "usedTiles":{"type":"array","items":{"type":"string"}},
-    "activeQuestion":{"type":["object","null"],"required":["categoryIndex","rowIndex","answerRevealed"],"additionalProperties":false,"properties":{"categoryIndex":{"type":"integer"},"rowIndex":{"type":"integer"},"answerRevealed":{"type":"boolean"}}},
-    "scoreHistoryGame":{"type":["string","null"]},
-    "shownRuleGameIds":{"type":"array","items":{"type":"string"}},
-    "revealVisitedGameIds":{"type":"array","items":{"type":"string"}}
-  }
+  "title": "SessionCommand",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "begin",
+            "progress"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "usedTiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activeQuestion": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "categoryIndex",
+            "rowIndex",
+            "answerRevealed"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "categoryIndex": {
+              "type": "integer"
+            },
+            "rowIndex": {
+              "type": "integer"
+            },
+            "answerRevealed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "scoreHistoryGame": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shownRuleGameIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "revealVisitedGameIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "action",
+        "revision",
+        "usedTiles",
+        "activeQuestion",
+        "scoreHistoryGame",
+        "shownRuleGameIds",
+        "revealVisitedGameIds"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "manual"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "teamIndex": {
+          "type": "integer"
+        },
+        "score": {
+          "type": "integer"
+        },
+        "game": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "revision",
+        "teamIndex",
+        "score",
+        "game"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "question"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "teamIndex": {
+          "type": "integer"
+        },
+        "sign": {
+          "enum": [
+            1,
+            -1
+          ]
+        },
+        "roundId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "revision",
+        "teamIndex",
+        "sign",
+        "roundId"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "distribute"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "game": {
+          "type": "string"
+        },
+        "roundId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "revision",
+        "game",
+        "roundId"
+      ]
+    }
+  ]
 }

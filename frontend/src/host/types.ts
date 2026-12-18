@@ -1,13 +1,6 @@
-import type { Games, Instance } from "../contracts";
-export interface Team {
-  name: string;
-  score: number;
-  color: string;
-}
-export interface ScoreEntry {
-  scores: number[];
-  game: string | null;
-}
+import type { Games } from "../contracts";
+import type { Library, SavedLedger } from "../generated/api";
+export type { Team, Library, ScoreEntry } from "../generated/api";
 export type AnalyticsEvent = { id: string; questionId: string } & (
   | {
       type: "jeopardy-answer";
@@ -49,40 +42,19 @@ export interface QuizConfig {
   teams: { name: string; startingScore: number; color?: string }[];
   games: Partial<Games> & Record<string, unknown>;
 }
-export interface Library {
-  variations: { id: string; url: string }[];
-  instances: Instance[];
-  activeInstanceName: string;
-  activeConfigUrl?: string;
-  activeLogoUrls?: Record<string, string>;
-  configError?: string;
-}
-export interface SavedState {
-  version: number;
-  revision: number;
-  gameStarted: boolean;
-  teams: Team[];
-  usedTiles: string[];
-  activeQuestion: { categoryIndex: number; rowIndex: number; answerRevealed: boolean } | null;
-  appliedAwards: string[];
-  scoreHistory: ScoreEntry[];
-  scoreHistoryGame: string | null;
-  shownRuleGameIds: string[];
-  revealVisitedGameIds: string[];
+export interface SavedState extends Omit<SavedLedger, "analyticsEvents"> {
   analyticsEvents: AnalyticsEvent[];
   invalid?: false;
 }
-type SetKeys = "usedTiles" | "appliedAwards" | "shownRuleGameIds" | "revealVisitedGameIds";
-export type HostState = Omit<SavedState, SetKeys | "version"> &
+type SetKeys = "shownRuleGameIds" | "revealVisitedGameIds";
+export type HostState = Omit<
+  SavedState,
+  SetKeys | "version" | "usedTiles" | "activeQuestion" | "appliedAwards"
+> &
   Record<SetKeys, Set<string>> & {
     config: QuizConfig | null;
     library: Library | null;
     savedState: SavedState | { invalid: true; error: string } | null;
-    activeValue: number;
-    saveChain: Promise<void>;
-    jeopardyVisibleCategoryCount: number;
-    orderingVisibleQuestionCount: number;
-    listingVisibleQuestionCount: number;
   };
 export type Route = {
   controller: {

@@ -1,7 +1,7 @@
 import { saveState } from "./store.js";
 import qrcode from "./vendor/qrcode.js";
 import { getDisplayAudioSettings, setDisplayAudioSettings, setJoinOverlay } from "./presentation-host.js";
-import { hostFetch } from "./slot-api.js";
+import { joinInfo } from "./slot-api.js";
 
 export function initializeHostControls({
   navigate,
@@ -128,9 +128,7 @@ export function initializeHostControls({
     playerDialog.showModal();
     qrContainer.textContent = "QR-Code wird erstellt…";
     try {
-      const response = await hostFetch("/api/v1/info", { cache: "no-store" });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const { mode, joinUrl, displayUrl: remoteDisplayUrl, localUrl, lanAvailable } = await response.json();
+      const { mode, joinUrl, displayUrl: remoteDisplayUrl, localUrl, lanAvailable } = await joinInfo();
       playerUrl.href = joinUrl;
       playerUrl.textContent = joinUrl;
       playerLocalUrl.href = localUrl;

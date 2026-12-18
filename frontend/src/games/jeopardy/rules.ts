@@ -1,7 +1,10 @@
+import { element } from "../../display/dom";
+import { formatInteger } from "../../format-number";
 import type { QuizConfig } from "../../host/types";
 
 export function rules(gameId: string, title: string, config: QuizConfig) {
   const values = config.games.jeopardy!.values;
+  const graphic = { kind: "jeopardy", values: [values[0], values.at(-1)!] };
   return {
     gameId,
     title,
@@ -11,6 +14,16 @@ export function rules(gameId: string, title: string, config: QuizConfig) {
       "Sobald die Spielleitung den Buzzer freigibt, darf jedes Team buzzern.",
       "Eine richtige Antwort bringt den Feldwert, eine falsche Antwort zieht ihn ab.",
     ],
-    graphic: { kind: "jeopardy", values: [values[0], values.at(-1)!] },
+    graphic: {
+      kind: graphic.kind,
+      example: { gameId, value: graphic.values[0] },
+      render(area: HTMLElement) {
+        area.append(
+          element("span", "rules-tile", formatInteger(graphic.values[0])),
+          element("span", "rules-buzzer", "BUZZ"),
+          element("span", "rules-tile", formatInteger(graphic.values[1])),
+        );
+      },
+    },
   };
 }

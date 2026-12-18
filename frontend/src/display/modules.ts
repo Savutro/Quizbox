@@ -15,6 +15,21 @@ type Module = {
   sceneKey?: (ctx: SceneContext) => string;
   animation?: (ctx: AnimationContext) => { awards: Award[]; origins: (DOMRect | null)[] } | null;
   channel?: string;
+  resize?: (root: HTMLElement, presentation: Presentation) => void;
+  update?: (root: HTMLElement, ctx: SceneContext) => void;
+  receive?: (previous: DisplaySnapshot | undefined, next: DisplaySnapshot) => boolean;
+  music?: (ctx: SceneContext) => "silent" | "tension" | undefined;
+  audio?: (
+    presentation: Presentation,
+  ) =>
+    { command: import("../contracts").AudioCommand; track?: import("../contracts").Track | null } | undefined;
+  transition?: (
+    previous: Presentation | null,
+    next: Presentation,
+    root: HTMLElement,
+    render: () => void,
+  ) => (() => void) | null;
+  cancelTransition?: (root: HTMLElement) => void;
 };
 const registry = new Map<string, { id: string; module: Module }>();
 for (const [path, module] of Object.entries(

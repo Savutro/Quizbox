@@ -52,6 +52,9 @@ func (s Session) Context(v game.Viewer, now int64) game.Context {
 }
 
 func (s Session) load(d game.Definition) (game.Module, error) {
+	if cached, ok := s.cache[d.Channel].(game.Cloner); ok {
+		return cached.CloneModule(), nil
+	}
 	m := d.New()
 	if data := s.Games[d.Channel]; len(data) > 0 {
 		if err := json.Unmarshal(data, m); err != nil {

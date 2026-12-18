@@ -1,6 +1,7 @@
 import type { Team, ScoreEntry } from "./host/types";
 import type { Picture } from "./media";
 import type { TimedRound } from "./display/types";
+import type { Roster } from "./generated/api";
 
 export interface Track {
   src: string;
@@ -37,28 +38,7 @@ export interface Games {
   listing: { questions: ListTask[] };
   sync: { questions: { id: string; prompt: string }[]; timeLimitSeconds: number; pointsPerSync: number };
 }
-export interface LobbyTeam {
-  id: string;
-  name: string;
-  color: string;
-  memberCount: number;
-  startingScore: number;
-  currentScore: number;
-}
-export interface Lobby {
-  version: number;
-  phase: string;
-  teams: LobbyTeam[];
-  maxTeams: number;
-  selectedTeamId?: string;
-  ownedTeamId?: string;
-  colorPalette: { id: string; value: string; label: string; text: string }[];
-}
-export interface Roster {
-  version: number;
-  teams: string[];
-  teamsRevision: string;
-}
+export type { Roster, Lobby, LobbyTeam, Instance } from "./generated/api";
 export interface Buzz {
   teamIndex: number;
   teamName: string;
@@ -228,11 +208,3 @@ export interface Award {
   points: number;
 }
 export type Metric = { names?: string; label?: string; value?: number };
-export interface Instance {
-  name: string;
-  variationId: string;
-  variationAvailable: boolean;
-  hasState: boolean;
-  hasResults: boolean;
-  lastStartedAt?: string;
-}

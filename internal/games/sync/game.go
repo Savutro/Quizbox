@@ -2,6 +2,7 @@ package sync
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -28,6 +29,19 @@ type Game struct {
 	Members        []Member
 	Devices, Votes map[string]string
 	Locked         bool
+}
+
+func (g Game) CloneModule() game.Module {
+	g.Teams = slices.Clone(g.Teams)
+	for i := range g.Teams {
+		g.Teams[i].Indices = slices.Clone(g.Teams[i].Indices)
+	}
+	g.Members = slices.Clone(g.Members)
+	g.Completed = slices.Clone(g.Completed)
+	g.Question.Items = slices.Clone(g.Question.Items)
+	g.Devices = maps.Clone(g.Devices)
+	g.Votes = maps.Clone(g.Votes)
+	return &g
 }
 
 func fresh() *Game { return &Game{Teams: []Team{}, Members: []Member{}, Devices: map[string]string{}} }
@@ -61,8 +75,8 @@ func (g *Game) player(ctx game.Context, c command) error {
 		if g.Phase != "active" || g.ID != c.RoundID || own < 0 || ctx.Now >= g.Deadline {
 			return game.Stale
 		}
-		for _, p := range g.members(g.Members[own].Team) {
-			if p.ID == c.SelectedParticipantID {
+		for _, p := range g.Members {
+			if p.Team == g.Members[own].Team && p.ID == c.SelectedParticipantID {
 				g.Votes[id] = p.ID
 				return nil
 			}
@@ -162,7 +176,15 @@ func (g *Game) Apply(ctx game.Context, base game.Command) error {
 		}
 		if c.Action == "delete-sync-team" {
 			g.Teams = slices.Delete(g.Teams, idx, idx+1)
-			g.Members = slices.DeleteFunc(g.Members, func(m Member) bool { return m.Team == c.SyncTeamID })
+			removed := map[string]bool{}
+			g.Members = slices.DeleteFunc(g.Members, func(m Member) bool {
+				if m.Team != c.SyncTeamID {
+					return false
+				}
+				removed[m.ID] = true
+				return true
+			})
+			maps.DeleteFunc(g.Devices, func(_ string, id string) bool { return removed[id] })
 			return nil
 		}
 		n := c.QuizTeamIndex

@@ -21,6 +21,9 @@ Use Order Up as a reference for a timed game, or the buzzer for immediate input.
    deliberate public fields. Keep correct answers private until reveal and
    team submissions private until review. Expire changes state once when due.
    The server persists the transition and publishes snapshots.
+   Snapshot can run concurrently for different viewers. Treat all module
+   fields as read-only there. An optional game.Cloner implementation can
+   avoid decoding JSON on every command. Copy mutable nested fields too.
 5. Set Timed for modules that resolve prepared or started questions from
    the variation by ID. Use quiz.ReadTimed in Validate and check any extra
    constraints there. Embed game.Round for deadlines and shared controls.
@@ -40,7 +43,9 @@ the files when it builds the three browser entry points.
 | --- | --- |
 | index.ts | Default export satisfying GameDefinition including order, label, logo, template and scoreboard |
 | config.ts | Export validate(config) to check this game's variation data |
-| rules.ts | Export rules(gameId, title, config) returning the rules model |
+| rules.ts | Export rules(gameId, title, config) returning the rules model. Include graphic.kind, graphic.render(area) and graphic.example with gameId |
+| example.ts | Default export renders the public example on the audience screen. Include only public fields in graphic.example |
+| progress.ts | Optional validate(saved, config), restore(saved?) and snapshot() for persisted host navigation |
 | host.ts | Export mount(root, options) and return a cleanup function |
 | display.ts | Export scenes keyed by screen name, with a function receiving presentation, root and the channel snapshot. Optional sceneKey and animation hooks control redraws and award animations |
 | player.ts | Export template and mount(root, ctx) returning update(snapshot) and optional tick() and destroy() |
@@ -50,8 +55,17 @@ relevant entry. Shared data contracts live in frontend/src/contracts.ts.
 Import the phone template from phone.html?raw. Use ctx.send(payload) for
 device identity and ctx.signal to clean up listeners. Export screens or
 channel for names that differ from the directory ID. The phone controller
-remounts on a game, session or team change. A new statistics category or
-custom rules graphic can require an additional shared renderer.
+remounts on a game, session or team change. Keep intermediate UI state
+inside the module. Use firstReveal(id) to record a first visit. A module
+that exposes per-question scoring can set a temporary scoreboard target
+with setScoreTarget. The server checks the round and computes the points.
+
+Use the optional hooks in frontend/src/display/modules.ts for audience
+behavior. The resize and update hooks adjust an existing scene. The receive
+hook handles events between snapshots. The music and audio hooks select
+sound for the current scene. For a custom transition return a callback
+that renders the next view and implement cancelTransition for cleanup.
+See the Jeopardy module for an example.
 
 Send host actions with hostCommand(channel, payload). Publish public
 presentation data through publishPresentation with the desired screen.

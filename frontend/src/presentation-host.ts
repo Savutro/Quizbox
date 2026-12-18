@@ -7,7 +7,7 @@ import { hostCommand, readChannel } from "./slot-api.js";
 let publishChain = Promise.resolve();
 let latestPresentation: Record<string, unknown> | null = null;
 let joinOverlay: { joinUrl: string } | null = null;
-let jeopardyAudioCommand: Api.AudioCommand | null = null;
+
 const AUDIO_SETTINGS_STORAGE_KEY = "quiz-display-audio-settings-v1";
 const defaultAudioSettings = {
   effectsEnabled: true,
@@ -38,7 +38,7 @@ function teams() {
   return state.teams.map(({ name, score, color }) => ({ name, score, color }));
 }
 
-function base(screen: string) {
+export function base(screen: string) {
   return {
     screen,
     title: "Quizzy",
@@ -47,19 +47,6 @@ function base(screen: string) {
     joinOverlay,
     audioSettings,
   };
-}
-
-function media(image: import("./media").Picture | undefined) {
-  return image ? { src: image.src, alt: image.alt } : null;
-}
-
-function audio(track: Api.Track | undefined) {
-  return track ? { src: track.src, label: track.label } : null;
-}
-
-export function commandJeopardyAudio(action: string, target: string | null = null) {
-  jeopardyAudioCommand = { id: crypto.randomUUID(), action, target };
-  return publishJeopardy();
 }
 
 export function publishPresentation(snapshot: Record<string, unknown>) {
@@ -120,60 +107,9 @@ export function publishHub(highlightedGame: string | null = null) {
   return publishPresentation({ ...base("hub"), games: configuredGameIds(state.config!), highlightedGame });
 }
 
-export function publishJeopardy(highlightedTile: string | null = null) {
-  if (!state.activeQuestion) {
-    return publishPresentation({
-      ...base("jeopardy-board"),
-      board: {
-        categories: state.config!.games.jeopardy!.categories.map(({ name }) => name),
-        revealedCategoryCount: state.jeopardyVisibleCategoryCount,
-        values: [...state.config!.games.jeopardy!.values],
-        usedTiles: Array.from(state.usedTiles).sort(),
-        highlightedTile,
-      },
-    });
-  }
-  const { categoryIndex, rowIndex, answerRevealed } = state.activeQuestion;
-  const item = state.config!.games.jeopardy!.categories[categoryIndex].questions[rowIndex];
-  return publishPresentation({
-    ...base("jeopardy-question"),
-    question: {
-      id: `${categoryIndex}:${rowIndex}`,
-      value: state.config!.games.jeopardy!.values[rowIndex],
-      question: typeof item.question === "string" ? item.question : null,
-      questionImage: media(item.questionImage),
-      questionAudio: audio(item.questionAudio),
-      answerRevealed,
-      answer: answerRevealed && typeof item.answer === "string" ? item.answer : null,
-      answerImage: answerRevealed ? media(item.answerImage) : null,
-      answerAudio: answerRevealed ? audio(item.answerAudio) : null,
-      audioCommand: jeopardyAudioCommand,
-    },
-  });
-}
-
-export function publishOrdering(questionSelection: object | null = null, orderingMap: object | null = null) {
-  return publishPresentation({ ...base("ordering"), questionSelection, orderingMap });
-}
-
 export function publishRulesExample(graphic: import("./game-rules").Graphic) {
-  const example =
-    graphic.kind === "jeopardy"
-      ? { gameId: "jeopardy", value: graphic.values[0] }
-      : graphic.kind === "ordering"
-        ? { gameId: "ordering", scoringMode: graphic.scoringMode, pointsPerCorrect: graphic.pointsPerCorrect }
-        : graphic.kind === "podium"
-          ? { gameId: "listing", placementPoints: graphic.points }
-          : { gameId: "sync", pointsPerSync: graphic.points };
+  const example = graphic.example;
   return publishPresentation({ ...base("rules-example"), example });
-}
-
-export function publishListing(questionSelection: object | null = null) {
-  return publishPresentation({ ...base("listing"), questionSelection });
-}
-
-export function publishSync() {
-  return publishPresentation(base("sync"));
 }
 
 export async function setJoinOverlay(joinUrl: string | null = null) {

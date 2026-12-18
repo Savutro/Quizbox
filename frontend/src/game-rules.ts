@@ -1,9 +1,12 @@
+import { element } from "./display/dom";
 import type { QuizConfig } from "./host/types";
-export type Graphic =
-  | { kind: "jeopardy"; values: number[] }
-  | { kind: "ordering"; scoringMode: string; pointsPerCorrect: number }
-  | { kind: "podium"; label: string; points: number[]; note: string }
-  | { kind: "sync"; points: number };
+import { gameDefinition } from "./game-catalog.js";
+
+export interface Graphic {
+  kind: string;
+  example: { gameId: string } & Partial<import("./contracts").Example>;
+  render(area: HTMLElement): void;
+}
 interface Model {
   gameId: string;
   title: string;
@@ -17,9 +20,7 @@ interface Options {
   onBack: () => void;
   onShowExample: () => Promise<void>;
 }
-import { formatInteger } from "./format-number.js";
 
-import { gameDefinition } from "./game-catalog.js";
 const modules = import.meta.glob<{ rules: (id: string, title: string, config: QuizConfig) => Model }>(
   "./games/*/rules.ts",
   { eager: true },
@@ -29,42 +30,9 @@ export function buildGameRules(gameId: string, config: QuizConfig | null) {
   return modules["./games/" + gameId + "/rules.ts"].rules(gameId, gameDefinition(gameId)!.label, config);
 }
 
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text: string | null = null) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== null) node.textContent = text;
-  return node;
-}
-
 function renderGraphic(graphic: Graphic, onShowExample: Options["onShowExample"]) {
   const area = element("div", `game-rules-graphic ${graphic.kind}`);
-  if (graphic.kind === "jeopardy") {
-    area.append(
-      element("span", "rules-tile", formatInteger(graphic.values[0])),
-      element("span", "rules-buzzer", "BUZZ"),
-      element("span", "rules-tile", formatInteger(graphic.values[1])),
-    );
-  } else if (graphic.kind === "ordering") {
-    area.append(element("span", "rules-ordering-example-hint", "Beispiel: Alter – älteste Person zuerst"));
-  } else if (graphic.kind === "podium") {
-    area.append(element("strong", "rules-graphic-label", graphic.label));
-    const podium = element("div", "rules-podium");
-    graphic.points.forEach((points, index) => {
-      const place = element("div", `rules-podium-place place-${index + 1}`);
-      place.append(element("span", "", `${index + 1}.`), element("strong", "", formatInteger(points)));
-      podium.append(place);
-    });
-    area.append(podium);
-    if (graphic.note) area.append(element("small", "", graphic.note));
-  } else if (graphic.kind === "sync") {
-    const votes = element("div", "rules-sync-votes");
-    ["●", "●", "●"].forEach((value) => votes.append(element("span", "", value)));
-    area.append(
-      votes,
-      element("span", "rules-sync-arrow", "→"),
-      element("strong", "rules-sync-result", `+${formatInteger(graphic.points)}`),
-    );
-  }
+  graphic.render(area);
   const show = element(
     "button",
     `secondary-button rules-example-toggle rules-${graphic.kind}-example-toggle`,

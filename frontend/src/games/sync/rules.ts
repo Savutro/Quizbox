@@ -1,9 +1,11 @@
+import { element } from "../../display/dom";
 import type { QuizConfig } from "../../host/types";
 
 import { formatInteger } from "../../format-number.js";
 const formatPoints = (value: number) => formatInteger(value) + " Punkte";
 export function rules(gameId: string, title: string, config: QuizConfig) {
   const game = config.games.sync!;
+  const graphic = { kind: "sync", points: game.pointsPerSync };
   return {
     gameId,
     title,
@@ -13,6 +15,18 @@ export function rules(gameId: string, title: string, config: QuizConfig) {
       "Bei jedem Prompt wählt ihr heimlich eine Person aus eurem eigenen Team.",
       `Wählt das ganze Team dieselbe Person, erhält es ${formatPoints(game.pointsPerSync)}.`,
     ],
-    graphic: { kind: "sync", points: game.pointsPerSync },
+    graphic: {
+      kind: graphic.kind,
+      example: { gameId, pointsPerSync: graphic.points },
+      render(area: HTMLElement) {
+        const votes = element("div", "rules-sync-votes");
+        ["●", "●", "●"].forEach((value) => votes.append(element("span", "", value)));
+        area.append(
+          votes,
+          element("span", "rules-sync-arrow", "→"),
+          element("strong", "rules-sync-result", `+${formatInteger(graphic.points)}`),
+        );
+      },
+    },
   };
 }

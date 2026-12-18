@@ -58,9 +58,13 @@ func Load(path string) (Config, error) {
 	return c, nil
 }
 
+func (b Board) HasTile(category, row int) bool {
+	return category >= 0 && category < len(b.Categories) && row >= 0 && row < len(b.Values) && row < len(b.Categories[category].Questions) && b.Values[row] > 0
+}
+
 func (c Config) Tile(category, row int) (string, int, error) {
 	var board Board
-	if json.Unmarshal(c.Games["jeopardy"], &board) != nil || category < 0 || category >= len(board.Categories) || row < 0 || row >= len(board.Values) || row >= len(board.Categories[category].Questions) || board.Values[row] <= 0 {
+	if json.Unmarshal(c.Games["jeopardy"], &board) != nil || !board.HasTile(category, row) {
 		return "", 0, game.Invalid
 	}
 	return board.Categories[category].Name, board.Values[row], nil

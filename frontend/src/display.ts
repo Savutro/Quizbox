@@ -1,13 +1,11 @@
 import type { Team } from "./host/types";
 import type * as Api from "./contracts";
-import { fitBoard } from "./games/jeopardy/display.js";
+import { transitionOverlay } from "./display/dom";
 import { displayModule } from "./display/modules";
-let liveSnapshot: import("./live-client").DisplaySnapshot;
 import { animateScoreDistribution } from "./display-score-animation.js";
 import { applyTeamColor } from "./team-colors.js";
 import { gameDefinition } from "./game-catalog.js";
 import qrcode from "./vendor/qrcode.js";
-import { scheduleTextFit } from "./fit-text.js";
 import { formatInteger } from "./format-number.js";
 import {
   createGameBreakdownView,
@@ -19,12 +17,10 @@ import { element, retryingLogo } from "./display/dom.js";
 import { connectDisplaySession } from "./display/live-session.js";
 import {
   gameTransitionPlan,
-  jeopardyTransitionPlan,
   manualScoreChanges,
   scoreChanges as calculateScoreChanges,
 } from "./display/scene.js";
 import {
-  playBuzzerSound,
   playWinnerCheer,
   setDisplaySoundBlockedHandler,
   setDisplaySoundSettings,
@@ -35,33 +31,34 @@ import {
   syncBackgroundMusic,
   unlockDisplaySounds,
 } from "./display-sounds.js";
+import { renderExample } from "./display/examples";
+
+let liveSnapshot: import("./live-client").DisplaySnapshot;
 
 const root = document.querySelector<HTMLElement>("#display-root")!;
 const connection = document.querySelector<HTMLElement>("#display-connection")!;
 const audioUnlock = document.querySelector<HTMLButtonElement>("#display-audio-unlock")!;
-const jeopardyAudio = new Audio();
-jeopardyAudio.volume = 0.6;
-let jeopardyAudioSource: string | null = null;
-let lastJeopardyAudioCommandId: string | null = null;
-let pendingJeopardyAudioCommand: Api.AudioCommand | null = null;
+const sceneAudio = new Audio();
+sceneAudio.volume = 0.6;
+let sceneAudioSource: string | null = null;
+let lastSceneAudioCommandId: string | null = null;
+let pendingSceneAudioCommand: Api.AudioCommand | null = null;
 let displayAudioEnabled = false;
 let audioInteractionRequired = true;
-let resumeJeopardyAudioAfterEnable = false;
+let resumeSceneAudioAfterEnable = false;
 let presentation: Api.Presentation;
-let buzzer: Api.Buzzer;
-let buzzerInitialized = false;
 let teamLobbyState: Api.Lobby;
 let highlightedLobbyTeamIds = new Set<string>();
 let displayScoreAnimationActive = false;
 const SCREEN_TRANSITION_DURATION_MS = 320;
 const GAME_TRANSITION_DURATION_MS = 450;
-const JEOPARDY_TRANSITION_DURATION_MS = 900;
 let lastRenderedSceneKey: string | null = null;
-let lastRenderedScreen: string | null = null;
-let lastRenderedQuestionId: string | null = null;
+let lastRendered: Api.Presentation | null = null;
+function cancelModuleTransition() {
+  if (lastRendered) displayModule(lastRendered.screen)?.module.cancelTransition?.(root);
+}
 let activeScreenTransition: ViewTransition | null = null;
 let activeGameTransition: Api.Transition | null = null;
-let activeJeopardyAnimation: Animation | null = null;
 let fallbackTransitionTimer: number;
 const presentationQueue: Api.Presentation[] = [];
 const logoImage = retryingLogo;
@@ -204,217 +201,19 @@ function hub() {
   return screen;
 }
 
-function orderingScoringExample(example: Api.Example) {
-  const relative = example.scoringMode === "relative";
-  const screen = element("section", "display-screen display-ordering-example");
-  const content = element("div", "display-ordering-example-card");
-  const heading = element("header", "display-ordering-example-heading");
-  heading.append(
-    element("span", "display-ordering-example-kicker", "ORDER UP · WERTUNGSBEISPIEL"),
-    element("h1", "", "Alter – älteste Person zuerst"),
-    element(
-      "p",
-      "",
-      relative ? "Jedes Personenpaar wird miteinander verglichen." : "Nur die exakt richtige Position zählt.",
-    ),
-  );
-
-  const rows = element("div", "display-ordering-example-rows");
-  const row = (label: string, values: { name: string; age: number }[], attempt = false) => {
-    const section = element("section", `display-ordering-example-row${attempt ? " attempt" : " correct"}`);
-    section.append(element("h2", "", label));
-    const cards = element("div", "display-ordering-example-cards");
-    values.forEach(({ name, age }, index) => {
-      const card = element("div", "display-ordering-example-person");
-      if (attempt && !relative) card.classList.add(index === 0 ? "match" : "miss");
-      card.append(element("strong", "", name), element("span", "", `${age} Jahre`));
-      cards.append(card);
-    });
-    section.append(cards);
-    return section;
-  };
-  rows.append(
-    row("Richtige Reihenfolge", [
-      { name: "Anna", age: 40 },
-      { name: "Ben", age: 30 },
-      { name: "Clara", age: 20 },
-    ]),
-    row(
-      "Reihenfolge des Teams",
-      [
-        { name: "Anna", age: 40 },
-        { name: "Clara", age: 20 },
-        { name: "Ben", age: 30 },
-      ],
-      true,
-    ),
-  );
-
-  const evaluation = element("div", "display-ordering-example-evaluation");
-  if (relative) {
-    [
-      ["Anna vor Ben", true],
-      ["Anna vor Clara", true],
-      ["Ben vor Clara", false],
-    ].forEach(([label, correct]) => {
-      evaluation.append(
-        element(
-          "span",
-          `display-ordering-example-check ${correct ? "correct" : "wrong"}`,
-          `${correct ? "✓" : "✕"} ${label}`,
-        ),
-      );
-    });
-  } else {
-    evaluation.append(
-      element("span", "display-ordering-example-check correct", "✓ Anna: Position 1"),
-      element("span", "display-ordering-example-check wrong", "✕ Clara: Position 2"),
-      element("span", "display-ordering-example-check wrong", "✕ Ben: Position 3"),
-    );
-  }
-  const correctCount = relative ? 2 : 1;
-  const total = 3;
-  const result = element(
-    "strong",
-    "display-ordering-example-result",
-    `${correctCount} von ${total} ${relative ? "Paaren" : "Positionen"} richtig  ×  ${formatInteger(example.pointsPerCorrect)}  =  ${formatInteger(correctCount * example.pointsPerCorrect)} Punkte`,
-  );
-  content.append(heading, rows, evaluation, result);
-  screen.append(content);
-  return screen;
-}
-
-function rulesExampleShell(gameId: string, kicker: string, title: string, subtitle: string) {
-  const screen = element("section", `display-screen display-rules-example display-rules-example-${gameId}`);
-  const card = element("div", "display-rules-example-card");
-  const heading = element("header", "display-rules-example-heading");
-  heading.append(
-    element("span", "display-rules-example-kicker", kicker),
-    element("h1", "", title),
-    element("p", "", subtitle),
-  );
-  card.append(heading);
-  screen.append(card);
-  return { screen, card };
-}
-
-function jeopardyRulesExample(example: Api.Example) {
-  const { screen, card } = rulesExampleShell(
-    "jeopardy",
-    "JEOPARDY · BEISPIEL",
-    "Allgemeinwissen",
-    "So laufen Frage, Buzzer und Wertung ab.",
-  );
-  const flow = element("div", "display-rules-example-flow jeopardy");
-  const tile = element("section", "display-rules-example-block tile");
-  tile.append(element("small", "", "Gewähltes Feld"), element("strong", "", formatInteger(example.value)));
-  const question = element("section", "display-rules-example-block question");
-  question.append(element("small", "", "Frage"), element("strong", "", "Wie viele Minuten hat eine Stunde?"));
-  const answer = element("section", "display-rules-example-block answer");
-  answer.append(element("small", "", "BUZZ · Antwort"), element("strong", "", "60 Minuten"));
-  flow.append(
-    tile,
-    element("span", "display-rules-example-arrow", "→"),
-    question,
-    element("span", "display-rules-example-arrow", "→"),
-    answer,
-  );
-  const results = element("div", "display-rules-example-results");
-  results.append(
-    element("strong", "correct", `Richtig: +${formatInteger(example.value)}`),
-    element("strong", "wrong", `Falsch: −${formatInteger(example.value)}`),
-  );
-  card.append(flow, results);
-  return screen;
-}
-
-function listingRulesExample(example: Api.Example) {
-  const { screen, card } = rulesExampleShell(
-    "listing",
-    "LIST IT · BEISPIEL",
-    "Nennt Obstsorten",
-    "Doppelte und ungültige Antworten bringen keinen zusätzlichen Treffer.",
-  );
-  const answers = element("div", "display-rules-example-answers");
-  [
-    ["Apfel", "correct", "gültig"],
-    ["Birne", "correct", "gültig"],
-    ["Apfel", "duplicate", "doppelt"],
-    ["Auto", "wrong", "ungültig"],
-  ].forEach(([answer, status, label]) => {
-    const item = element("div", `display-rules-example-answer ${status}`);
-    item.append(element("strong", "", answer), element("span", "", label));
-    answers.append(item);
-  });
-  const summary = element("strong", "display-rules-example-summary", "2 gültige Begriffe");
-  const podium = element("div", "display-rules-example-podium");
-  example.placementPoints.forEach((points, index) => {
-    const place = element("div", `place-${index + 1}`);
-    place.append(
-      element("span", "", `${index + 1}. Platz`),
-      element("strong", "", `+${formatInteger(points)}`),
-    );
-    podium.append(place);
-  });
-  card.append(answers, summary, podium);
-  return screen;
-}
-
-function syncRulesExample(example: Api.Example) {
-  const { screen, card } = rulesExampleShell(
-    "sync",
-    "SYNC UP · BEISPIEL",
-    "Wer organisiert am ehesten einen Quizabend?",
-    "Alle wählen heimlich eine Person aus dem eigenen Team.",
-  );
-  const votes = element("div", "display-rules-example-votes");
-  ["Lea", "Noah", "Mia"].forEach((name) => {
-    const vote = element("section", "display-rules-example-vote");
-    vote.append(element("span", "", name), element("strong", "", "Lea"));
-    votes.append(vote);
-  });
-  const result = element("div", "display-rules-example-sync-result");
-  result.append(
-    element("span", "", "3 von 3 wählen Lea"),
-    element("strong", "", `Kompletter Sync: +${formatInteger(example.pointsPerSync)} Punkte`),
-  );
-  card.append(votes, result);
-  return screen;
-}
-
 function rulesExample() {
-  const example = presentation.example;
-  if (example.gameId === "ordering") return orderingScoringExample(example);
-  if (example.gameId === "jeopardy") return jeopardyRulesExample(example);
-  if (example.gameId === "listing") return listingRulesExample(example);
-  return syncRulesExample(example);
+  return renderExample(presentation.example);
 }
-
-function audioTrackFor(command: Api.AudioCommand) {
-  if (!presentation?.question || !command?.target) return null;
-  return command.target === "answer"
-    ? presentation.question.answerAudio
-    : presentation.question.questionAudio;
-}
-
 function backgroundMusicMode() {
   if (
     !presentation ||
     !displayAudioEnabled ||
-    !jeopardyAudio.paused ||
+    !sceneAudio.paused ||
     ["standby", "victory"].includes(presentation.screen)
   )
     return "silent";
-  if (
-    presentation.screen === "jeopardy-question" &&
-    (presentation.question?.questionAudio || presentation.question?.answerAudio)
-  )
-    return "silent";
-  if (presentation.screen === "jeopardy-question" && !presentation.question?.answerRevealed) {
-    const round = buzzer?.round;
-    const hasBuzz = round?.questionId === presentation.question?.id && Boolean(round.buzzes?.length);
-    return hasBuzz ? "silent" : "tension";
-  }
+  const mode = displayModule(presentation.screen)?.module.music?.({ presentation, snapshot: liveSnapshot });
+  if (mode) return mode;
   const active = liveSnapshot?.[presentation.screen] as { round?: { phase?: string } } | undefined;
   if (active?.round?.phase === "active") return "tension";
   return "ambient";
@@ -434,41 +233,42 @@ function updateAudioButton() {
     : "Gesamtes Display-Audio einschalten";
 }
 
-async function executeJeopardyAudio(command: Api.AudioCommand) {
+async function executeSceneAudio(command: Api.AudioCommand) {
   if (command.action === "stop") {
-    jeopardyAudio.pause();
-    jeopardyAudio.currentTime = 0;
-    pendingJeopardyAudioCommand = null;
-    resumeJeopardyAudioAfterEnable = false;
+    sceneAudio.pause();
+    sceneAudio.currentTime = 0;
+    pendingSceneAudioCommand = null;
+    resumeSceneAudioAfterEnable = false;
     syncDisplayBackgroundMusic();
     return;
   }
   if (command.action === "pause") {
-    jeopardyAudio.pause();
-    pendingJeopardyAudioCommand = null;
-    resumeJeopardyAudioAfterEnable = false;
+    sceneAudio.pause();
+    pendingSceneAudioCommand = null;
+    resumeSceneAudioAfterEnable = false;
     syncDisplayBackgroundMusic();
     return;
   }
-  const track = audioTrackFor(command);
+  const request = displayModule(presentation.screen)?.module.audio?.(presentation);
+  const track = request?.command.id === command.id ? request.track : null;
   if (!track) return;
-  if (jeopardyAudioSource !== track.src) {
-    jeopardyAudio.src = track.src;
-    jeopardyAudioSource = track.src;
+  if (sceneAudioSource !== track.src) {
+    sceneAudio.src = track.src;
+    sceneAudioSource = track.src;
   }
-  if (command.action === "restart") jeopardyAudio.currentTime = 0;
+  if (command.action === "restart") sceneAudio.currentTime = 0;
   if (!displayAudioEnabled) {
-    pendingJeopardyAudioCommand = command;
+    pendingSceneAudioCommand = command;
     return;
   }
   try {
-    await jeopardyAudio.play();
-    pendingJeopardyAudioCommand = null;
-    resumeJeopardyAudioAfterEnable = false;
+    await sceneAudio.play();
+    pendingSceneAudioCommand = null;
+    resumeSceneAudioAfterEnable = false;
     syncDisplayBackgroundMusic();
   } catch (error) {
     console.warn("Audio playback needs audience interaction:", error);
-    pendingJeopardyAudioCommand = command;
+    pendingSceneAudioCommand = command;
     displayAudioEnabled = false;
     audioInteractionRequired = true;
     setDisplaySoundsEnabled(false);
@@ -476,18 +276,18 @@ async function executeJeopardyAudio(command: Api.AudioCommand) {
   }
 }
 
-jeopardyAudio.addEventListener("error", () => {
-  console.warn("Jeopardy audio could not be loaded.");
+sceneAudio.addEventListener("error", () => {
+  console.warn("Scene audio could not be loaded.");
 });
-jeopardyAudio.addEventListener("play", () => syncDisplayBackgroundMusic(true));
-jeopardyAudio.addEventListener("pause", () => syncDisplayBackgroundMusic());
-jeopardyAudio.addEventListener("ended", () => syncDisplayBackgroundMusic());
+sceneAudio.addEventListener("play", () => syncDisplayBackgroundMusic(true));
+sceneAudio.addEventListener("pause", () => syncDisplayBackgroundMusic());
+sceneAudio.addEventListener("ended", () => syncDisplayBackgroundMusic());
 
-function handleJeopardyAudioCommand() {
-  const command = presentation?.screen === "jeopardy-question" ? presentation.question?.audioCommand : null;
-  if (!command || command.id === lastJeopardyAudioCommandId) return;
-  lastJeopardyAudioCommandId = command.id;
-  executeJeopardyAudio(command);
+function handleSceneAudioCommand() {
+  const command = displayModule(presentation.screen)?.module.audio?.(presentation)?.command;
+  if (!command || command.id === lastSceneAudioCommandId) return;
+  lastSceneAudioCommandId = command.id;
+  executeSceneAudio(command);
 }
 
 setDisplaySoundBlockedHandler((error) => {
@@ -505,14 +305,14 @@ async function enableAudioFromInteraction() {
   audioInteractionRequired = false;
   setDisplaySoundsEnabled(true);
   updateAudioButton();
-  if (pendingJeopardyAudioCommand) await executeJeopardyAudio(pendingJeopardyAudioCommand);
-  else if (resumeJeopardyAudioAfterEnable) {
+  if (pendingSceneAudioCommand) await executeSceneAudio(pendingSceneAudioCommand);
+  else if (resumeSceneAudioAfterEnable) {
     try {
-      await jeopardyAudio.play();
+      await sceneAudio.play();
     } catch (error) {
-      console.warn("Jeopardy audio could not resume:", error);
+      console.warn("Scene audio could not resume:", error);
     }
-    resumeJeopardyAudioAfterEnable = false;
+    resumeSceneAudioAfterEnable = false;
   }
   const winnerIndex =
     presentation?.screen === "victory"
@@ -523,10 +323,10 @@ async function enableAudioFromInteraction() {
 }
 
 function disableDisplayAudio() {
-  resumeJeopardyAudioAfterEnable = !jeopardyAudio.paused;
+  resumeSceneAudioAfterEnable = !sceneAudio.paused;
   displayAudioEnabled = false;
   audioInteractionRequired = false;
-  jeopardyAudio.pause();
+  sceneAudio.pause();
   setDisplaySoundsEnabled(false);
   updateAudioButton();
 }
@@ -715,17 +515,8 @@ function renderImmediately() {
     root.append(overlay);
   }
   if (presentation.screen === "team-lobby") highlightedLobbyTeamIds = new Set<string>();
-  updateBuzzerBanner();
-  lastRenderedScreen = presentation.screen;
-  lastRenderedQuestionId = presentation.screen === "jeopardy-question" ? presentation.question?.id : null;
-}
-
-function displayTile(tileId: string) {
-  return (
-    Array.from(root.querySelectorAll<HTMLElement>(".display-tile")).find(
-      (tile) => tile.dataset.tileId === tileId,
-    ) || null
-  );
+  module?.update?.(root, { presentation, snapshot: liveSnapshot });
+  lastRendered = presentation;
 }
 
 function displayGameLogo(gameId: string) {
@@ -734,32 +525,6 @@ function displayGameLogo(gameId: string) {
       .find((card) => card.dataset.game === gameId)
       ?.querySelector<HTMLImageElement>("img") || null
   );
-}
-
-function transitionOverlay(source: HTMLElement) {
-  const bounds = source.getBoundingClientRect();
-  const overlay = source.cloneNode(true) as HTMLElement;
-  overlay.classList.add("jeopardy-transition-overlay");
-  overlay.setAttribute("aria-hidden", "true");
-  Object.assign(overlay.style, {
-    position: "fixed",
-    top: `${bounds.top}px`,
-    left: `${bounds.left}px`,
-    width: `${bounds.width}px`,
-    height: `${bounds.height}px`,
-  });
-  return { bounds, overlay };
-}
-
-function cancelJeopardyAnimation() {
-  activeJeopardyAnimation?.cancel();
-  activeJeopardyAnimation = null;
-  document
-    .querySelectorAll<HTMLElement>(".jeopardy-transition-overlay")
-    .forEach((overlay) => overlay.remove());
-  root.querySelectorAll<HTMLElement>(".jeopardy-transition-target").forEach((target) => {
-    target.classList.remove("jeopardy-transition-target");
-  });
 }
 
 function cancelGameTransition() {
@@ -879,76 +644,6 @@ function runGameTransition(plan: NonNullable<ReturnType<typeof gameTransitionPla
   );
 }
 
-function runJeopardyTransition(plan: NonNullable<ReturnType<typeof jeopardyTransitionPlan>>) {
-  cancelJeopardyAnimation();
-  if (!plan.tileId) return renderImmediately();
-  const source =
-    plan.direction === "opening"
-      ? displayTile(plan.tileId)
-      : root.querySelector<HTMLElement>(".display-question");
-  if (!source) {
-    renderImmediately();
-    return;
-  }
-
-  const sourceBounds = source.getBoundingClientRect();
-  const overlaySource =
-    plan.direction === "opening" ? root.querySelector<HTMLElement>(".display-board-screen") : source;
-  const { overlay } = transitionOverlay(overlaySource ?? source);
-  renderImmediately();
-  const target =
-    plan.direction === "opening"
-      ? root.querySelector<HTMLElement>(".display-question")
-      : displayTile(plan.tileId);
-  if (!target) return;
-  const targetBounds = target.getBoundingClientRect();
-
-  if (plan.direction === "opening") {
-    const backdrop = overlay;
-    backdrop.classList.add("jeopardy-transition-backdrop");
-    document.body.append(backdrop);
-    target.classList.add("jeopardy-transition-target");
-    const dx = sourceBounds.left - targetBounds.left;
-    const dy = sourceBounds.top - targetBounds.top;
-    const scaleX = sourceBounds.width / targetBounds.width;
-    const scaleY = sourceBounds.height / targetBounds.height;
-    activeJeopardyAnimation = target.animate(
-      [
-        { transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`, borderRadius: ".15rem" },
-        { transform: "none", borderRadius: "0" },
-      ],
-      { duration: JEOPARDY_TRANSITION_DURATION_MS, easing: "cubic-bezier(.2,.78,.18,1)", fill: "both" },
-    );
-  } else {
-    document.body.append(overlay);
-    const dx = targetBounds.left - sourceBounds.left;
-    const dy = targetBounds.top - sourceBounds.top;
-    const scaleX = targetBounds.width / sourceBounds.width;
-    const scaleY = targetBounds.height / sourceBounds.height;
-    activeJeopardyAnimation = overlay.animate(
-      [
-        { transform: "none", opacity: 1, borderRadius: "0" },
-        {
-          transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`,
-          opacity: 0.35,
-          borderRadius: ".15rem",
-        },
-      ],
-      { duration: JEOPARDY_TRANSITION_DURATION_MS, easing: "cubic-bezier(.2,.78,.18,1)", fill: "both" },
-    );
-  }
-
-  const animation = activeJeopardyAnimation;
-  animation.finished
-    .catch(() => undefined)
-    .finally(() => {
-      if (activeJeopardyAnimation !== animation) return;
-      activeJeopardyAnimation = null;
-      overlay.remove();
-      target.classList.remove("jeopardy-transition-target");
-    });
-}
-
 function render() {
   if (!presentation) return;
   syncDisplayBackgroundMusic();
@@ -961,27 +656,32 @@ function render() {
     return;
   }
 
-  const gamePlan = gameTransitionPlan(lastRenderedScreen, presentation.screen);
+  const gamePlan = gameTransitionPlan(lastRendered?.screen ?? null, presentation.screen);
   if (gamePlan) {
-    cancelJeopardyAnimation();
+    cancelModuleTransition();
     activeScreenTransition?.skipTransition();
     activeScreenTransition = null;
     runGameTransition(gamePlan);
     return;
   }
 
-  const jeopardyPlan = jeopardyTransitionPlan(lastRenderedScreen, lastRenderedQuestionId, presentation);
-  if (jeopardyPlan) {
+  const transition = displayModule(presentation.screen)?.module.transition?.(
+    lastRendered,
+    presentation,
+    root,
+    renderImmediately,
+  );
+  if (transition) {
     cancelGameTransition();
     activeScreenTransition?.skipTransition();
     activeScreenTransition = null;
-    runJeopardyTransition(jeopardyPlan);
+    transition();
     return;
   }
 
   if (typeof document.startViewTransition === "function") {
     cancelGameTransition();
-    cancelJeopardyAnimation();
+    cancelModuleTransition();
     activeScreenTransition?.skipTransition();
     const transition = document.startViewTransition(renderImmediately);
     activeScreenTransition = transition;
@@ -994,7 +694,7 @@ function render() {
   }
 
   cancelGameTransition();
-  cancelJeopardyAnimation();
+  cancelModuleTransition();
   renderImmediately();
   clearTimeout(fallbackTransitionTimer);
   root
@@ -1039,7 +739,7 @@ async function drainPresentationQueue() {
       presentation = nextPresentation;
       setDisplaySoundSettings(presentation.audioSettings);
       syncVictorySounds(previousPresentation, nextPresentation, previousPresentation === null);
-      handleJeopardyAudioCommand();
+      handleSceneAudioCommand();
       render();
       if (plan) {
         await animateScoreDistribution({ root, ...plan });
@@ -1071,58 +771,6 @@ function receivePresentation(nextPresentation: Api.Presentation) {
   return true;
 }
 
-function receiveBuzzerState(nextBuzzer: Api.Buzzer, initial = false) {
-  const previousRound = buzzer?.round;
-  const nextRound = nextBuzzer?.round;
-  const sameRound = previousRound?.questionId && previousRound.questionId === nextRound?.questionId;
-  const previousBuzzCount = sameRound ? previousRound.buzzes?.length || 0 : 0;
-  const nextBuzzCount = nextRound?.buzzes?.length || 0;
-  buzzer = nextBuzzer;
-  const firstBuzz = !initial && buzzerInitialized && previousBuzzCount === 0 && nextBuzzCount > 0;
-  syncDisplayBackgroundMusic(firstBuzz);
-  if (firstBuzz) playBuzzerSound();
-  buzzerInitialized = true;
-  updateBuzzerBanner();
-}
-
-function updateBuzzerBanner() {
-  const order = root.querySelector<HTMLElement>(".display-buzz-order");
-  const list = order?.querySelector<HTMLElement>(".display-buzz-list");
-  const round = buzzer?.round;
-  if (
-    !order ||
-    !list ||
-    !presentation?.question ||
-    round?.questionId !== presentation.question.id ||
-    !round.buzzes.length
-  ) {
-    if (order) {
-      order.hidden = true;
-      scheduleTextFit(root.querySelector<HTMLElement>(".display-question-content"));
-    }
-    return;
-  }
-  const activePosition = round.buzzes.findIndex((entry) => entry.teamIndex === round.activeTeamIndex);
-  list.style.setProperty("--team-count", String(Math.max(1, presentation.teams.length)));
-  list.replaceChildren(
-    ...round.buzzes.map((entry, index) => {
-      const item = element("li", "", entry.teamName);
-      item.classList.toggle("active", index === activePosition);
-      item.classList.toggle("answered", activePosition === -1 ? true : index < activePosition);
-      return item;
-    }),
-  );
-  order.hidden = false;
-  scheduleTextFit(root.querySelector<HTMLElement>(".display-question-content"));
-}
-
-window.addEventListener("resize", () => {
-  scheduleTextFit(root.querySelector<HTMLElement>(".display-question-content"));
-  root.querySelectorAll<HTMLElement>(".display-ordering-cell").forEach((cell) => {
-    scheduleTextFit(cell, ".display-ordering-cell-text", { maxHeightRatio: 0.28 });
-  });
-});
-
 function setDisplayConnection(connected: boolean) {
   connection.textContent = connected ? "Verbunden" : "Verbindung zur Spielleitung wird wiederhergestellt…";
   connection.classList.toggle("connected", connected);
@@ -1140,9 +788,12 @@ const liveConnection = connectDisplaySession({
       key &&
       (channelVersion(liveSnapshot?.[key]) !== channelVersion(snapshot[key]) ||
         liveSnapshot?.presenceRevision !== snapshot.presenceRevision);
+    const module = presentation && displayModule(presentation.screen)?.module;
+    const immediate = module?.receive?.(liveSnapshot, snapshot);
     liveSnapshot = snapshot;
     receiveTeamLobbyState(snapshot.teamLobby);
-    receiveBuzzerState(snapshot.buzzer, !buzzerInitialized);
+    if (module?.update) module.update(root, { presentation, snapshot });
+    syncDisplayBackgroundMusic(immediate);
     const presentationQueued = receivePresentation(snapshot.presentation);
     if (!presentationQueued && gameStateChanged && !displayScoreAnimationActive) render();
   },
@@ -1156,8 +807,6 @@ window.setInterval(() => {
 }, 200);
 
 window.addEventListener("resize", () => {
-  const board = root.querySelector<HTMLElement>(".display-board");
-  if (board && presentation?.board)
-    fitBoard(board, presentation.board.categories.length, presentation.board.values.length);
+  if (presentation) displayModule(presentation.screen)?.module.resize?.(root, presentation);
 });
 window.addEventListener("pagehide", () => liveConnection.close());

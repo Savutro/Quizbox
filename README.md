@@ -82,8 +82,9 @@ or WSL. Production machines only need the executable and quiz-data.
 | --- | --- |
 | `make setup` | Install dependencies and Playwright Chromium |
 | `make dev` | Start Go on port 8000 and Vite on 127.0.0.1 port 5173 with API and WebSocket proxying |
-| `make generate` | Regenerate TypeScript after editing the session command schema |
+| `make generate` | Regenerate TypeScript after editing the API schemas |
 | `make check test` | Run type, lint, formatting, vet, Go race and frontend unit checks |
+| `make coverage` | Measure Go coverage across internal packages and write bin/coverage.out |
 | `make e2e` | Build and run browser tests with temporary quiz data on port 18422 |
 | `make benchmark` | Measure Go snapshot generation with 50 viewers |
 | `make build windows` | Build the local executable and Windows amd64 executable in bin |

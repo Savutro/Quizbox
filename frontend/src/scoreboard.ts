@@ -60,13 +60,13 @@ export function renderScoreboard() {
     name.textContent = team.name;
     name.title = team.name;
 
-    const subtract = scoreButton("subtract", index, () => changeScore(index, -state.activeValue));
+    const subtract = scoreButton("subtract", index, () => changeScore(index, -activeValue));
     const score = document.createElement("output");
     score.className = "score";
     score.id = `team-score-${index}`;
     score.textContent = formatInteger(team.score);
     score.setAttribute("aria-label", `Punktestand von ${team.name}`);
-    const add = scoreButton("add", index, () => changeScore(index, state.activeValue));
+    const add = scoreButton("add", index, () => changeScore(index, activeValue));
 
     card.append(name, subtract, score, add);
     container.append(card);
@@ -98,7 +98,7 @@ function openScoreEditor(teamIndex: number) {
 
 async function updateTeamScore(teamIndex: number, nextScore: number, source: string) {
   const previous = state.teams[teamIndex].score;
-  const tile = state.activeQuestion;
+
   try {
     await commitSession(
       source === "manual"
@@ -107,7 +107,7 @@ async function updateTeamScore(teamIndex: number, nextScore: number, source: str
             action: "question",
             teamIndex,
             sign: nextScore > previous ? 1 : -1,
-            roundId: tile ? `${tile.categoryIndex}:${tile.rowIndex}` : "",
+            roundId: roundId,
           },
     );
   } catch {
@@ -119,7 +119,7 @@ async function updateTeamScore(teamIndex: number, nextScore: number, source: str
 }
 
 function changeScore(teamIndex: number, amount: number) {
-  if (!state.activeValue) return;
+  if (!activeValue) return;
   updateTeamScore(teamIndex, state.teams[teamIndex].score + amount, "question");
 }
 
@@ -134,9 +134,16 @@ export function updateStandings() {
   });
 }
 
-export function updateScoreControls() {
+let activeValue = 0;
+let roundId = "";
+export function setScoreTarget(target: { value: number; roundId: string } | null) {
+  activeValue = target?.value ?? 0;
+  roundId = target?.roundId ?? "";
+  updateScoreControls();
+}
+function updateScoreControls() {
   if (!container) return;
-  const active = state.activeValue > 0;
+  const active = activeValue > 0;
   container.querySelectorAll<HTMLButtonElement>(".score-button")!.forEach((button) => {
     const team = state.teams[Number(button.dataset.teamIndex)];
     const isAdd = button.dataset.action === "add";
@@ -146,7 +153,7 @@ export function updateScoreControls() {
     button.setAttribute(
       "aria-label",
       active
-        ? `${formatInteger(state.activeValue)} Punkte bei ${team.name} ${isAdd ? "hinzufügen" : "abziehen"}`
+        ? `${formatInteger(activeValue)} Punkte bei ${team.name} ${isAdd ? "hinzufügen" : "abziehen"}`
         : `Keine aktive Frage; Punktevergabe für ${team.name} nicht verfügbar`,
     );
   });

@@ -21,7 +21,9 @@ Run a single writer per data directory. There is no database or external service
   write rejects the batch. The recent command ID list is bounded to 256.
 - Presentation updates can be broadcast without writing a file. The next
   durable change saves the presentation without transient effects. Presence
-  is connection state and has a separate revision.
+  is connection state and has a separate revision. New sockets receive
+  an immediate snapshot. Existing sockets share connection updates over a
+  25 ms window. A game change still triggers an immediate broadcast.
 - Each WebSocket receives a current snapshot for its role. Slow readers can
   skip intermediate updates. Reconnection restores the latest view. Device
   identifiers associate phones with submissions and are not authentication.
@@ -44,9 +46,12 @@ Player commands and the player and display WebSockets are available on the LAN.
 
 Commands use type, payload and an optional request ID. The host includes
 instanceName. Stale commands return HTTP 409. On a conflict, read the current
-state before issuing a new command. Generate the session payload type with
-`make generate`. The other payloads and role views still use hand-written
-types. Keep them in sync with Go through module and browser tests.
+state before issuing a new command. Run `make generate` after editing the
+schemas in contracts. They define the session command variants, command
+envelopes, error codes, join information, library, lobby, roster and score
+ledger. CI checks for drift in the generated files. Game payloads, analytics
+and role-specific live views still use hand-written types. Type generation
+provides compile-time checks. Go validates incoming commands at runtime.
 
 ## Frontend decision
 
@@ -57,15 +62,19 @@ Reconsider one if new games frequently duplicate DOM reconciliation or
 lifecycle handling. Start with one self-contained screen and measure the
 maintenance benefit before converting other screens.
 
-The host still coordinates navigation and Jeopardy progress. New mechanics
-that require different board state, rules illustrations or statistics may
-require changes to shared code. See [Adding a game](games.md).
+The host exposes a read-only top-level view of runtime state. The store
+queues session edits and checks the instance before sending and accepting
+each response. Game modules own their rule examples, screen behavior and
+temporary UI state. Jeopardy uses a progress hook for its board. A new
+persisted field or analytics category can still require schema, Go and
+reporting changes. See [Adding a game](games.md).
 
 ## Verification
 
 `make test` runs the Go race detector and frontend unit tests. `make e2e`
 runs all four modules and verifies a 50-player Sync Up burst, reconnect and
-vote changes over independent connections. The reported p95 includes HTTP
+four vote changes per player. It reports the single-tab burst separately
+from the first and subsequent bursts on independent connections. The reported p95 includes HTTP
 and the personalized live acknowledgement. Loopback timings vary with load
 and exclude Wi-Fi and physical phone rendering. `make benchmark` measures
 server snapshot work separately.

@@ -1,7 +1,7 @@
 import { timerControl, timerSeconds } from "../../components/timer";
 import type * as Api from "../../contracts";
-import { publishListing } from "../../presentation-host.js";
-import { state, commitSession, saveState } from "../../store.js";
+import { base, publishPresentation } from "../../presentation-host";
+import { firstReveal, state, commitSession } from "../../store.js";
 import { renderScoreboard } from "../../scoreboard.js";
 import { formatInteger } from "../../format-number.js";
 import { readChannel } from "../../slot-api.js";
@@ -10,6 +10,7 @@ import { subscribeHostState } from "../../host/live-state.js";
 import { moduleCommands } from "../control-state.js";
 import { listingPlacementPoints } from "../../listing-points.js";
 
+let visibleQuestionCount = 0;
 let root: HTMLElement;
 let content: HTMLElement;
 let statusLine: HTMLElement;
@@ -27,7 +28,7 @@ function questionSelection(highlightedQuestionId = selectedQuestion?.id || null)
       completed: listingState?.completedQuestionIds.includes(id) || false,
     })),
     highlightedQuestionId,
-    revealedQuestionCount: state.listingVisibleQuestionCount,
+    revealedQuestionCount: visibleQuestionCount,
     selectedQuestion: selectedQuestion
       ? {
           id: selectedQuestion.id,
@@ -78,12 +79,12 @@ function renderOverview() {
   revealActions.className = "listing-reveal-actions";
   const questionCount = state.config!.games.listing!.questions.length;
   async function revealQuestions(count: number) {
-    const previous = state.listingVisibleQuestionCount;
-    state.listingVisibleQuestionCount = Math.min(questionCount, count);
+    const previous = visibleQuestionCount;
+    visibleQuestionCount = Math.min(questionCount, count);
     try {
       await publishListing(questionSelection(null));
     } catch (error) {
-      state.listingVisibleQuestionCount = previous;
+      visibleQuestionCount = previous;
       renderOverview();
       throw error;
     }
@@ -91,19 +92,19 @@ function renderOverview() {
   }
   revealActions.append(
     Object.assign(document.createElement("span"), {
-      textContent: `${state.listingVisibleQuestionCount} von ${questionCount} Kategorien auf dem Display`,
+      textContent: `${visibleQuestionCount} von ${questionCount} Kategorien auf dem Display`,
     }),
     button(
       "Nächste Kategorie zeigen",
       "secondary-button",
-      () => revealQuestions(state.listingVisibleQuestionCount + 1),
-      state.listingVisibleQuestionCount >= questionCount,
+      () => revealQuestions(visibleQuestionCount + 1),
+      visibleQuestionCount >= questionCount,
     ),
     button(
       "Alle Kategorien zeigen",
       "secondary-button",
       () => revealQuestions(questionCount),
-      state.listingVisibleQuestionCount >= questionCount,
+      visibleQuestionCount >= questionCount,
     ),
   );
   const grid = document.createElement("div");
@@ -119,7 +120,7 @@ function renderOverview() {
           return;
         }
         selectedQuestion = question;
-        state.listingVisibleQuestionCount = questionCount;
+        visibleQuestionCount = questionCount;
         renderPreview();
         await publishListing(questionSelection(question.id));
       },
@@ -417,17 +418,8 @@ export async function mount(element: HTMLElement, { showRules }: { showRules: ()
   selectedQuestion = null;
   listingState = await readChannel("listing");
   const questionCount = state.config!.games.listing!.questions.length;
-  const firstRevealVisit = !state.revealVisitedGameIds.has("listing");
-  state.listingVisibleQuestionCount = firstRevealVisit && !listingState.round ? 0 : questionCount;
-  if (firstRevealVisit) {
-    state.revealVisitedGameIds.add("listing");
-    try {
-      await saveState();
-    } catch (error) {
-      state.revealVisitedGameIds.delete("listing");
-      throw error;
-    }
-  }
+  const firstRevealVisit = await firstReveal("listing");
+  visibleQuestionCount = firstRevealVisit && !listingState.round ? 0 : questionCount;
   await publishListing(questionSelection(null));
   render(listingState);
   events = subscribeHostState("listing", (snapshot) => {
@@ -451,4 +443,8 @@ export async function mount(element: HTMLElement, { showRules }: { showRules: ()
     clearInterval(ticker);
     window.removeEventListener("quiz-score-changed", scoreListener);
   };
+}
+
+function publishListing(questionSelection: object | null = null) {
+  return publishPresentation({ ...base("listing"), questionSelection });
 }

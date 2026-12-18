@@ -1,5 +1,7 @@
 import type { Route } from "./host/types";
 import {
+  clearConfig,
+  forgetGameRules,
   state,
   loadApplicationData,
   loadQuizLibrary,
@@ -9,7 +11,7 @@ import {
   hasShownGameRules,
   markGameRulesShown,
 } from "./store.js";
-import { initializeScoreboard, renderScoreboard, setScoreboard, updateScoreControls } from "./scoreboard.js";
+import { initializeScoreboard, renderScoreboard, setScoreboard, setScoreTarget } from "./scoreboard.js";
 import { initializeHostControls } from "./host-controls.js";
 import * as setup from "./views/setup.js";
 import * as master from "./views/master.js";
@@ -104,7 +106,7 @@ async function showGameRules(gameId: string, automatic = false) {
           }
           await renderRoute();
         } catch (error) {
-          if (automatic && !wasShown) state.shownRuleGameIds.delete(gameId);
+          if (automatic && !wasShown) forgetGameRules(gameId);
           window.alert(`Die Spielregeln konnten nicht bestätigt werden: ${String(error)}`);
           trigger.disabled = false;
         }
@@ -134,10 +136,7 @@ async function renderRoute() {
       cleanup();
       cleanup = undefined;
     }
-    if (name !== "jeopardy") {
-      state.activeValue = 0;
-      updateScoreControls();
-    }
+    setScoreTarget(null);
     if (route.gameId && setScoreHistoryGame(route.gameId)) {
       saveState().catch(() => undefined);
     }
@@ -187,7 +186,7 @@ try {
   const requestedRoute = routeName();
   setActiveInstanceName(library.activeInstanceName);
   if (requestedRoute === "master" || !library.activeInstanceName || !library.activeConfigUrl) {
-    state.config = null;
+    clearConfig();
     if (requestedRoute !== "master") navigate("master");
     else await renderRoute();
   } else {
@@ -196,7 +195,7 @@ try {
       await loadApplicationData(library.activeConfigUrl);
     } catch (error) {
       console.error(error);
-      state.config = null;
+      clearConfig();
       library.configError = String(error);
       loaded = false;
       navigate("master");

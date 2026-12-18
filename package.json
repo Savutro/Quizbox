@@ -8,7 +8,7 @@
     "dev": "vite",
     "pretest": "npm run build",
     "test": "playwright test",
-    "generate": "json2ts -i contracts/session-command.json -o frontend/src/generated/session.ts",
+    "generate": "json2ts -i contracts/session-command.json -o frontend/src/generated/session.ts && json2ts --unreachableDefinitions -i contracts/api.json -o frontend/src/generated/api.ts",
     "lint": "eslint frontend/src tests *.ts",
     "format": "prettier --write 'frontend/src/**/*.ts' 'tests/**/*.ts' *.ts",
     "test:unit": "vitest run",

@@ -1,7 +1,15 @@
+import { element } from "../../display/dom";
+import { formatInteger } from "../../format-number";
 import type { QuizConfig } from "../../host/types";
 import { listingPlacementPoints } from "../../listing-points.js";
 export function rules(gameId: string, title: string, config: QuizConfig) {
   const points = listingPlacementPoints(config.teams.length);
+  const graphic = {
+    kind: "podium",
+    label: "Platzierungspunkte",
+    points,
+    note: "Bei Gleichstand werden die Punkte aller gemeinsam belegten Plätze zusammengezählt und gleichmässig geteilt.",
+  };
   return {
     gameId,
     title,
@@ -12,10 +20,19 @@ export function rules(gameId: string, title: string, config: QuizConfig) {
       "Die Teams werden nach der Zahl ihrer gültigen Begriffe platziert.",
     ],
     graphic: {
-      kind: "podium",
-      label: "Platzierungspunkte",
-      points,
-      note: "Bei Gleichstand werden die Punkte aller gemeinsam belegten Plätze zusammengezählt und gleichmässig geteilt.",
+      kind: graphic.kind,
+      example: { gameId, placementPoints: graphic.points },
+      render(area: HTMLElement) {
+        area.append(element("strong", "rules-graphic-label", graphic.label));
+        const podium = element("div", "rules-podium");
+        graphic.points.forEach((points, index) => {
+          const place = element("div", `rules-podium-place place-${index + 1}`);
+          place.append(element("span", "", `${index + 1}.`), element("strong", "", formatInteger(points)));
+          podium.append(place);
+        });
+        area.append(podium);
+        if (graphic.note) area.append(element("small", "", graphic.note));
+      },
     },
   };
 }

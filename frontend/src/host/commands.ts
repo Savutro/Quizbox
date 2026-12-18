@@ -1,10 +1,5 @@
 import { commandId } from "../core-command";
-export interface HostCommand {
-  type: string;
-  instanceName: string;
-  payload: unknown;
-}
-
+import type { HostCommand } from "../generated/api";
 export function sendHostCommand(command: HostCommand, keepalive = false) {
   return fetch("/api/v1/commands", {
     method: "POST",

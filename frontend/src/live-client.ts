@@ -1,10 +1,11 @@
 import type * as Api from "./contracts";
-export type Role = "host" | "display" | "player";
+import type { Role } from "./generated/api";
+export type { Role } from "./generated/api";
 export type PlayerOrdering = Api.RoundState<
   Omit<Api.OrderRound, "teamOrders" | "correctItems" | "rowPoints" | "roundPoints">
 >;
 export type PlayerListing = Api.RoundState<Omit<Api.ListRound, "drafts" | "review">>;
-export type PlayerSync = Omit<Api.Sync, "connectedParticipantIds"> & { connectedParticipantIds: string[] };
+export type PlayerSync = Api.Sync;
 export interface Channels {
   revision: number;
   presenceRevision: number;

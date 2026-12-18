@@ -27,3 +27,18 @@ export function retryingLogo(className: string, source: string, retryDelay = 200
   logo.setAttribute("aria-hidden", "true");
   return logo;
 }
+
+export function transitionOverlay(source: HTMLElement) {
+  const bounds = source.getBoundingClientRect();
+  const overlay = source.cloneNode(true) as HTMLElement;
+  overlay.classList.add("jeopardy-transition-overlay");
+  overlay.setAttribute("aria-hidden", "true");
+  Object.assign(overlay.style, {
+    position: "fixed",
+    top: `${bounds.top}px`,
+    left: `${bounds.left}px`,
+    width: `${bounds.width}px`,
+    height: `${bounds.height}px`,
+  });
+  return { bounds, overlay };
+}

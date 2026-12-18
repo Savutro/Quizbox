@@ -43,6 +43,10 @@ func (c Command) Fields(target any) error {
 	return nil
 }
 
+// Cloner optionally replaces the JSON round trip on frequently updated games.
+// The returned module must own all collections that Apply or Expire can mutate.
+type Cloner interface{ CloneModule() Module }
+
 type Module interface {
 	Apply(Context, Command) error
 	Snapshot(Context) View

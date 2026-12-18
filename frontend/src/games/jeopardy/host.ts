@@ -1,9 +1,10 @@
+import { board as boardState } from "./progress";
 import type * as Api from "../../contracts";
 import { renderMedia } from "../../media.js";
-import { state, saveState } from "../../store.js";
-import { updateScoreControls } from "../../scoreboard.js";
+import { firstReveal, state, saveState } from "../../store.js";
+import { setScoreTarget } from "../../scoreboard.js";
 import { connectToBuzzer, controlBuzzer } from "../../buzzer-client.js";
-import { commandJeopardyAudio, publishJeopardy } from "../../presentation-host.js";
+import { commandJeopardyAudio, publishJeopardy } from "./presentation";
 import { scheduleTextFit } from "../../fit-text.js";
 import { formatInteger } from "../../format-number.js";
 import { hostCommand } from "../../slot-api.js";
@@ -44,49 +45,38 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
   );
   root.querySelector<HTMLElement>("#jeopardy-title")!.textContent = "Quizzy";
   const categoryCount = state.config!.games.jeopardy!.categories.length;
-  const firstRevealVisit = !state.revealVisitedGameIds.has("jeopardy");
-  state.jeopardyVisibleCategoryCount = firstRevealVisit && !state.activeQuestion ? 0 : categoryCount;
-  if (firstRevealVisit) {
-    state.revealVisitedGameIds.add("jeopardy");
-    try {
-      await saveState();
-    } catch (error) {
-      state.revealVisitedGameIds.delete("jeopardy");
-      throw error;
-    }
-  }
+  const firstRevealVisit = await firstReveal("jeopardy");
+  boardState.visibleCategories = firstRevealVisit && !boardState.activeQuestion ? 0 : categoryCount;
   function updateRevealControls() {
-    const complete = state.jeopardyVisibleCategoryCount >= categoryCount;
-    revealProgress.textContent = `${state.jeopardyVisibleCategoryCount} von ${categoryCount} Kategorien auf dem Display`;
+    const complete = boardState.visibleCategories >= categoryCount;
+    revealProgress.textContent = `${boardState.visibleCategories} von ${categoryCount} Kategorien auf dem Display`;
     revealNextCategory.disabled = complete;
     revealAllCategories.disabled = complete;
   }
   async function revealCategories(count: number) {
-    const previous = state.jeopardyVisibleCategoryCount;
-    state.jeopardyVisibleCategoryCount = Math.min(categoryCount, count);
+    const previous = boardState.visibleCategories;
+    boardState.visibleCategories = Math.min(categoryCount, count);
     updateRevealControls();
     revealNextCategory.disabled = true;
     revealAllCategories.disabled = true;
     try {
       await publishJeopardy();
     } catch (error) {
-      state.jeopardyVisibleCategoryCount = previous;
+      boardState.visibleCategories = previous;
       window.alert(
         `Kategorien konnten nicht angezeigt werden: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
     updateRevealControls();
   }
-  revealNextCategory.addEventListener("click", () =>
-    revealCategories(state.jeopardyVisibleCategoryCount + 1),
-  );
+  revealNextCategory.addEventListener("click", () => revealCategories(boardState.visibleCategories + 1));
   revealAllCategories.addEventListener("click", () => revealCategories(categoryCount));
   updateRevealControls();
   await publishJeopardy();
 
   function activeQuestionId() {
-    return state.activeQuestion
-      ? `${state.activeQuestion!.categoryIndex}:${state.activeQuestion!.rowIndex}`
+    return boardState.activeQuestion
+      ? `${boardState.activeQuestion!.categoryIndex}:${boardState.activeQuestion!.rowIndex}`
       : null;
   }
 
@@ -244,10 +234,10 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
         tile.dataset.row = String(rowIndex);
         tile.dataset.category = String(categoryIndex);
         tile.dataset.availableLabel = `${category.name} für ${formatInteger(value)} Punkte`;
-        setTileUsed(tile, state.usedTiles.has(`${categoryIndex}:${rowIndex}`));
+        setTileUsed(tile, boardState.usedTiles.has(`${categoryIndex}:${rowIndex}`));
         const tileId = `${categoryIndex}:${rowIndex}`;
         const publishTileHighlight = (highlighted: boolean) => {
-          if (state.activeQuestion || tile.classList.contains("used")) return;
+          if (boardState.activeQuestion || tile.classList.contains("used")) return;
           publishJeopardy(highlighted ? tileId : null).catch(() => undefined);
         };
         tile.addEventListener("pointerenter", () => publishTileHighlight(true));
@@ -260,7 +250,7 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
         tile.addEventListener("contextmenu", (event) => {
           if (!tile.classList.contains("used")) return;
           event.preventDefault();
-          state.usedTiles.delete(`${categoryIndex}:${rowIndex}`);
+          boardState.usedTiles.delete(`${categoryIndex}:${rowIndex}`);
           setTileUsed(tile, false);
           saveState().catch(() => undefined);
           publishJeopardy().catch(() => undefined);
@@ -361,7 +351,7 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
   }
 
   function displayQuestion() {
-    const { categoryIndex, rowIndex, answerRevealed } = state.activeQuestion!;
+    const { categoryIndex, rowIndex, answerRevealed } = boardState.activeQuestion!;
     const category = state.config!.games.jeopardy!.categories[categoryIndex];
     const item = category.questions[rowIndex];
     questionValue.textContent = `±${formatInteger(state.config!.games.jeopardy!.values[rowIndex])} Punkte`;
@@ -385,24 +375,34 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
     fitQuestionText();
   }
 
+  function syncScoreTarget() {
+    const tile = boardState.activeQuestion;
+    setScoreTarget(
+      tile
+        ? {
+            roundId: tile.categoryIndex + ":" + tile.rowIndex,
+            value: state.config!.games.jeopardy!.values[tile.rowIndex],
+          }
+        : null,
+    );
+  }
   function openQuestion(tile: HTMLElement, categoryIndex: number, rowIndex: number) {
-    state.jeopardyVisibleCategoryCount = categoryCount;
+    boardState.visibleCategories = categoryCount;
     updateRevealControls();
-    state.activeValue = state.config!.games.jeopardy!.values[rowIndex];
-    state.activeQuestion = { categoryIndex, rowIndex, answerRevealed: false };
+    boardState.activeQuestion = { categoryIndex, rowIndex, answerRevealed: false };
     privateSolutionPreview = false;
-    state.usedTiles.add(`${categoryIndex}:${rowIndex}`);
+    boardState.usedTiles.add(`${categoryIndex}:${rowIndex}`);
     setTileUsed(tile, true);
-    updateScoreControls();
+    syncScoreTarget();
     displayQuestion();
     saveState().catch(() => undefined);
     commandJeopardyAudio("stop").catch(() => undefined);
   }
 
   revealButton.addEventListener("click", () => {
-    const category = state.config!.games.jeopardy!.categories[state.activeQuestion!.categoryIndex];
+    const category = state.config!.games.jeopardy!.categories[boardState.activeQuestion!.categoryIndex];
     privateSolutionPreview = false;
-    state.activeQuestion!.answerRevealed = state.activeQuestion!.answerRevealed
+    boardState.activeQuestion!.answerRevealed = boardState.activeQuestion!.answerRevealed
       ? !category.reviewQuestionAfterAnswer
       : true;
     displayQuestion();
@@ -418,10 +418,9 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
   root.querySelector<HTMLButtonElement>("#continue-button")!.addEventListener("click", () => {
     if (currentRound()?.open) controlBuzzer("close").catch(() => undefined);
     commandJeopardyAudio("stop").catch(() => undefined);
-    state.activeQuestion = null;
+    boardState.activeQuestion = null;
     privateSolutionPreview = false;
-    state.activeValue = 0;
-    updateScoreControls();
+    syncScoreTarget();
     questionView.hidden = true;
     boardView.hidden = false;
     updateRevealControls();
@@ -436,17 +435,15 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
   observer.observe(board);
   const questionObserver = new ResizeObserver(fitQuestionText);
   questionObserver.observe(root.querySelector<HTMLElement>("#card-content")!);
-  if (state.activeQuestion) {
-    state.activeValue = state.config!.games.jeopardy!.values[state.activeQuestion!.rowIndex];
-    updateScoreControls();
+  if (boardState.activeQuestion) {
+    syncScoreTarget();
     displayQuestion();
   } else {
-    state.activeValue = 0;
-    updateScoreControls();
+    syncScoreTarget();
     requestAnimationFrame(fitBoard);
   }
   return () => {
-    if (state.activeQuestion) commandJeopardyAudio("stop").catch(() => undefined);
+    if (boardState.activeQuestion) commandJeopardyAudio("stop").catch(() => undefined);
     if (currentRound()?.open) {
       hostCommand("buzzer", { action: "close" }, true).catch(() => undefined);
     }

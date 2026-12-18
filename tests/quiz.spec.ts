@@ -21,9 +21,16 @@ test("play all four games with host, phone and display", async ({ page: host, br
   const click = (name: string) => host.getByRole("button", { name, exact: true }).click();
   const enter = async (id: string) => {
     await host.locator('a[href="#/' + id + '"]').click();
+    await host.locator(".rules-example-toggle").click();
+    const example = id === "ordering" ? ".display-ordering-example" : ".display-rules-example-" + id;
+    await expect(screen.locator(example)).toBeVisible();
     await host.locator(".game-rules-actions .primary-button").click();
   };
-  const hub = () => host.locator(".back-to-hub:visible").first().click();
+  const hub = async () => {
+    await host.locator(".back-to-hub:visible").first().click();
+    // The audience sees each score award in order before changing screens.
+    await expect(screen.locator(".display-hub-game")).toHaveCount(4, { timeout: 15000 });
+  };
   await host.goto("/");
   await host.fill("#master-slot-name", "night");
   await click("Spiel erstellen");
@@ -285,33 +292,38 @@ test("50 connected devices submit distinct Sync Up votes and reconnect", async (
     });
   try {
     await Promise.all(sockets.map((socket) => waitForVote(socket, started.participants[0].id)));
-    const choice = started.participants[1].id;
-    const start = performance.now();
-    const independent = await Promise.all(
-      sockets.map(async (socket, i) => {
-        const acknowledged = waitForVote(socket, choice);
-        const response = await fetch(new URL("/api/v1/player/commands", baseURL), {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Connection: "close" },
-          body: JSON.stringify({
-            type: "sync",
-            payload: {
-              action: "vote",
-              deviceId: devices[i],
-              roundId: started.round.id,
-              selectedParticipantId: choice,
-            },
-          }),
-        });
-        expect(response.ok, await response.text()).toBe(true);
-        await acknowledged;
-        return performance.now() - start;
-      }),
-    );
-    console.log(
-      "50 changed votes, independent connections p95 (ms)",
-      Math.round(independent.sort((a, b) => a - b)[47]),
-    );
+    // Keep the connections open as a phone does during a round. Alternate
+    // choices so an old frame cannot acknowledge the next change.
+    for (const [index, participant] of started.participants.slice(1, 5).entries()) {
+      const choice = participant.id;
+      const start = performance.now();
+      const independent = await Promise.all(
+        sockets.map(async (socket, i) => {
+          const acknowledged = waitForVote(socket, choice);
+          const response = await fetch(new URL("/api/v1/player/commands", baseURL), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              type: "sync",
+              payload: {
+                action: "vote",
+                deviceId: devices[i],
+                roundId: started.round.id,
+                selectedParticipantId: choice,
+              },
+            }),
+          });
+          if (!response.ok) throw new Error(await response.text());
+          await response.arrayBuffer();
+          await acknowledged;
+          return performance.now() - start;
+        }),
+      );
+      console.log(
+        "50 changed votes, independent connections p95 (ms), burst " + (index + 1),
+        Math.round(independent.sort((a, b) => a - b)[47]),
+      );
+    }
   } finally {
     sockets.forEach((socket) => socket.close());
   }

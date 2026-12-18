@@ -1,4 +1,4 @@
-import { loadQuizConfig, loadQuizLibrary, saveState, state } from "../store.js";
+import { setLibrary, setGameStarted, loadQuizConfig, loadQuizLibrary, saveState, state } from "../store.js";
 import { publishStandby } from "../presentation-host.js";
 
 async function control(
@@ -17,7 +17,7 @@ async function control(
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
-  state.library = payload;
+  setLibrary(payload);
   return payload;
 }
 
@@ -54,12 +54,12 @@ export async function mount(root: HTMLElement) {
 
   async function switchSlot(action: string, payload: object, destination: string) {
     const wasStarted = state.gameStarted;
-    state.gameStarted = false;
+    setGameStarted(false);
     try {
       await control(action, payload);
       reloadAt(`/#/${destination}`);
     } catch (error) {
-      state.gameStarted = wasStarted;
+      setGameStarted(wasStarted);
       throw error;
     }
   }
@@ -179,11 +179,11 @@ export async function mount(root: HTMLElement) {
             if (!window.confirm(`Quiz-Instanz «${instance.name}» wirklich löschen?${resultWarning}`)) return;
             const wasActive = instance.name === library.activeInstanceName;
             const wasStarted = state.gameStarted;
-            if (wasActive) state.gameStarted = false;
+            if (wasActive) setGameStarted(false);
             try {
               library = await control("delete", { name: instance.name });
             } catch (error) {
-              state.gameStarted = wasStarted;
+              setGameStarted(wasStarted);
               throw error;
             }
             if (wasActive) reloadAt("/#/master");

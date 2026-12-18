@@ -47,6 +47,34 @@ func (a *App) broadcast() {
 	}
 }
 
+// Clients often join or reconnect together. Send each new client an initial
+// snapshot immediately and coalesce presence updates for existing clients.
+// The caller holds a.mu. Game changes always broadcast immediately.
+func (a *App) presenceChanged() {
+	a.presence++
+	if a.presencePending {
+		return
+	}
+	a.presencePending = true
+	time.AfterFunc(25*time.Millisecond, func() {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		a.presencePending = false
+		a.broadcast()
+	})
+}
+
+// Published sessions and logo maps are immutable. Capture a consistent view
+// under the lock, then let each socket render its private fields independently.
+func (a *App) liveSnapshot(v game.Viewer) game.View {
+	a.mu.Lock()
+	s, logos, presence, ctx := a.session, a.lib.Logos, a.presence, a.context(v)
+	a.mu.Unlock()
+	data := s.View(ctx, a.defs, logos)
+	data["presenceRevision"] = presence
+	return data
+}
+
 func (a *App) live(w http.ResponseWriter, r *http.Request, local bool) {
 	q := r.URL.Query()
 	v := game.Viewer{Role: q.Get("role")}
@@ -72,18 +100,16 @@ func (a *App) live(w http.ResponseWriter, r *http.Request, local bool) {
 	c := &client{v, make(chan struct{}, 1)}
 	a.mu.Lock()
 	a.clients[c] = true
-	a.presence++
-	a.broadcast()
+	c.changed <- struct{}{}
+	a.presenceChanged()
 	a.mu.Unlock()
-	defer func() { a.mu.Lock(); delete(a.clients, c); a.presence++; a.broadcast(); a.mu.Unlock() }()
+	defer func() { a.mu.Lock(); delete(a.clients, c); a.presenceChanged(); a.mu.Unlock() }()
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-c.changed:
-			a.mu.Lock()
-			data := a.snapshot(v)
-			a.mu.Unlock()
+			data := a.liveSnapshot(v)
 			write, cancel := context.WithTimeout(ctx, 5*time.Second)
 			err = wsjson.Write(write, conn, game.View{"type": "snapshot", "data": data})
 			cancel()

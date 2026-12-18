@@ -27,17 +27,18 @@ import (
 )
 
 type App struct {
-	config   quiz.Config
-	presence uint64
-	mu       sync.Mutex
-	defs     game.Registry
-	lib      library.Library
-	session  session.Session
-	pending  *playerBatch
-	clients  map[*client]bool
-	files    http.Handler
-	join     game.View
-	now      func() time.Time
+	config          quiz.Config
+	presence        uint64
+	presencePending bool
+	mu              sync.Mutex
+	defs            game.Registry
+	lib             library.Library
+	session         session.Session
+	pending         *playerBatch
+	clients         map[*client]bool
+	files           http.Handler
+	join            game.View
+	now             func() time.Time
 }
 
 func New(root string, web fs.FS, defs game.Registry, ip string, port int) (*App, error) {

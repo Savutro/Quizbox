@@ -86,3 +86,81 @@ func TestVotePrivacyAndScoring(t *testing.T) {
 		t.Fatal("awarded twice")
 	}
 }
+
+func TestCloneDoesNotChangePublishedRound(t *testing.T) {
+	g := fresh()
+	g.Completed = []string{"q"}
+	g.Members = []Member{{Name: "Anna"}}
+	g.Devices["phone"] = "anna"
+	g.Votes = map[string]string{"anna": "ben"}
+	g.Teams = []Team{{Indices: []int{1}}}
+	before, _ := json.Marshal(g)
+	next := g.CloneModule().(*Game)
+	next.Completed[0] = "changed"
+	next.Members[0].Name = "changed"
+	next.Devices["phone"] = "changed"
+	next.Votes["anna"] = "changed"
+	next.Teams[0].Indices[0] = 3
+	after, _ := json.Marshal(g)
+	if string(before) != string(after) {
+		t.Fatal("clone changed published state")
+	}
+}
+
+func TestManageRosterAndSeedPlayers(t *testing.T) {
+	g := fresh()
+	host := game.Context{Viewer: game.Viewer{Role: "host"}, Teams: []string{"Alpha"}, Revision: "v"}
+	player := host
+	player.Role = "player"
+	player.Device = "phone"
+	apply := func(ctx game.Context, action string, fields command, want error) {
+		t.Helper()
+		data, err := json.Marshal(fields)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd := game.Command{Action: action, TeamsRevision: "v", Raw: data}
+		if got := g.Apply(ctx, cmd); got != want {
+			t.Fatalf("%s: %v", action, got)
+		}
+	}
+	apply(host, "standard-distribution", command{}, nil)
+	apply(player, "create", command{Name: "Bravo"}, nil)
+	apply(player, "create", command{Name: "bravo"}, game.Invalid)
+	team := g.Teams[1].ID
+	apply(player, "register", command{Name: "Anna", SyncTeamID: team}, nil)
+	apply(player, "rename", command{Name: "Charlie", SyncTeamID: team}, nil)
+	apply(host, "delete-participant", command{ParticipantID: g.Devices["phone"]}, nil)
+	if len(g.Devices) != 0 {
+		t.Fatal("stale device")
+	}
+	apply(player, "register", command{Name: "Anna", SyncTeamID: team}, nil)
+	apply(host, "delete-sync-team", command{SyncTeamID: team}, nil)
+	if len(g.Devices) != 0 || len(g.Members) != 0 {
+		t.Fatal("stale team member")
+	}
+	apply(host, "lock-roster", command{}, game.Invalid)
+	apply(host, "seed-test-players", command{}, nil)
+	apply(host, "lock-roster", command{}, nil)
+	apply(host, "delete-sync-team", command{SyncTeamID: g.Teams[0].ID}, game.Invalid)
+	apply(host, "unlock-roster", command{}, nil)
+	apply(host, "lock-roster", command{}, nil)
+	if err := g.Apply(host, game.Command{Action: "prepare", Question: game.Question{ID: "demo", TimeLimitSeconds: 3, PointsPerSync: 10}}); err != nil {
+		t.Fatal(err)
+	}
+	apply(host, "start", command{TimeLimitSeconds: 3}, nil)
+	apply(host, "vote-test-players", command{}, nil)
+	g.Expire(g.Deadline)
+	points, err := g.Points()
+	if err != nil || !slices.Equal(points, []int{10}) {
+		t.Fatal(points, err)
+	}
+	if event := g.Analytics(points); event["teams"].([]game.View)[0]["synced"] != true {
+		t.Fatal(event)
+	}
+	apply(host, "unlock-roster", command{}, game.Invalid)
+	apply(host, "reset-game", command{}, nil)
+	if g.Locked || len(g.Members) != 0 {
+		t.Fatal("reset failed")
+	}
+}

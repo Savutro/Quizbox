@@ -4,6 +4,10 @@ import { element } from "../../display/dom.js";
 import { formatInteger } from "../../format-number.js";
 import { scheduleTextFit } from "../../fit-text.js";
 import { renderMedia } from "../../media.js";
+import type { DisplaySnapshot } from "../../live-client";
+import type { Presentation } from "../../contracts";
+import { playBuzzerSound } from "../../display-sounds";
+
 interface Board {
   categories: string[];
   values: number[];
@@ -141,4 +145,75 @@ export function animation({ presentation, nextPresentation, root, awards: change
   if (!awards.length) return null;
   const origin = root.querySelector<HTMLElement>(".display-question-value")?.getBoundingClientRect() || null;
   return { awards, origins: nextPresentation.teams.map(() => origin) };
+}
+
+export { transition, cancelTransition } from "./transition";
+export function receive(previous: DisplaySnapshot | undefined, next: DisplaySnapshot) {
+  const before = previous?.buzzer?.round;
+  const current = next.buzzer?.round;
+  const first =
+    !!previous &&
+    !!current?.buzzes.length &&
+    (before?.questionId !== current.questionId || !before?.buzzes.length);
+  if (first) playBuzzerSound();
+  return first;
+}
+export function audio(presentation: Presentation) {
+  const command = presentation.screen === "jeopardy-question" ? presentation.question?.audioCommand : null;
+  if (!command) return;
+  return {
+    command,
+    track:
+      command.target === "answer" ? presentation.question.answerAudio : presentation.question.questionAudio,
+  };
+}
+export function music({ presentation, snapshot }: SceneContext) {
+  const buzzer = snapshot.buzzer;
+  if (
+    presentation.screen === "jeopardy-question" &&
+    (presentation.question?.questionAudio || presentation.question?.answerAudio)
+  )
+    return "silent";
+  if (presentation.screen === "jeopardy-question" && !presentation.question?.answerRevealed) {
+    const round = buzzer?.round;
+    const hasBuzz = round?.questionId === presentation.question?.id && Boolean(round.buzzes?.length);
+    return hasBuzz ? "silent" : "tension";
+  }
+}
+export function resize(root: HTMLElement, presentation: Presentation) {
+  scheduleTextFit(root.querySelector<HTMLElement>(".display-question-content"));
+  const board = root.querySelector<HTMLElement>(".display-board");
+  if (board && presentation.board)
+    fitBoard(board, presentation.board.categories.length, presentation.board.values.length);
+}
+export function update(root: HTMLElement, { presentation, snapshot }: SceneContext) {
+  const buzzer = snapshot.buzzer;
+  const order = root.querySelector<HTMLElement>(".display-buzz-order");
+  const list = order?.querySelector<HTMLElement>(".display-buzz-list");
+  const round = buzzer?.round;
+  if (
+    !order ||
+    !list ||
+    !presentation?.question ||
+    round?.questionId !== presentation.question.id ||
+    !round.buzzes.length
+  ) {
+    if (order) {
+      order.hidden = true;
+      scheduleTextFit(root.querySelector<HTMLElement>(".display-question-content"));
+    }
+    return;
+  }
+  const activePosition = round.buzzes.findIndex((entry) => entry.teamIndex === round.activeTeamIndex);
+  list.style.setProperty("--team-count", String(Math.max(1, presentation.teams.length)));
+  list.replaceChildren(
+    ...round.buzzes.map((entry, index) => {
+      const item = element("li", "", entry.teamName);
+      item.classList.toggle("active", index === activePosition);
+      item.classList.toggle("answered", activePosition === -1 ? true : index < activePosition);
+      return item;
+    }),
+  );
+  order.hidden = false;
+  scheduleTextFit(root.querySelector<HTMLElement>(".display-question-content"));
 }

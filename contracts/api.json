@@ -1,0 +1,457 @@
+{
+  "title": "JoinInfo",
+  "definitions": {
+    "HostCommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "instanceName": {
+          "type": "string"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "instanceName",
+        "payload"
+      ]
+    },
+    "PlayerCommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "payload": {
+          "type": "object",
+          "required": [
+            "deviceId"
+          ],
+          "properties": {
+            "deviceId": {
+              "type": "string"
+            }
+          }
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "payload"
+      ]
+    },
+    "ApiFailure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "stale_session",
+            "invalid_command",
+            "storage_failure"
+          ]
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "error"
+      ]
+    },
+    "Role": {
+      "enum": [
+        "host",
+        "player",
+        "display"
+      ]
+    },
+    "Roster": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "teams": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "teamsRevision": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "teams",
+        "teamsRevision"
+      ]
+    },
+    "Team": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        },
+        "score": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "color",
+        "score"
+      ]
+    },
+    "ScoreEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scores": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "game": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "scores",
+        "game"
+      ]
+    },
+    "LobbyTeam": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        },
+        "memberCount": {
+          "type": "integer"
+        },
+        "startingScore": {
+          "type": "integer"
+        },
+        "currentScore": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "id",
+        "color",
+        "memberCount"
+      ]
+    },
+    "Lobby": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "phase": {
+          "type": "string"
+        },
+        "teams": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/LobbyTeam"
+          }
+        },
+        "maxTeams": {
+          "type": "integer"
+        },
+        "selectedTeamId": {
+          "type": "string"
+        },
+        "ownedTeamId": {
+          "type": "string"
+        },
+        "colorPalette": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "value",
+              "label",
+              "text"
+            ]
+          }
+        }
+      },
+      "required": [
+        "version",
+        "phase",
+        "teams",
+        "maxTeams",
+        "colorPalette"
+      ]
+    },
+    "Instance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "variationId": {
+          "type": "string"
+        },
+        "variationAvailable": {
+          "type": "boolean"
+        },
+        "hasState": {
+          "type": "boolean"
+        },
+        "hasResults": {
+          "type": "boolean"
+        },
+        "lastStartedAt": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "variationId",
+        "variationAvailable",
+        "hasState",
+        "hasResults"
+      ]
+    },
+    "Library": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "variations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "url"
+            ]
+          }
+        },
+        "instances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Instance"
+          }
+        },
+        "activeInstanceName": {
+          "type": "string"
+        },
+        "activeConfigUrl": {
+          "type": "string"
+        },
+        "activeLogoUrls": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "configError": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "variations",
+        "instances",
+        "activeInstanceName"
+      ]
+    },
+    "SavedLedger": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "integer"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "gameStarted": {
+          "type": "boolean"
+        },
+        "teams": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Team"
+          }
+        },
+        "appliedAwards": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scoreHistory": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ScoreEntry"
+          }
+        },
+        "analyticsEvents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "usedTiles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "activeQuestion": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "categoryIndex",
+            "rowIndex",
+            "answerRevealed"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "categoryIndex": {
+              "type": "integer"
+            },
+            "rowIndex": {
+              "type": "integer"
+            },
+            "answerRevealed": {
+              "type": "boolean"
+            }
+          }
+        },
+        "scoreHistoryGame": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shownRuleGameIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "revealVisitedGameIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "version",
+        "revision",
+        "gameStarted",
+        "teams",
+        "appliedAwards",
+        "scoreHistory",
+        "analyticsEvents",
+        "usedTiles",
+        "activeQuestion",
+        "scoreHistoryGame",
+        "shownRuleGameIds",
+        "revealVisitedGameIds"
+      ]
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "mode": {
+      "enum": [
+        "lan",
+        "public"
+      ]
+    },
+    "joinUrl": {
+      "type": "string"
+    },
+    "localUrl": {
+      "type": "string"
+    },
+    "displayUrl": {
+      "type": "string"
+    },
+    "lanAvailable": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "mode",
+    "joinUrl",
+    "localUrl",
+    "displayUrl",
+    "lanAvailable"
+  ]
+}

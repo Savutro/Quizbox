@@ -47,80 +47,16 @@ func (s *Session) change(ctx game.Context, defs game.Registry, config quiz.Confi
 		if (c.Action == "begin") != (s.State == nil) {
 			return nil, game.Stale
 		}
-		if c.Active != nil {
-			if _, _, err := config.Tile(c.Active.Category, c.Active.Row); err != nil {
-				return nil, err
-			}
+		if err := c.Progress.validate(config); err != nil {
+			return nil, err
 		}
 		ledger.Progress = c.Progress
 	case "manual", "question":
-		if c.TeamIndex == nil || *c.TeamIndex < 0 || *c.TeamIndex >= len(ledger.Teams) {
-			return nil, game.Invalid
-		}
-		i := *c.TeamIndex
-		points := make([]int, len(ledger.Teams))
-		if c.Action == "manual" {
-			if c.Score == nil || *c.Score < -(1<<53-1) || *c.Score > 1<<53-1 {
-				return nil, game.Invalid
-			}
-			points[i] = *c.Score - ledger.Teams[i].Score
-		} else {
-			tile := ledger.Active
-			if tile == nil || (c.Sign != 1 && c.Sign != -1) {
-				return nil, game.Stale
-			}
-			category, value, err := config.Tile(tile.Category, tile.Row)
-			if err != nil {
-				return nil, err
-			}
-			c.Game = "jeopardy"
-			points[i] = c.Sign * value
-			id := fmt.Sprintf("%d:%d", tile.Category, tile.Row)
-			if c.RoundID != id {
-				return nil, game.Stale
-			}
-			for _, d := range defs {
-				if d.ID != c.Game {
-					continue
-				}
-				m, err := s.load(d)
-				if err != nil {
-					return nil, err
-				}
-				if buzzer, ok := m.(game.AnswerRecorder); ok {
-					if event := buzzer.Answer(i, id, category, points[i]); event != nil {
-						ledger.Events = append(ledger.Events, event)
-						if err = s.store(d, m); err != nil {
-							return nil, err
-						}
-					}
-				}
-			}
-		}
-		if err := ledger.Apply(c.Game, points); err != nil {
+		if err := s.adjust(&ledger, c, defs, config); err != nil {
 			return nil, err
 		}
 	case "distribute":
-		idx := slices.IndexFunc(defs, func(d game.Definition) bool { return d.ID == c.Game })
-		if idx < 0 {
-			return nil, game.Invalid
-		}
-		d := defs[idx]
-		m, err := s.load(d)
-		if err != nil {
-			return nil, err
-		}
-		scorable, ok := m.(game.Scorable)
-		if !ok {
-			return nil, game.Invalid
-		}
-		if err = ledger.Award(d.ID, c.RoundID, scorable); err != nil {
-			return nil, err
-		}
-		if err = m.Apply(ctx, game.Command{Action: "confirm-distribution"}); err != nil {
-			return nil, err
-		}
-		if err = s.store(d, m); err != nil {
+		if err := s.distribute(ctx, &ledger, c, defs); err != nil {
 			return nil, err
 		}
 	default:
@@ -151,4 +87,122 @@ func (s *Session) change(ctx game.Context, defs game.Registry, config quiz.Confi
 		s.Versions["presentation"]++
 	}
 	return game.View{"state": ledger}, nil
+}
+
+// The browser supplies navigation progress. Check references before saving so
+// an invalid action cannot make the host unable to resume the quiz.
+func (p *Progress) validate(config quiz.Config) error {
+	if p.Used == nil {
+		p.Used = []string{}
+	}
+	if p.Visited == nil {
+		p.Visited = []string{}
+	}
+	if p.Rules == nil {
+		p.Rules = []string{}
+	}
+	if p.Current != nil && config.Games[*p.Current] == nil {
+		return game.Invalid
+	}
+	for _, ids := range [][]string{p.Rules, p.Visited} {
+		seen := map[string]bool{}
+		for _, id := range ids {
+			if seen[id] || config.Games[id] == nil {
+				return game.Invalid
+			}
+			seen[id] = true
+		}
+	}
+	if p.Active == nil && len(p.Used) == 0 {
+		return nil
+	}
+	var board quiz.Board
+	if json.Unmarshal(config.Games["jeopardy"], &board) != nil {
+		return game.Invalid
+	}
+	if p.Active != nil && !board.HasTile(p.Active.Category, p.Active.Row) {
+		return game.Invalid
+	}
+	used := map[string]bool{}
+	for _, id := range p.Used {
+		var category, row int
+		if _, err := fmt.Sscanf(id, "%d:%d", &category, &row); err != nil || fmt.Sprintf("%d:%d", category, row) != id || used[id] || !board.HasTile(category, row) {
+			return game.Invalid
+		}
+		used[id] = true
+	}
+	return nil
+}
+
+func (s *Session) adjust(ledger *Ledger, c change, defs game.Registry, config quiz.Config) error {
+	if c.TeamIndex == nil || *c.TeamIndex < 0 || *c.TeamIndex >= len(ledger.Teams) {
+		return game.Invalid
+	}
+	i := *c.TeamIndex
+	points := make([]int, len(ledger.Teams))
+	if c.Action == "manual" {
+		if c.Game != "" && config.Games[c.Game] == nil {
+			return game.Invalid
+		}
+		if c.Score == nil || *c.Score < -(1<<53-1) || *c.Score > 1<<53-1 {
+			return game.Invalid
+		}
+		points[i] = *c.Score - ledger.Teams[i].Score
+	} else {
+		tile := ledger.Active
+		if tile == nil || (c.Sign != 1 && c.Sign != -1) {
+			return game.Stale
+		}
+		category, value, err := config.Tile(tile.Category, tile.Row)
+		if err != nil {
+			return err
+		}
+		c.Game = "jeopardy"
+		points[i] = c.Sign * value
+		id := fmt.Sprintf("%d:%d", tile.Category, tile.Row)
+		if c.RoundID != id {
+			return game.Stale
+		}
+		for _, d := range defs {
+			if d.ID != c.Game {
+				continue
+			}
+			m, err := s.load(d)
+			if err != nil {
+				return err
+			}
+			if buzzer, ok := m.(game.AnswerRecorder); ok {
+				if event := buzzer.Answer(i, id, category, points[i]); event != nil {
+					ledger.Events = append(ledger.Events, event)
+					if err = s.store(d, m); err != nil {
+						return err
+					}
+				}
+			}
+		}
+	}
+	return ledger.Apply(c.Game, points)
+}
+
+func (s *Session) distribute(ctx game.Context, ledger *Ledger, c change, defs game.Registry) error {
+	idx := slices.IndexFunc(defs, func(d game.Definition) bool { return d.ID == c.Game })
+	if idx < 0 {
+		return game.Invalid
+	}
+	d := defs[idx]
+	m, err := s.load(d)
+	if err != nil {
+		return err
+	}
+	scorable, ok := m.(game.Scorable)
+	if !ok {
+		return game.Invalid
+	}
+	if err = ledger.Award(d.ID, c.RoundID, scorable); err != nil {
+		return err
+	}
+	if err = m.Apply(ctx, game.Command{Action: "confirm-distribution"}); err != nil {
+		return err
+	}
+	return s.store(d, m)
 }

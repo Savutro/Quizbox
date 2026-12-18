@@ -1,6 +1,6 @@
 import { timerControl, timerSeconds } from "../../components/timer";
 import type * as Api from "../../contracts";
-import { publishSync } from "../../presentation-host.js";
+import { base, publishPresentation } from "../../presentation-host";
 import { state, commitSession } from "../../store.js";
 import { renderScoreboard } from "../../scoreboard.js";
 import { readChannel } from "../../slot-api.js";
@@ -378,4 +378,8 @@ export async function mount(element: HTMLElement, { showRules }: { showRules: ()
     events?.();
     clearInterval(ticker);
   };
+}
+
+function publishSync() {
+  return publishPresentation(base("sync"));
 }

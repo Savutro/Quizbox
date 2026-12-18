@@ -1,35 +1,62 @@
 import type { SessionCommand } from "./generated/session";
 import type { Team, SavedState, HostState, Library, QuizConfig } from "./host/types";
-const validators = import.meta.glob<{ validate: (config: QuizConfig) => void }>("./games/*/config.ts", {
-  eager: true,
-});
 import { requireString } from "./validation.js";
 import { GAME_CATALOG, hasConfiguredGame } from "./game-catalog.js";
 import { hostCommand, hostFetch } from "./slot-api.js";
 import { TEAM_COLORS } from "./team-colors.js";
 
-export const state: HostState = {
+const validators = import.meta.glob<{ validate: (config: QuizConfig) => void }>("./games/*/config.ts", {
+  eager: true,
+});
+
+const runtime: HostState = {
   config: null,
   library: null,
   teams: [],
-  usedTiles: new Set(),
-  activeValue: 0,
-  activeQuestion: null,
   gameStarted: false,
   savedState: null,
-  saveChain: Promise.resolve(),
   revision: 0,
-  appliedAwards: new Set(),
   scoreHistory: [],
   scoreHistoryGame: null,
   shownRuleGameIds: new Set(),
   revealVisitedGameIds: new Set(),
-  jeopardyVisibleCategoryCount: 0,
-  orderingVisibleQuestionCount: 0,
-  listingVisibleQuestionCount: 0,
   analyticsEvents: [],
 };
 
+export const state: Readonly<HostState> = runtime;
+let saveChain = Promise.resolve();
+type ModuleProgress = Pick<SavedState, "usedTiles" | "activeQuestion">;
+interface ProgressModule {
+  validate(saved: SavedState, config: QuizConfig | null): void;
+  restore(saved?: SavedState): void;
+  snapshot(): Partial<ModuleProgress>;
+}
+const progressModules = Object.values(
+  import.meta.glob<ProgressModule>("./games/*/progress.ts", { eager: true }),
+);
+export function clearConfig() {
+  runtime.config = null;
+}
+export function setLibrary(library: Library) {
+  runtime.library = library;
+}
+export function setGameStarted(started: boolean) {
+  runtime.gameStarted = started;
+}
+export function forgetGameRules(id: string) {
+  runtime.shownRuleGameIds.delete(id);
+}
+export async function firstReveal(id: string) {
+  if (runtime.revealVisitedGameIds.has(id)) return false;
+  runtime.revealVisitedGameIds.add(id);
+  try {
+    await saveState();
+    return true;
+  } catch (error) {
+    runtime.revealVisitedGameIds.delete(id);
+    throw error;
+  }
+}
 const SCORE_HISTORY_GAMES = new Set(GAME_CATALOG.map(({ id }) => id));
 
 export function validateConfig(config: QuizConfig) {
@@ -76,33 +103,7 @@ function validateSavedState(saved: SavedState) {
     if (!team || typeof team.name !== "string" || !Number.isInteger(team.score))
       throw new Error("Das gespeicherte Spiel enthält ein ungültiges Team.");
   });
-  if (!Array.isArray(saved.usedTiles))
-    throw new Error("Das gespeicherte Spiel enthält ungültige verwendete Fragen.");
-  const jeopardy = state.config?.games.jeopardy;
-  saved.usedTiles.forEach((tileId) => {
-    if (typeof tileId !== "string" || !/^\d+:\d+$/.test(tileId))
-      throw new Error("Das gespeicherte Spiel enthält eine ungültige Frage-ID.");
-    const [categoryIndex, rowIndex] = tileId.split(":").map(Number);
-    if (!jeopardy || categoryIndex >= jeopardy.categories.length || rowIndex >= jeopardy.values.length) {
-      throw new Error("Das gespeicherte Spiel verweist auf eine Frage, die nicht mehr existiert.");
-    }
-  });
-  if (saved.activeQuestion !== null) {
-    const active = saved.activeQuestion;
-    if (
-      !active ||
-      !Number.isInteger(active.categoryIndex) ||
-      !Number.isInteger(active.rowIndex) ||
-      typeof active.answerRevealed !== "boolean" ||
-      !jeopardy ||
-      active.categoryIndex < 0 ||
-      active.categoryIndex >= jeopardy.categories.length ||
-      active.rowIndex < 0 ||
-      active.rowIndex >= jeopardy.values.length
-    ) {
-      throw new Error("Das gespeicherte Spiel enthält eine ungültige aktive Frage.");
-    }
-  }
+  for (const module of progressModules) module.validate(saved, runtime.config);
   if (
     !Array.isArray(saved.appliedAwards) ||
     saved.appliedAwards.some((id) => typeof id !== "string" || !id)
@@ -141,7 +142,7 @@ function validateSavedState(saved: SavedState) {
         entry.scores.length !== saved.teams.length ||
         entry.scores.some((score) => !Number.isInteger(score)) ||
         (entry.game !== null &&
-          (!SCORE_HISTORY_GAMES.has(entry.game) || !hasConfiguredGame(state.config, entry.game))),
+          (!SCORE_HISTORY_GAMES.has(entry.game) || !hasConfiguredGame(runtime.config, entry.game))),
     )
   ) {
     throw new Error("Das gespeicherte Spiel enthält einen ungültigen Punkteverlauf.");
@@ -149,7 +150,7 @@ function validateSavedState(saved: SavedState) {
   if (
     saved.scoreHistoryGame !== null &&
     (!SCORE_HISTORY_GAMES.has(saved.scoreHistoryGame) ||
-      !hasConfiguredGame(state.config, saved.scoreHistoryGame))
+      !hasConfiguredGame(runtime.config, saved.scoreHistoryGame))
   ) {
     throw new Error("Das gespeicherte Spiel enthält einen ungültigen Spielkontext.");
   }
@@ -157,7 +158,7 @@ function validateSavedState(saved: SavedState) {
     !Array.isArray(saved.shownRuleGameIds) ||
     saved.shownRuleGameIds.length !== new Set(saved.shownRuleGameIds).size ||
     saved.shownRuleGameIds.some(
-      (gameId) => !SCORE_HISTORY_GAMES.has(gameId) || !hasConfiguredGame(state.config, gameId),
+      (gameId) => !SCORE_HISTORY_GAMES.has(gameId) || !hasConfiguredGame(runtime.config, gameId),
     )
   ) {
     throw new Error("Das gespeicherte Spiel enthält ungültige Regelanzeigen.");
@@ -167,8 +168,7 @@ function validateSavedState(saved: SavedState) {
     !Array.isArray(revealVisitedGameIds) ||
     revealVisitedGameIds.length !== new Set(revealVisitedGameIds).size ||
     revealVisitedGameIds.some(
-      (gameId) =>
-        !["jeopardy", "ordering", "listing"].includes(gameId) || !hasConfiguredGame(state.config, gameId),
+      (gameId) => !SCORE_HISTORY_GAMES.has(gameId) || !hasConfiguredGame(runtime.config, gameId),
     )
   ) {
     throw new Error("Das gespeicherte Spiel enthält ungültige Kategorieanzeigen.");
@@ -213,37 +213,40 @@ export async function loadQuizLibrary(): Promise<Library> {
   const response = await fetch("/api/v1/library", { cache: "no-store" });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
-  state.library = payload;
+  runtime.library = payload;
   return payload;
 }
 
 export async function loadApplicationData(configUrl: string) {
-  state.config = await loadQuizConfig(configUrl);
-  state.savedState = await loadSavedState();
+  runtime.config = await loadQuizConfig(configUrl);
+  runtime.savedState = await loadSavedState();
   document.title = "Quizzy";
 }
 
 // Serialize host edits against the last acknowledged ledger revision.
-export function commitSession(command: Omit<SessionCommand, "revision">) {
-  const operation = state.saveChain
+type Intent<T> = T extends SessionCommand ? Omit<T, "revision"> : never;
+export function commitSession(command: Intent<SessionCommand>) {
+  const instance = runtime.library?.activeInstanceName;
+  const operation = saveChain
     .catch(() => undefined)
     .then(async () => {
-      const payload: SessionCommand = { ...command, revision: state.revision };
+      if (instance !== runtime.library?.activeInstanceName) throw new Error("Spielstand wurde gewechselt.");
+      const payload: SessionCommand = { ...command, revision: runtime.revision };
       const response = await hostCommand("session", payload);
       const result = await response.json();
       if (!response.ok) {
         if (response.status === 409) location.reload();
         throw new Error(result.error || "Speichern fehlgeschlagen");
       }
+      if (instance !== runtime.library?.activeInstanceName) throw new Error("Spielstand wurde gewechselt.");
       const saved = validateSavedState(result.state);
-      state.savedState = saved;
-      state.revision = saved.revision;
-      state.teams = saved.teams;
-      state.scoreHistory = saved.scoreHistory;
-      state.analyticsEvents = saved.analyticsEvents;
-      state.appliedAwards = new Set(saved.appliedAwards);
+      runtime.savedState = saved;
+      runtime.revision = saved.revision;
+      runtime.teams = saved.teams;
+      runtime.scoreHistory = saved.scoreHistory;
+      runtime.analyticsEvents = saved.analyticsEvents;
     });
-  state.saveChain = operation;
+  saveChain = operation;
   operation.catch((error) => {
     console.error(error);
     window.dispatchEvent(new CustomEvent("quiz-save-error", { detail: String(error) }));
@@ -252,14 +255,15 @@ export function commitSession(command: Omit<SessionCommand, "revision">) {
 }
 
 export function saveState({ newGame = false } = {}) {
-  if (!state.gameStarted) return state.saveChain;
+  if (!runtime.gameStarted) return saveChain;
+  const progress: ModuleProgress = { usedTiles: [], activeQuestion: null };
+  for (const module of progressModules) Object.assign(progress, module.snapshot());
   return commitSession({
     action: newGame ? "begin" : "progress",
-    usedTiles: [...state.usedTiles],
-    activeQuestion: state.activeQuestion ? { ...state.activeQuestion } : null,
-    scoreHistoryGame: state.scoreHistoryGame,
-    shownRuleGameIds: [...state.shownRuleGameIds],
-    revealVisitedGameIds: [...state.revealVisitedGameIds],
+    ...progress,
+    scoreHistoryGame: runtime.scoreHistoryGame,
+    shownRuleGameIds: [...runtime.shownRuleGameIds],
+    revealVisitedGameIds: [...runtime.revealVisitedGameIds],
   });
 }
 
@@ -269,61 +273,49 @@ export async function deleteSavedState() {
     const detail = await response.json().catch(() => ({}));
     throw new Error(detail.error || `HTTP ${response.status}`);
   }
-  state.savedState = null;
+  runtime.savedState = null;
 }
 
 export function startRuntime(teams: Team[]) {
-  state.teams = teams.map((team) => ({ ...team }));
-  state.usedTiles = new Set();
-  state.activeValue = 0;
-  state.activeQuestion = null;
-  state.gameStarted = true;
-  state.revision = 0;
-  state.appliedAwards = new Set();
-  state.scoreHistory = [{ scores: state.teams.map(({ score }) => score), game: null }];
-  state.scoreHistoryGame = null;
-  state.shownRuleGameIds = new Set();
-  state.revealVisitedGameIds = new Set();
-  state.jeopardyVisibleCategoryCount = 0;
-  state.orderingVisibleQuestionCount = 0;
-  state.listingVisibleQuestionCount = 0;
-  state.analyticsEvents = [];
+  runtime.teams = teams.map((team) => ({ ...team }));
+  for (const module of progressModules) module.restore();
+  runtime.gameStarted = true;
+  runtime.revision = 0;
+  runtime.scoreHistory = [{ scores: runtime.teams.map(({ score }) => score), game: null }];
+  runtime.scoreHistoryGame = null;
+  runtime.shownRuleGameIds = new Set();
+  runtime.revealVisitedGameIds = new Set();
+  runtime.analyticsEvents = [];
 }
 
 export function resumeRuntime(teams: Team[]) {
-  const saved = state.savedState;
+  const saved = runtime.savedState;
   if (!saved || saved.invalid) throw new Error("Ungültiger Spielstand.");
-  state.teams = teams.map((team) => ({ ...team }));
-  state.usedTiles = new Set(saved.usedTiles);
-  state.activeQuestion = saved.activeQuestion ? { ...saved.activeQuestion } : null;
-  state.activeValue = 0;
-  state.gameStarted = saved.gameStarted;
-  state.revision = saved.revision;
-  state.appliedAwards = new Set(saved.appliedAwards || []);
-  state.scoreHistory = saved.scoreHistory.map(({ scores, game }) => ({ scores: [...scores], game }));
-  state.scoreHistoryGame = saved.scoreHistoryGame;
-  state.shownRuleGameIds = new Set(saved.shownRuleGameIds);
-  state.revealVisitedGameIds = new Set(saved.revealVisitedGameIds || []);
-  state.jeopardyVisibleCategoryCount = 0;
-  state.orderingVisibleQuestionCount = 0;
-  state.listingVisibleQuestionCount = 0;
-  state.analyticsEvents = saved.analyticsEvents.map((event) => structuredClone(event));
+  runtime.teams = teams.map((team) => ({ ...team }));
+  for (const module of progressModules) module.restore(saved);
+  runtime.gameStarted = saved.gameStarted;
+  runtime.revision = saved.revision;
+  runtime.scoreHistory = saved.scoreHistory.map(({ scores, game }) => ({ scores: [...scores], game }));
+  runtime.scoreHistoryGame = saved.scoreHistoryGame;
+  runtime.shownRuleGameIds = new Set(saved.shownRuleGameIds);
+  runtime.revealVisitedGameIds = new Set(saved.revealVisitedGameIds || []);
+  runtime.analyticsEvents = saved.analyticsEvents.map((event) => structuredClone(event));
 }
 
 export function hasShownGameRules(gameId: string) {
-  return state.shownRuleGameIds.has(gameId);
+  return runtime.shownRuleGameIds.has(gameId);
 }
 
 export function markGameRulesShown(gameId: string) {
-  if (!SCORE_HISTORY_GAMES.has(gameId) || !hasConfiguredGame(state.config, gameId)) {
+  if (!SCORE_HISTORY_GAMES.has(gameId) || !hasConfiguredGame(runtime.config, gameId)) {
     throw new Error("Die Regeln gehören zu keinem verfügbaren Spiel.");
   }
-  state.shownRuleGameIds.add(gameId);
+  runtime.shownRuleGameIds.add(gameId);
 }
 
 export function setScoreHistoryGame(game: string) {
-  if (!SCORE_HISTORY_GAMES.has(game) || !hasConfiguredGame(state.config, game)) return false;
-  if (state.scoreHistoryGame === game) return false;
-  state.scoreHistoryGame = game;
+  if (!SCORE_HISTORY_GAMES.has(game) || !hasConfiguredGame(runtime.config, game)) return false;
+  if (runtime.scoreHistoryGame === game) return false;
+  runtime.scoreHistoryGame = game;
   return true;
 }

@@ -1,19 +1,5 @@
 import type * as Api from "../contracts";
 import { displayModule } from "./modules";
-export function jeopardyTransitionPlan(
-  previousScreen: string | null,
-  previousQuestionId: string | null,
-  nextPresentation: Api.Presentation,
-) {
-  if (previousScreen === "jeopardy-board" && nextPresentation?.screen === "jeopardy-question") {
-    return { direction: "opening", tileId: nextPresentation.question?.id };
-  }
-  if (previousScreen === "jeopardy-question" && nextPresentation?.screen === "jeopardy-board") {
-    return { direction: "closing", tileId: previousQuestionId };
-  }
-  return null;
-}
-
 export function gameTransitionPlan(previousScreen: string | null, nextScreen: string) {
   const gameForScreen = (screen: string | null) => {
     return screen ? displayModule(screen)?.id : null;

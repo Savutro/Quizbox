@@ -4,12 +4,12 @@ import qrcode from "../vendor/qrcode.js";
 import { state, startRuntime, resumeRuntime, saveState, deleteSavedState } from "../store.js";
 import { renderScoreboard } from "../scoreboard.js";
 import { publishTeamLobby } from "../presentation-host.js";
-import { hostCommand, hostFetch } from "../slot-api.js";
+import { hostCommand, joinInfo } from "../slot-api.js";
 import { confirmAction } from "../confirm-dialog.js";
 import { subscribeHostState } from "../host/live-state.js";
 import { applyTeamColor } from "../team-colors.js";
 
-async function post(path: string, payload: unknown) {
+async function post(path: string, payload: object) {
   const response = await hostCommand(path, payload);
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
@@ -53,14 +53,12 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
   });
   const editingActiveGame = state.gameStarted && lobby.phase === "locked";
 
-  const infoResponse = await hostFetch("/api/v1/info", { cache: "no-store" });
-  if (!infoResponse.ok) throw new Error(`HTTP ${infoResponse.status}`);
-  const joinInfo = await infoResponse.json();
+  const info = await joinInfo();
   const joinLink = root.querySelector<HTMLAnchorElement>("#setup-join-url")!;
-  joinLink.href = joinInfo.joinUrl;
-  joinLink.textContent = joinInfo.joinUrl;
+  joinLink.href = info.joinUrl;
+  joinLink.textContent = info.joinUrl;
   const code = qrcode(0, "M");
-  code.addData(joinInfo.joinUrl);
+  code.addData(info.joinUrl);
   code.make();
   root.querySelector<HTMLElement>("#setup-qr")!.innerHTML = code.createSvgTag({
     cellSize: 8,
@@ -68,7 +66,7 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
     scalable: true,
     title: "QR-Code für Quizspieler",
   });
-  await publishTeamLobby(joinInfo.joinUrl);
+  await publishTeamLobby(info.joinUrl);
 
   async function control(action: string, extra: object = {}) {
     message.textContent = "";
@@ -270,11 +268,11 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
       }
       await flushTeamNames();
       lobby = await post("team-lobby", { action: "lock" });
-      const teams = lobby.teams.map((team) => ({
-        name: team.name,
-        score: mode === "resume" ? team.currentScore : team.startingScore,
-        color: team.color,
-      }));
+      const teams = lobby.teams.map(({ name, color, currentScore, startingScore }) => {
+        const score = mode === "resume" ? currentScore : startingScore;
+        if (score === undefined) throw new Error("Punktestand fehlt.");
+        return { name, color, score };
+      });
       if (mode === "resume") resumeRuntime(teams);
       else {
         if (saved) await deleteSavedState();

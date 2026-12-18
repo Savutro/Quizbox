@@ -5,21 +5,37 @@
  * and run json-schema-to-typescript to regenerate this file.
  */
 
-export interface SessionCommand {
-  action: "begin" | "progress" | "manual" | "question" | "distribute";
-  revision: number;
-  game?: string;
-  roundId?: string;
-  teamIndex?: number;
-  score?: number;
-  sign?: 1 | -1;
-  usedTiles?: string[];
-  activeQuestion?: {
-    categoryIndex: number;
-    rowIndex: number;
-    answerRevealed: boolean;
-  } | null;
-  scoreHistoryGame?: string | null;
-  shownRuleGameIds?: string[];
-  revealVisitedGameIds?: string[];
-}
+export type SessionCommand =
+  | {
+      action: "begin" | "progress";
+      revision: number;
+      usedTiles: string[];
+      activeQuestion: {
+        categoryIndex: number;
+        rowIndex: number;
+        answerRevealed: boolean;
+      } | null;
+      scoreHistoryGame: string | null;
+      shownRuleGameIds: string[];
+      revealVisitedGameIds: string[];
+    }
+  | {
+      action: "manual";
+      revision: number;
+      teamIndex: number;
+      score: number;
+      game: string;
+    }
+  | {
+      action: "question";
+      revision: number;
+      teamIndex: number;
+      sign: 1 | -1;
+      roundId: string;
+    }
+  | {
+      action: "distribute";
+      revision: number;
+      game: string;
+      roundId: string;
+    };

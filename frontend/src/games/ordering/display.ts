@@ -201,3 +201,9 @@ export function animation({
   animatedOrderingRounds.add(round.id);
   return { awards: awards.filter(({ points }) => points > 0), origins };
 }
+
+export function resize(root: HTMLElement) {
+  root.querySelectorAll<HTMLElement>(".display-ordering-cell").forEach((cell) => {
+    scheduleTextFit(cell, ".display-ordering-cell-text", { maxHeightRatio: 0.28 });
+  });
+}

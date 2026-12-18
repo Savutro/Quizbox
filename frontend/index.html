@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <link rel="icon" href="data:,">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quizzy</title>
+  <link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+  <nav id="host-controls" aria-label="Quizsteuerung" hidden>
+    <button id="host-options-button" type="button" aria-label="Host-Optionen anzeigen" title="Host-Optionen" aria-expanded="false">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Zm9.25 4.86v-2.22l-2.45-.68a7.2 7.2 0 0 0-.72-1.73l1.25-2.22-1.57-1.57-2.22 1.25a7.2 7.2 0 0 0-1.73-.72L13.11 2h-2.22l-.68 2.45a7.2 7.2 0 0 0-1.73.72L6.26 3.92 4.69 5.49l1.25 2.22a7.2 7.2 0 0 0-.72 1.73L2.77 10.1v2.22l2.45.68c.17.61.41 1.19.72 1.73l-1.25 2.22 1.57 1.57 2.22-1.25c.54.31 1.12.55 1.73.72l.68 2.45h2.22l.68-2.45a7.2 7.2 0 0 0 1.73-.72l2.22 1.25 1.57-1.57-1.25-2.22c.31-.54.55-1.12.72-1.73l2.45-.68Z"/>
+      </svg>
+    </button>
+    <div class="host-option-items">
+      <button id="intro-page-button" type="button" aria-label="Intro anzeigen" title="Intro">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 2 11h3v10h6v-6h2v6h6V11h3L12 3Zm0 2.56L17 9.56V19h-2v-6H9v6H7V9.56l5-4Z"/></svg>
+      </button>
+      <button id="master-page-button" type="button" aria-label="Quiz-Auswahl öffnen" title="Quiz-Auswahl">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 2v4h16V5H4Zm0 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2Zm11 0h5a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-5v-8Z"/></svg>
+      </button>
+      <button id="audience-display-button" type="button" aria-label="Publikumsansicht öffnen" title="Publikumsansicht öffnen">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-7v2h3v2H7v-2h3v-2H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 2v11h18V6H3Z"/></svg>
+      </button>
+      <button id="buzzer-join-button" type="button" aria-label="QR-Code für Spielerhandys anzeigen" title="Spielerhandys">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h8v8H3V3Zm2 2v4h4V5H5Zm8-2h8v8h-8V3Zm2 2v4h4V5h-4ZM3 13h8v8H3v-8Zm2 2v4h4v-4H5Zm8-2h3v3h-3v-3Zm5 0h3v5h-2v3h-3v-5h-2v3h-2v-3h3v-3h2Zm1 6h2v2h-2v-2Z"/></svg>
+      </button>
+      <button id="audio-settings-button" type="button" aria-label="Display-Audio einstellen" title="Display-Audio">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4v11.3A4 4 0 1 0 12 19V8h7V4h-9Zm-2 16a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z"/></svg>
+      </button>
+      <button id="end-game-button" type="button" aria-label="Spiel beenden und Endstand anzeigen" title="Spiel beenden (Ctrl+Shift+V)">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h2v2h11l-2 4 2 4H7v10H5V2Zm2 4v4h7.76l-1-2 1-2H7Z"/></svg>
+      </button>
+      <button id="team-setup-button" type="button" aria-label="Teams einrichten" title="Teams einrichten">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
+      </button>
+    </div>
+  </nav>
+  <main id="app" aria-live="polite">
+    <section class="status-screen"><div class="panel"><h1>Quiz wird geladen…</h1></div></section>
+  </main>
+  <aside id="scoreboard" aria-label="Punktestände der Teams" hidden></aside>
+  <dialog id="score-editor-dialog" aria-labelledby="score-editor-title">
+    <form id="score-editor-form">
+      <h2 id="score-editor-title">Punktestand bearbeiten</h2>
+      <label for="score-editor-input">Neuer Punktestand</label>
+      <input id="score-editor-input" name="score" type="number" step="100" required>
+      <p id="score-editor-error" class="score-editor-error" role="alert" hidden></p>
+      <div class="score-editor-actions">
+        <button id="score-editor-cancel" class="secondary-button" type="button">Abbrechen</button>
+        <button class="primary-button" type="submit">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="buzzer-dialog" aria-labelledby="buzzer-dialog-title">
+    <form method="dialog"><button class="dialog-close" aria-label="Schliessen">&times;</button></form>
+    <h2 id="buzzer-dialog-title">Mit dem Handy teilnehmen</h2>
+    <p id="buzzer-dialog-instructions">Verbindet euch mit demselben WLAN und scannt diesen Code für den Buzzer und die Handyspiele.</p>
+    <div id="buzzer-qr" aria-live="polite">QR-Code wird erstellt…</div>
+    <a id="buzzer-url" target="_blank" rel="noopener"></a>
+    <a id="buzzer-local-url" target="_blank" rel="noopener">Auf diesem Laptop testen</a>
+    <p id="buzzer-display-row" hidden>Publikumsanzeige für den separaten Laptop:<br><a id="buzzer-display-url" target="_blank" rel="noopener"></a></p>
+    <p id="buzzer-dialog-note" class="buzzer-dialog-note">Falls sich die Seite nicht öffnet, erlaubt Python den Zugriff durch die Windows-Firewall und prüft, ob das WLAN die Kommunikation zwischen Geräten zulässt.</p>
+  </dialog>
+  <dialog id="audio-settings-dialog" aria-labelledby="audio-settings-title">
+    <form method="dialog"><button class="dialog-close" aria-label="Schliessen">&times;</button></form>
+    <h2 id="audio-settings-title">Display-Audio</h2>
+    <div class="audio-settings-options">
+      <label><input id="audio-effects-enabled" type="checkbox"> <span>Soundeffekte</span></label>
+      <label><input id="audio-tension-enabled" type="checkbox"> <span>Buzzer-Musik</span></label>
+      <label><input id="audio-ambient-enabled" type="checkbox"> <span>Normale Musik</span></label>
+    </div>
+    <p id="audio-settings-status" role="status" aria-live="polite"></p>
+  </dialog>
+  <dialog id="confirmation-dialog" class="confirmation-dialog" aria-labelledby="confirmation-dialog-title" aria-describedby="confirmation-dialog-message">
+    <h2 id="confirmation-dialog-title"></h2>
+    <p id="confirmation-dialog-message"></p>
+    <form method="dialog" class="confirmation-dialog-actions">
+      <button id="confirmation-dialog-cancel" value="cancel" class="secondary-button"></button>
+      <button id="confirmation-dialog-confirm" value="confirm" class="danger-button"></button>
+    </form>
+  </dialog>
+  <script type="module" src="/src/app.ts"></script>
+</body>
+</html>

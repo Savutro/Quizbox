@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <link rel="icon" href="data:,">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142477">
+  <title>Quizzy – Publikumsansicht</title>
+  <link rel="stylesheet" href="styles/display.css">
+  <link rel="stylesheet" href="styles/sync.css">
+</head>
+<body>
+  <main id="display-root" aria-live="polite"></main>
+  <div id="display-connection" role="status">Verbindung zur Spielleitung wird hergestellt…</div>
+  <button id="display-audio-unlock" type="button" aria-pressed="false">🔇 Audio aus</button>
+  <script type="module" src="/src/display.ts"></script>
+</body>
+</html>

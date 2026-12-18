@@ -1,0 +1,28 @@
+<section id="setup-view" class="team-lobby-host">
+  <header class="team-lobby-heading">
+    <h1 id="setup-title"></h1>
+    <p>Teams erstellen und beitreten</p>
+  </header>
+  <aside class="team-lobby-join">
+    <h2>Mit dem Handy beitreten</h2>
+    <div id="setup-qr">QR-Code wird erstellt …</div>
+    <a id="setup-join-url" target="_blank" rel="noopener"></a>
+    <details id="media-notes" hidden><summary></summary><p></p></details>
+  </aside>
+  <main class="team-lobby-roster">
+    <div class="team-lobby-roster-heading">
+      <h2>Aktuelle Teams</h2>
+      <span id="team-count"></span>
+    </div>
+    <ul id="team-editors"></ul>
+    <button id="add-team-button" type="button">+ Team hinzufügen</button>
+  </main>
+  <footer class="team-lobby-footer">
+    <p id="setup-message" role="status" aria-live="polite"></p>
+    <div class="setup-actions">
+      <button id="start-button" class="primary-button" type="button">Spiel starten</button>
+      <button id="resume-button" class="primary-button" type="button" hidden>Spiel fortsetzen</button>
+      <button id="new-game-button" class="secondary-button" type="button" hidden>Neues Spiel starten</button>
+    </div>
+  </footer>
+</section>

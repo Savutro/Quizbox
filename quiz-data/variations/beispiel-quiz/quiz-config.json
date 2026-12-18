@@ -1,0 +1,360 @@
+{
+  "title": "Quizzy – Der grosse Quizabend",
+  "teams": [
+    {
+      "name": "Team Rot",
+      "startingScore": 0,
+      "color": "rose"
+    },
+    {
+      "name": "Team Blau",
+      "startingScore": 0,
+      "color": "cyan"
+    },
+    {
+      "name": "Die Gipfelstürmer",
+      "startingScore": 0,
+      "color": "sun"
+    },
+    {
+      "name": "Die Nachteulen",
+      "startingScore": 0,
+      "color": "green"
+    }
+  ],
+  "games": {
+    "jeopardy": {
+      "values": [
+        100,
+        200,
+        300,
+        400,
+        500
+      ],
+      "categories": [
+        {
+          "name": "Augen auf",
+          "questions": [
+            {
+              "question": "Wie viele Seiten hat die gelbe Figur?",
+              "answer": "Sechs – ein Sechseck.",
+              "questionImage": {
+                "src": "assets/formen.png",
+                "alt": "Drei farbige Figuren nebeneinander"
+              }
+            },
+            {
+              "question": "Wie heisst ein Dreieck mit drei gleich langen Seiten?",
+              "answer": "Gleichseitiges Dreieck"
+            },
+            {
+              "question": "Wie viele Kanten hat ein Würfel?",
+              "answer": "Zwölf"
+            },
+            {
+              "question": "Wie viele Grad misst der kleinere Winkel zwischen den Uhrzeigern um 3.30 Uhr?",
+              "answer": "75 Grad. Der Stundenzeiger steht schon zwischen 3 und 4."
+            },
+            {
+              "question": "Vier Personen stossen paarweise genau einmal an. Wie oft klirrt es?",
+              "answer": "Sechsmal. Jede Linie steht für ein Paar.",
+              "answerImage": {
+                "src": "assets/paare.png",
+                "alt": "Vier Punkte, die paarweise verbunden sind"
+              }
+            }
+          ],
+          "reviewQuestionAfterAnswer": true
+        },
+        {
+          "name": "Schweiz",
+          "questions": [
+            {
+              "question": "Wie heisst die Schweizer Währung?",
+              "answer": "Schweizer Franken"
+            },
+            {
+              "question": "An welchem See liegen Lausanne und Montreux?",
+              "answer": "Am Genfersee"
+            },
+            {
+              "question": "Welcher Fluss fliesst durch Bern und bildet dort eine Schleife?",
+              "answer": "Die Aare"
+            },
+            {
+              "question": "Welche zwei Kantone verbindet der Gotthard-Strassentunnel?",
+              "answer": "Uri und Tessin"
+            },
+            {
+              "question": "Welcher Kanton ist flächenmässig der grösste der Schweiz?",
+              "answer": "Graubünden"
+            }
+          ]
+        },
+        {
+          "name": "Klang & Musik",
+          "questions": [
+            {
+              "question": "Wie viele einzelne Töne hört ihr?",
+              "answer": "Vier",
+              "questionAudio": {
+                "src": "assets/signal.wav",
+                "label": "Tonfolge"
+              }
+            },
+            {
+              "question": "Wie heisst die Person, die ein Orchester mit einem Taktstock leitet?",
+              "answer": "Dirigentin oder Dirigent"
+            },
+            {
+              "question": "Welches Streichinstrument ist grösser als die Geige, aber kleiner als das Cello?",
+              "answer": "Die Bratsche (Viola)"
+            },
+            {
+              "question": "Wie viele weisse Tasten hat eine Oktave von C bis zum nächsten C, wenn das letzte C nicht mitzählt?",
+              "answer": "Sieben"
+            },
+            {
+              "question": "Wie heisst das Intervall zwischen einem Ton mit 220 Hz und einem mit 440 Hz?",
+              "answer": "Eine Oktave",
+              "answerAudio": {
+                "src": "assets/oktave.wav",
+                "label": "Eine Oktave aufwärts"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Natur & All",
+          "questions": [
+            {
+              "question": "Welcher Planet wird auch der rote Planet genannt?",
+              "answer": "Mars"
+            },
+            {
+              "question": "Welches Gas nehmen Pflanzen bei der Fotosynthese aus der Luft auf?",
+              "answer": "Kohlenstoffdioxid (CO₂)"
+            },
+            {
+              "question": "Wie nennt man den Übergang von Eis direkt zu Wasserdampf?",
+              "answer": "Sublimation"
+            },
+            {
+              "question": "Welche zwei Planeten unseres Sonnensystems haben keinen Mond?",
+              "answer": "Merkur und Venus"
+            },
+            {
+              "question": "Was dauert auf der Venus länger – eine Drehung um die eigene Achse oder ein Umlauf um die Sonne?",
+              "answer": "Eine Achsendrehung dauert länger."
+            }
+          ]
+        },
+        {
+          "name": "Kopfnüsse",
+          "questions": [
+            {
+              "question": "Wie viele Minuten sind zweieinhalb Stunden?",
+              "answer": "150 Minuten"
+            },
+            {
+              "question": "Ihr überholt beim Rennen die Person auf Platz zwei. Auf welchem Platz seid ihr jetzt?",
+              "answer": "Auf Platz zwei"
+            },
+            {
+              "question": "Ein Pulli kostet nach 20 % Rabatt noch 64 Franken. Wie viel kostete er vorher?",
+              "answer": "80 Franken"
+            },
+            {
+              "question": "Ein Vater ist 40, seine Tochter 10. In wie vielen Jahren ist er doppelt so alt wie sie?",
+              "answer": "In 20 Jahren – dann sind sie 60 und 30."
+            },
+            {
+              "question": "Ein Schloss hat drei Ziffern von 0 bis 9. Keine Ziffer darf doppelt vorkommen. Wie viele Codes sind möglich?",
+              "answer": "720 Codes (10 × 9 × 8)"
+            }
+          ]
+        }
+      ]
+    },
+    "ordering": {
+      "scoringMode": "relative",
+      "pointsPerCorrect": 50,
+      "questions": [
+        {
+          "id": "zahlen-sortieren",
+          "title": "Zahlenfolge",
+          "prompt": "Sortiert vom kleinsten zum grössten Wert.",
+          "timeLimitSeconds": 30,
+          "items": [
+            "Ein Viertel",
+            "40 %",
+            "Zwei Drittel",
+            "0,8",
+            "Drei Halbe"
+          ]
+        },
+        {
+          "id": "planeten",
+          "title": "Ab ins All",
+          "prompt": "Beginnt mit dem Planeten, der der Sonne am nächsten ist.",
+          "timeLimitSeconds": 40,
+          "items": [
+            "Merkur",
+            "Venus",
+            "Erde",
+            "Mars",
+            "Jupiter",
+            "Saturn",
+            "Neptun"
+          ]
+        },
+        {
+          "id": "rhein",
+          "title": "Am Rhein",
+          "prompt": "Folgt dem Rhein flussabwärts in Richtung Nordsee.",
+          "timeLimitSeconds": 45,
+          "items": [
+            "Basel",
+            "Strassburg",
+            "Mainz",
+            "Koblenz",
+            "Köln",
+            "Düsseldorf"
+          ],
+          "solutionImage": {
+            "src": "assets/rhein.png",
+            "alt": "Stationen am Rhein von Basel bis Düsseldorf"
+          }
+        },
+        {
+          "id": "zeit",
+          "title": "Zeitreise",
+          "prompt": "Beginnt mit dem frühesten Ereignis.",
+          "timeLimitSeconds": 35,
+          "items": [
+            "Bau der Pyramiden von Gizeh",
+            "Eröffnung des Kolosseums",
+            "Erste Mondlandung",
+            "Fall der Berliner Mauer"
+          ]
+        },
+        {
+          "id": "sport",
+          "title": "Laufstrecken",
+          "prompt": "Ordnet diese Wettkämpfe nach Streckenlänge. Der kürzeste kommt zuerst.",
+          "timeLimitSeconds": 25,
+          "items": [
+            "400-Meter-Lauf",
+            "Meilenlauf",
+            "5000-Meter-Lauf",
+            "Halbmarathon",
+            "Marathon"
+          ]
+        },
+        {
+          "id": "uhr",
+          "title": "Auf die Sekunde",
+          "prompt": "Beginnt mit der kürzesten Dauer.",
+          "timeLimitSeconds": 20,
+          "items": [
+            "90 Sekunden",
+            "Eine zwanzigstel Stunde",
+            "Vier Minuten"
+          ]
+        }
+      ]
+    },
+    "listing": {
+      "questions": [
+        {
+          "id": "regenbogenfarben",
+          "title": "Farben des Regenbogens",
+          "displayCategory": "Farben",
+          "prompt": "Nennt die sieben klassischen Regenbogenfarben. Pro Farbton zählt nur ein Begriff.",
+          "timeLimitSeconds": 30
+        },
+        {
+          "id": "kantone",
+          "title": "Quer durchs Land",
+          "displayCategory": "Schweiz",
+          "prompt": "Nennt Schweizer Kantone. Schreibt den ganzen Namen oder das amtliche Kürzel.",
+          "timeLimitSeconds": 60
+        },
+        {
+          "id": "kueche",
+          "title": "Im Gewürzregal",
+          "displayCategory": "Essen & Trinken",
+          "prompt": "Welche Küchenkräuter und Gewürze kennt ihr? Mischungen zählen nicht.",
+          "timeLimitSeconds": 45
+        },
+        {
+          "id": "stadt",
+          "title": "Hauptstädte Europas",
+          "displayCategory": "Geografie",
+          "prompt": "Nennt Hauptstädte europäischer Staaten. Ein Eintrag pro Stadt.",
+          "timeLimitSeconds": 60
+        },
+        {
+          "id": "sport",
+          "title": "Mit Ball",
+          "displayCategory": "Sport",
+          "prompt": "Nennt Sportarten, die mit einem Ball gespielt werden. Varianten derselben Sportart zählen einmal.",
+          "timeLimitSeconds": 40
+        },
+        {
+          "id": "wort",
+          "title": "Doppelt gemoppelt",
+          "displayCategory": "Sprache",
+          "prompt": "Findet deutsche Nomen mit einem Doppelbuchstaben, zum Beispiel «Koffer». Das Beispiel zählt nicht.",
+          "timeLimitSeconds": 45
+        }
+      ]
+    },
+    "sync": {
+      "timeLimitSeconds": 8,
+      "pointsPerSync": 100,
+      "questions": [
+        {
+          "id": "quizabend-planen",
+          "prompt": "Wer würde am ehesten spontan einen Quizabend organisieren?"
+        },
+        {
+          "id": "zug",
+          "prompt": "Wer würde am ehesten im Zug die eigene Haltestelle verpassen?"
+        },
+        {
+          "id": "karaoke",
+          "prompt": "Wer würde am ehesten beim Karaoke das erste Lied singen?"
+        },
+        {
+          "id": "berg",
+          "prompt": "Wer würde am ehesten vor Sonnenaufgang auf einen Berg steigen?"
+        },
+        {
+          "id": "rezept",
+          "prompt": "Wer würde am ehesten ohne Rezept ein Festessen zaubern?"
+        },
+        {
+          "id": "insel",
+          "prompt": "Wer würde am ehesten auf einer einsamen Insel ein Haus bauen?"
+        },
+        {
+          "id": "wortwitz",
+          "prompt": "Wer würde am ehesten mitten im Streit einen Wortwitz machen?"
+        },
+        {
+          "id": "pflanzen",
+          "prompt": "Wer würde am ehesten allen Zimmerpflanzen Namen geben?"
+        },
+        {
+          "id": "reise",
+          "prompt": "Wer würde am ehesten am Flughafen erst das Reiseziel auswählen?"
+        },
+        {
+          "id": "joker",
+          "prompt": "Wer würde am ehesten die letzte Frage für das Team entscheiden?"
+        }
+      ]
+    }
+  }
+}

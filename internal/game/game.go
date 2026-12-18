@@ -1,0 +1,122 @@
+// Package game defines the contract between the session and game modules.
+package game
+
+import (
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"slices"
+)
+
+type View map[string]any
+type Viewer struct {
+	Role, Device    string
+	Team, Connected int
+	Online          map[string]bool
+}
+
+type Context struct {
+	Viewer
+	Teams    []string
+	Revision string
+	Now      int64
+}
+
+type Question struct {
+	ID, Title, Prompt, ScoringMode                    string
+	TimeLimitSeconds, PointsPerCorrect, PointsPerSync int
+	Items                                             []string
+}
+
+type Command struct {
+	Raw                                                                   json.RawMessage `json:"-"`
+	Action, DeviceID, TeamsRevision, QuestionID, RoundID, ItemID          string
+	TeamID, Name, Color, SyncTeamID, SelectedParticipantID, ParticipantID string
+	TeamIndex, Slot, CountImpact, QuizTeamIndex, TimeLimitSeconds         int
+	Order, Items, QuestionIDs                                             []string
+	Question                                                              Question
+}
+
+type Module interface {
+	Apply(Context, Command) error
+	Snapshot(Context) View
+	Expire(now int64) bool
+	Points() ([]int, error)
+}
+
+type Definition struct {
+	ID, Channel, Logo string
+	New               func() Module
+}
+
+type Registry []Definition
+
+var Invalid = errors.New("Ungültige Aktion oder Runde.")
+var Stale = errors.New("Die Runde oder die Teamliste wurde geändert.")
+
+func ID() string { return rand.Text() }
+func Decode(data json.RawMessage) (Command, error) {
+	c := Command{Raw: data, QuizTeamIndex: -1, TeamIndex: -1, Slot: -1, CountImpact: 2}
+	err := json.Unmarshal(data, &c)
+	return c, err
+}
+
+// Round holds only the fields shared by timed games.
+type Round struct {
+	ID, QuestionID, Phase string
+	Question              Question
+	Deadline              int64
+	Completed             []string
+}
+
+func (r *Round) Start(ctx Context, q Question) error {
+	if r.ID != "" || q.ID == "" || q.TimeLimitSeconds < 1 || q.TimeLimitSeconds > 86400 || slices.Contains(r.Completed, q.ID) || len(ctx.Teams) == 0 {
+		return Invalid
+	}
+	r.ID = ID()
+	r.QuestionID = q.ID
+	r.Question = q
+	r.Phase = "active"
+	r.Deadline = ctx.Now + int64(q.TimeLimitSeconds)*1000
+	return nil
+}
+
+func (r *Round) Active(ctx Context, c Command) bool {
+	return r.Phase == "active" && r.ID == c.RoundID && ctx.Now < r.Deadline && c.TeamsRevision == ctx.Revision && c.TeamIndex == ctx.Team && ctx.Team >= 0 && ctx.Team < len(ctx.Teams)
+}
+
+func (r *Round) Control(c Command, ready bool) error {
+	switch c.Action {
+	case "configure":
+		return nil
+	case "reopen-question":
+		i := slices.Index(r.Completed, c.QuestionID)
+		if r.ID != "" || i < 0 {
+			return Invalid
+		}
+		r.Completed = slices.Delete(r.Completed, i, i+1)
+	case "confirm-distribution":
+		if !ready || r.ID == "" || r.Phase == "distributed" {
+			return Invalid
+		}
+		r.Phase = "distributed"
+		r.Completed = append(r.Completed, r.QuestionID)
+	case "cancel", "close":
+		if r.ID == "" || (c.Action == "close") != (r.Phase == "distributed") {
+			return Invalid
+		}
+		*r = Round{Completed: r.Completed}
+	default:
+		return Invalid
+	}
+	return nil
+}
+
+func (r Round) View(ctx Context) (View, View) {
+	v := View{"teams": ctx.Teams, "teamsRevision": ctx.Revision, "connectedTeamCount": ctx.Connected, "completedQuestionIds": append([]string{}, r.Completed...), "round": nil}
+	d := View{"id": r.ID, "questionId": r.QuestionID, "title": r.Question.Title, "prompt": r.Question.Prompt, "timeLimitSeconds": r.Question.TimeLimitSeconds, "deadlineAt": r.Deadline, "phase": r.Phase}
+	if r.ID != "" {
+		v["round"] = d
+	}
+	return v, d
+}

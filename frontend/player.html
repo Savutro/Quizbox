@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <link rel="icon" href="data:,">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111d65">
+  <title>Quizspieler</title>
+  <link rel="stylesheet" href="styles/player.css">
+</head>
+<body>
+  <main class="player-app">
+    <header>
+      <h1>Quizspieler</h1>
+      <span id="connection-status" class="connection-status">Verbindung wird hergestellt…</span>
+    </header>
+    <section id="module-step" class="player-card" hidden></section>
+    <section id="waiting-step" class="player-card waiting-player">
+      <img
+        class="player-waiting-logo"
+        src="/assets/Logos/logo_Quiz.png"
+        sizes="(max-width: 34rem) 72vw, 24rem"
+        alt=""
+        aria-hidden="true"
+      >
+      <div id="waiting-team-row" class="selected-team-row" hidden>
+        <strong id="waiting-team"></strong>
+        <button id="waiting-change-team" type="button">Wechseln</button>
+      </div>
+      <h2 id="waiting-title">Warten auf ein Spiel</h2>
+      <p id="waiting-status" role="status" aria-live="polite">Die Spielleitung hat noch kein Spiel gestartet. Lasst diese Seite geöffnet.</p>
+    </section>
+    <section id="team-step" class="player-card" hidden>
+      <h2>Wählt euer Team</h2>
+      <div id="team-choices" class="team-choices"></div>
+    </section>
+    <section id="team-lobby-step" class="player-card team-lobby-phone" hidden>
+      <h2>Teams erstellen und beitreten</h2>
+      <div id="team-lobby-choices" class="team-lobby-phone-choices"></div>
+      <form id="team-lobby-create-form" class="team-lobby-create-form">
+        <label for="team-lobby-name">Neues Team</label>
+        <div><input id="team-lobby-name" maxlength="40" required placeholder="Teamname"><button type="submit">Erstellen</button></div>
+      </form>
+      <p id="team-lobby-status" class="buzz-status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="buzz-step" class="player-card" hidden>
+      <div class="selected-team-row">
+        <strong id="selected-team"></strong>
+        <button id="change-team" type="button">Wechseln</button>
+      </div>
+      <button id="buzz-button" class="buzz-button" type="button" disabled>Warten</button>
+      <p id="buzz-status" class="buzz-status" role="status" aria-live="polite">Die Spielleitung hat die Buzzer noch nicht freigegeben.</p>
+    </section>
+    <section id="ordering-step" class="player-card ordering-phone" hidden>
+      <div class="selected-team-row">
+        <strong id="ordering-team"></strong>
+        <button id="ordering-change-team" type="button">Wechseln</button>
+      </div>
+      <h2 id="ordering-title">Order Up</h2>
+      <p id="ordering-prompt"></p>
+      <output id="ordering-countdown" aria-label="Verbleibende Sekunden"></output>
+      <ol id="ordering-list" class="ordering-phone-list"></ol>
+      <p id="ordering-phone-status" class="buzz-status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="listing-step" class="player-card listing-phone" hidden>
+      <div class="selected-team-row">
+        <strong id="listing-team"></strong>
+        <button id="listing-change-team" type="button">Wechseln</button>
+      </div>
+      <div class="listing-phone-heading">
+        <div>
+          <p class="listing-phone-kicker">List It</p>
+          <h2 id="listing-title">Aufgabe</h2>
+        </div>
+        <output id="listing-countdown" aria-label="Verbleibende Sekunden">–</output>
+      </div>
+      <p id="listing-prompt" class="listing-phone-prompt"></p>
+      <div class="listing-phone-meta">
+        <span id="listing-item-count">0 / 0 Einträge</span>
+        <span>Automatisch gespeichert</span>
+      </div>
+      <form id="listing-entry-form" class="listing-entry-form">
+        <label class="sr-only" for="listing-entry">Neuer Eintrag</label>
+        <input id="listing-entry" maxlength="100" autocomplete="off" enterkeyhint="done" autofocus placeholder="Eintrag hinzufügen">
+        <button type="submit">Hinzufügen</button>
+      </form>
+      <ul id="listing-items" class="listing-phone-items"></ul>
+      <p id="listing-phone-status" class="buzz-status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="sync-register-step" class="player-card sync-phone" hidden>
+      <div id="sync-team-selection">
+        <h2>Sync-Up-Team wählen</h2>
+        <div id="sync-team-choices" class="sync-account-choices"></div>
+        <form id="sync-team-create-form" class="sync-register-form">
+          <label for="sync-team-name">Neues Sync-Up-Team</label>
+          <input id="sync-team-name" maxlength="40" required placeholder="Teamname">
+          <button type="submit">Team erstellen</button>
+        </form>
+      </div>
+      <div id="sync-name-selection" hidden>
+        <div class="selected-team-row">
+          <strong id="sync-register-team"></strong>
+          <button id="sync-registration-back" type="button">Anderes Team</button>
+        </div>
+        <h2>Wie heisst du?</h2>
+        <form id="sync-register-form" class="sync-register-form">
+          <label class="sr-only" for="sync-name">Dein Name</label>
+          <input id="sync-name" maxlength="40" autocomplete="name" required placeholder="Dein Name">
+          <button type="submit">Beitreten</button>
+        </form>
+      </div>
+      <p id="sync-register-status" class="buzz-status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="sync-step" class="player-card sync-phone" hidden>
+      <strong id="sync-team" class="sync-current-player"></strong>
+      <div id="sync-member-actions" class="sync-member-actions">
+        <button id="sync-edit-registration" type="button">Team wechseln</button>
+        <button id="sync-show-team-rename" type="button">Team umbenennen</button>
+        <button id="sync-rename-self" type="button">Meinen Namen ändern</button>
+      </div>
+      <form id="sync-team-rename-form" class="sync-register-form" hidden>
+        <label class="sr-only" for="sync-team-rename">Sync-Up-Team umbenennen</label>
+        <input id="sync-team-rename" maxlength="40" required>
+        <div class="sync-edit-actions">
+          <button type="submit">Speichern</button>
+          <button id="sync-cancel-team-rename" type="button">Abbrechen</button>
+        </div>
+      </form>
+      <h2 id="sync-prompt">Sync Up</h2>
+      <output id="sync-countdown" aria-label="Verbleibende Sekunden"></output>
+      <div id="sync-person-choices" class="sync-person-choices"></div>
+      <p id="sync-phone-status" class="buzz-status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <script type="module" src="/src/player.ts"></script>
+</body>
+</html>

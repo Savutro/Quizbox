@@ -1,0 +1,101 @@
+html:root {
+  --ink: #101d58;
+  --accent: #ffe568;
+  --control-radius: .75rem;
+  --card-radius: 1.25rem;
+  --panel-shadow: 0 14px 38px #03082e42, 0 2px 6px #03082e20;
+  --card-padding: clamp(1.25rem, 2.8vw, 2.5rem);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+:where(h1, h2, h3) { text-wrap: balance; letter-spacing: -.025em; }
+:where(p) { text-wrap: pretty; }
+:where(a, button, input, select):focus-visible {
+  outline: 3px solid #51dfff;
+  outline-offset: 3px;
+}
+button, input, select { font-family: inherit; }
+button { touch-action: manipulation; }
+.primary-button, .secondary-button, .danger-button, .game-rules-button,
+.master-new :is(input, select), .player-card :is(input, button):not(.buzz-button) {
+  min-height: 44px;
+  border-radius: var(--control-radius);
+}
+.primary-button, .secondary-button, .danger-button {
+  font-weight: 700;
+  line-height: 1.25;
+  transition: background .16s, box-shadow .16s, transform .16s;
+}
+.primary-button:not(:disabled) { box-shadow: 0 3px 8px #09154f29; }
+button:disabled { cursor: default; }
+@media (hover: hover) {
+  :is(.primary-button,.secondary-button,.danger-button):enabled:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 12px #09154f38;
+  }
+}
+.master-screen { padding-block: clamp(1.75rem, 6vh, 4rem); }
+.master-screen > header { margin-bottom: clamp(1.5rem, 4vh, 3rem); }
+.master-screen h1 { font-size: clamp(2.3rem, 5vw, 4.2rem); line-height: 1.1; }
+.master-eyebrow { font-size: .85rem; color: #c7d8ff; margin-bottom: .75rem; }
+.master-screen > header > p:last-child { color: #e7ecff; line-height: 1.5; }
+.master-screen .panel {
+  padding: var(--card-padding);
+  color: var(--ink);
+  border-radius: var(--card-radius);
+  box-shadow: var(--panel-shadow);
+}
+.master-new :is(input,select) { border: 1px solid #adb9e0; background: #f8faff; font-weight: 500; }
+.master-new form { gap: 1.25rem; }
+.master-new .primary-button { min-height: 2.8rem; }
+.master-save-card h4 { overflow-wrap: anywhere; }
+.master-save-card p { line-height: 1.5; color: #485781; }
+.master-save-card.active { outline-color: var(--accent); }
+.player-app .player-card { border-radius: var(--card-radius); box-shadow: var(--panel-shadow); }
+.player-app .player-card input { font-size: max(1rem, 16px); }
+.player-app .connection-status { padding: .45rem .8rem; }
+html .game-card img, html .display-hub-game img, html .start-logo, html .player-waiting-logo {
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: var(--card-radius);
+  box-shadow: var(--panel-shadow);
+}
+html .display-standby-logo-stage { aspect-ratio: 1; }
+html .display-standby-logo-stage video { width: 100%; height: 100%; object-fit: contain; }
+.media-block, .display-media {
+  min-height: 0;
+  min-width: 0;
+  max-height: 100%;
+  width: 100%;
+  grid-auto-rows: auto;
+  gap: clamp(.35rem, 1.3vh, 1rem);
+}
+.media-block:has(img), .display-media:has(img) {
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr);
+}
+:is(.media-block,.display-media):has(.auto-fit-text + img) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.media-block img.quiz-picture, .display-media img.quiz-picture {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-width: min(100%, 80rem);
+  max-height: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: 0;
+  box-shadow: none;
+}
+.display-ordering-map img { max-width: 100%; object-fit: contain; }
+.image-error { font-size: 1rem; color: #ffe7c3; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
+#media-notes { font-size: .85rem; line-height: 1.5; max-width: 100%; cursor: pointer; }
+#media-notes p { max-height: 8rem; overflow: auto; white-space: pre-line; overflow-wrap: anywhere; }
+#scoreboard .score-button { width: min(100%, 44px); height: 44px; font-size: 1.125rem; }
+#scoreboard .score-button:active { transform: scale(.95); }
+#scoreboard .score { font-size: clamp(1rem, 2.45vw, 2.5rem); }
+.team-lobby-join { overflow: auto; align-content: safe center; color: var(--ink); }

@@ -1,77 +1,86 @@
-# Adding a game
+# Module developer guide
 
-Use one stable lowercase identifier for the configuration key, Go definition
-and frontend directory. The four built-in games are registered at compile time.
-Use Order Up as a reference for a timed game, or the buzzer for immediate input.
+Use [Order Up in Go](../internal/games/ordering) and [its TypeScript clients](../frontend/src/games/ordering) as a working example of a timed game. For immediate input, see [Jeopardy's buzzer](../internal/games/jeopardy/game.go).
 
-## Go
+The walkthrough uses `trivia` as a new ID. Use it consistently in the quiz config, Go registry and frontend folder. Keep the same ID after shipping so saved sessions still resolve.
 
-1. Add an internal/games package with a Definition factory returning
-   game.Definition. Supply ID, Label, Channel, Logo, Validate and New. For a new game use the
-   ID as its channel. Append the factory result to the registry in cmd/quizbox.
-2. Implement game.Module on a pointer to a fresh state object. Export the Go
-   fields that should survive JSON storage. Keep transient handles outside it.
-   Use game.Context for time in milliseconds, device, role and team index.
-   An unassigned player has team index -1.
-3. Apply receives a decoded command. Use Command.Fields to decode additional
-   module fields locally. Check player permissions and phase on every command.
-   Return game.Stale for obsolete rounds. The server discards a rejected
-   candidate. Keep filesystem, networking and UI logic outside the module.
-4. Snapshot returns a new game.View for the specified role. Expose only
-   deliberate public fields. Keep correct answers private until reveal and
-   team submissions private until review. Expire changes state once when due.
-   The server persists the transition and publishes snapshots.
-   Snapshot can run concurrently for different viewers. Treat all module
-   fields as read-only there. An optional game.Cloner implementation can
-   avoid decoding JSON on every command. Copy mutable nested fields too.
-5. Set Timed for modules that resolve prepared or started questions from
-   the variation by ID. Use quiz.ReadTimed in Validate and check any extra
-   constraints there. Embed game.Round for deadlines and shared controls.
-   For automatic awards implement game.Scorable with RoundID, Points in
-   team order and Analytics. The host sends a distribute request with the
-   current ledger revision and round ID. Go calculates the award and saves
-   the history, event and internal confirm-distribution transition together.
-   A module without automatic scoring only needs game.Module. See the probe
-   in internal/session/session_test.go for a small example.
+## 1. Define the quiz data
 
-## Vite
+Copy the [demo](../quiz-data/variations/beispiel-quiz) into a local variation. Start with only `games.trivia` enabled. For example, a timed module can use the shared question fields.
 
-Under frontend/src/games create a directory named after the ID. Vite discovers
-the files when it builds the three browser entry points.
+```json
+{
+  "timeLimitSeconds": 20,
+  "questions": [
+    { "id": "capital", "title": "Geography", "prompt": "What is the capital of Italy?" }
+  ]
+}
+```
 
-| File | Contract |
+Add the configuration type to `Games` in [contracts.ts](../frontend/src/contracts.ts). Validate the raw module config in Go and give the host useful feedback in `config.ts`. Keep solutions out of public presentation data.
+
+## 2. Register the Go module
+
+Create `internal/games/trivia/game.go`. Define a state type and a factory, then import the package and append `trivia.Definition()` to the registry in [main.go](../cmd/quizbox/main.go).
+
+```go
+package trivia
+
+import (
+    "encoding/json"
+
+    "quizbox/internal/game"
+    "quizbox/internal/quiz"
+)
+
+type Game struct {
+    game.Round
+}
+
+func Definition() game.Definition {
+    return game.Definition{
+        ID: "trivia", Channel: "trivia", Label: "Trivia",
+        Logo: "Logo_Trivia.png", Timed: true,
+        New: func() game.Module { return &Game{} },
+        Validate: func(raw json.RawMessage) error {
+            _, err := quiz.ReadTimed(raw)
+            return err
+        },
+    }
+}
+```
+
+Complete the [Module interface](../internal/game/game.go) on `*Game`. See the [small test module](../internal/session/session_test.go) for a full lifecycle without scoring.
+
+| Method | Responsibility |
 | --- | --- |
-| index.ts | Default export satisfying GameDefinition including order, label, logo, template and scoreboard |
-| config.ts | Export validate(config) to check this game's variation data |
-| rules.ts | Export rules(gameId, title, config) returning the rules model. Include graphic.kind, graphic.render(area) and graphic.example with gameId |
-| example.ts | Default export renders the public example on the audience screen. Include only public fields in graphic.example |
-| progress.ts | Optional validate(saved, config), restore(saved?) and snapshot() for persisted host navigation |
-| host.ts | Export mount(root, options) and return a cleanup function |
-| display.ts | Export scenes keyed by screen name, with a function receiving presentation, root and the channel snapshot. Optional sceneKey and animation hooks control redraws and award animations |
-| player.ts | Export template and mount(root, ctx) returning update(snapshot) and optional tick() and destroy() |
+| `Apply(game.Context, game.Command) error` | Decode extra fields with `Command.Fields`. Check the role, phase, round and team. Reject malformed input with `game.Invalid` and obsolete actions with `game.Stale`. |
+| `Snapshot(game.Context) game.View` | Build a fresh view per role. Start with `g.Round.View(ctx)`. Show a phone its own answer and keep solutions private until reveal. Concurrent readers share the module. |
+| `Expire(now int64) bool` | Transition once at the deadline in Unix milliseconds. Return true only when state changes. |
 
-Put the host template under frontend/public/views. Import module CSS from the
-relevant entry. Shared data contracts live in frontend/src/contracts.ts.
-Import the phone template from phone.html?raw. Use ctx.send(payload) for
-device identity and ctx.signal to clean up listeners. Export screens or
-channel for names that differ from the directory ID. The phone controller
-remounts on a game, session or team change. Keep intermediate UI state
-inside the module. Use firstReveal(id) to record a first visit. A module
-that exposes per-question scoring can set a temporary scoreboard target
-with setScoreTarget. The server checks the round and computes the points.
+Export persistent fields for JSON storage. Use `ctx.Now` for time and `ctx.Team` for membership. An unassigned phone has team index −1. With `Timed` enabled, Go resolves questions by ID from the variation. Use `Round.Start`, `Round.Active` and `Round.Control` for shared checks.
 
-Use the optional hooks in frontend/src/display/modules.ts for audience
-behavior. The resize and update hooks adjust an existing scene. The receive
-hook handles events between snapshots. The music and audio hooks select
-sound for the current scene. For a custom transition return a callback
-that renders the next view and implement cancelTransition for cleanup.
-See the Jeopardy module for an example.
+For automatic awards, implement `game.Scorable`. The embedded round supplies `RoundID`. Return points in quiz team order from `Points`, implement `Analytics` and handle the internal `confirm-distribution` action. Go saves the award, history and round transition together.
 
-Send host actions with hostCommand(channel, payload). Publish public
-presentation data through publishPresentation with the desired screen.
-The live client uses /api/v1/live. Extend the relevant role snapshot types
-in frontend/src/live-client.ts when adding fields.
+## 3. Add the three browser views
 
-Test a new module with the other games absent and present. Cover invalid input,
-concurrent submissions, stale rounds, privacy before reveal, saved session
-restore and repeated scoring. Then run the three-screen browser suite.
+Create `frontend/src/games/trivia/`. Vite discovers these files at build time.
+
+| File | What to implement |
+| --- | --- |
+| [index.ts](../frontend/src/games/ordering/index.ts) | Default export satisfying `GameDefinition`. Set the ID, label, order, logo, host template and scoreboard mode. |
+| [config.ts](../frontend/src/games/ordering/config.ts) | Export `validate(config)` for the variation. |
+| [rules.ts](../frontend/src/games/ordering/rules.ts) and [example.ts](../frontend/src/games/ordering/example.ts) | Return instructions and a graphic from `rules`. Include `gameId` in the public example. Default-export its renderer from `example.ts`. |
+| [host.ts](../frontend/src/games/ordering/host.ts) | Export `mount(root, options)`. Subscribe to the channel, send commands and publish the screen. Return cleanup for subscriptions, observers and timers. |
+| [player.ts](../frontend/src/games/ordering/player.ts) | Export `template` from `./phone.html?raw` and `mount(root, ctx)`. Return `update(snapshot)` and optional `tick` and `destroy`. Use `ctx.signal` for listeners. |
+| [display.ts](../frontend/src/games/ordering/display.ts) | Export `scenes` keyed by screen name. Each renderer receives presentation, root and channel state. See [optional display hooks](../frontend/src/display/modules.ts). |
+
+Place the host template in `frontend/public/views/trivia.html` and the logo in `frontend/public/assets/Logos/`. Add the channel to the relevant [live snapshot types](../frontend/src/live-client.ts). If the screen name differs from the channel, declare the mapping in the display and player modules.
+
+## 4. Trace an answer and test it
+
+In Order Up, the [phone](../frontend/src/games/ordering/player.ts) sends `roundId`, `teamsRevision`, `teamIndex` and the ordered item IDs through `ctx.send`. The server validates the permutation and sends each role its own view. The host requests scoring with `commitSession({ action: "distribute", game: "ordering", roundId: round.id })`.
+
+Test the new module alone and alongside the existing games. Cover wrong teams, stale rounds, duplicate submissions, hidden answers, reconnects, deadline expiry, session restore and repeated awards. Add a host, phone and display flow to [quiz.spec.ts](../tests/quiz.spec.ts).
+
+Run `make generate` if you changed [shared schemas](../contracts), then `make check test e2e`. See the [README](../README.md#development) for setup.

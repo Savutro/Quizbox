@@ -1,4 +1,4 @@
-.PHONY: setup dev generate check test coverage e2e benchmark build windows release web
+.PHONY: setup dev generate check test coverage e2e benchmark build windows web
 setup:
 	npm ci
 	go mod download
@@ -31,9 +31,3 @@ build: web
 	go build -o bin/quizbox ./cmd/quizbox
 windows: web
 	GOOS=windows GOARCH=amd64 go build -o bin/quizbox.exe ./cmd/quizbox
-release: web
-	@set -eu; for os in linux windows; do \
-	dir=release/$$os-amd64; ext=""; if [ "$$os" = windows ]; then ext=.exe; fi; \
-	CGO_ENABLED=0 GOOS=$$os GOARCH=amd64 go build -trimpath -o $$dir/quizbox$$ext ./cmd/quizbox; \
-	mkdir -p $$dir/quiz-data/variations; \
-	if [ ! -e $$dir/quiz-data/variations/beispiel-quiz ]; then cp -R quiz-data/variations/beispiel-quiz $$dir/quiz-data/variations/; fi; done

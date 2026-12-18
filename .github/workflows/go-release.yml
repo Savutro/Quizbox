@@ -1,0 +1,105 @@
+name: Go Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify GCT tag and extract release notes
+        shell: bash
+        run: |
+          tag=$GITHUB_REF_NAME
+          version=$(cat VERSION)
+          if [[ ! $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ || $tag != "v$version" ]]; then
+            echo "Tag $tag does not match VERSION ($version)" >&2
+            exit 1
+          fi
+
+          awk -v version="$version" '
+            $1 == "##" {
+              if (found) exit
+              found = ($2 == version)
+              next
+            }
+            found {print; if (NF) content = 1}
+            END {
+              if (!content) {
+                print "Missing changelog entry for " version > "/dev/stderr"
+                exit 1
+              }
+            }
+          ' CHANGELOG.md > release-notes.md
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-frontend
+          path: frontend/dist
+      - name: Build Linux and Windows archives
+        shell: bash
+        run: |
+          version=$(cat VERSION)
+          for page in index player display; do
+            test -s "frontend/dist/$page.html" || { echo "Missing tested frontend page: $page" >&2; exit 1; }
+          done
+
+          out="$PWD/packages"
+          mkdir -p "$out"
+          stage=$(mktemp -d)
+          trap 'rm -rf "$stage"' EXIT
+          # Only ship committed demo files. Local quizzes and results stay on the host.
+          git archive HEAD quiz-data/variations/beispiel-quiz LICENSE frontend/src/vendor/qrcode-LICENSE.txt |
+            tar -x -C "$stage"
+          mv "$stage/frontend/src/vendor/qrcode-LICENSE.txt" "$stage/"
+          cp VERSION "$stage/"
+          files=(quiz-data LICENSE qrcode-LICENSE.txt VERSION)
+          linux="quizbox-$version-linux-amd64.tar.gz"
+          windows="quizbox-$version-windows-amd64.zip"
+
+          export CGO_ENABLED=0 GOARCH=amd64
+          GOOS=linux go build -trimpath -o "$stage/quizbox" ./cmd/quizbox
+          GOOS=windows go build -trimpath -o "$stage/quizbox.exe" ./cmd/quizbox
+          cd "$stage"
+          tar -czf "$linux" quizbox "${files[@]}"
+          zip -qr "$windows" quizbox.exe "${files[@]}"
+          sha256sum "$linux" "$windows" > SHA256SUMS
+          mv "$linux" "$windows" SHA256SUMS "$out/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quizbox-release
+          path: |
+            packages/
+            release-notes.md
+          if-no-files-found: error
+          retention-days: 3
+
+  release:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: quizbox-release
+      - name: Verify archives and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd packages
+          sha256sum --check SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes-file "$GITHUB_WORKSPACE/release-notes.md" *.zip *.tar.gz SHA256SUMS

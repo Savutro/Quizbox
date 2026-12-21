@@ -1,4 +1,4 @@
-import { timerControl, timerSeconds } from "../../components/timer";
+import { setCountdown, timerControl, timerSeconds } from "../../components/timer";
 import type * as Api from "../../contracts";
 import { base, publishPresentation } from "../../presentation-host";
 import { state, commitSession } from "../../store.js";
@@ -259,7 +259,7 @@ function renderActive(round: Api.SyncRound) {
   const timer = document.createElement("output");
   timer.className = "sync-host-timer";
   timer.dataset.deadline = String(round.deadlineAt);
-  timer.textContent = String(Math.max(0, Math.ceil((round.deadlineAt - Date.now()) / 1000)));
+  setCountdown(timer, String(Math.max(0, Math.ceil((round.deadlineAt - Date.now()) / 1000))));
   const actions = document.createElement("div");
   actions.className = "sync-actions";
   actions.append(
@@ -375,8 +375,9 @@ export async function mount(element: HTMLElement, { showRules }: { showRules: ()
   ticker = window.setInterval(() => {
     const timer = content.querySelector<HTMLElement>(".sync-host-timer[data-deadline]");
     if (timer)
-      timer.textContent = String(
-        Math.max(0, Math.ceil((Number(timer.dataset.deadline) - Date.now()) / 1000)),
+      setCountdown(
+        timer,
+        String(Math.max(0, Math.ceil((Number(timer.dataset.deadline) - Date.now()) / 1000))),
       );
   }, 100);
   return () => {

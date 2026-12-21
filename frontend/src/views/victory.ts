@@ -1,17 +1,7 @@
 import { state, saveState } from "../store.js";
 import { formatInteger } from "../format-number.js";
-import {
-  publishGameBreakdown,
-  publishHighlightSlide,
-  publishScoreHistory,
-  publishVictory,
-} from "../presentation-host.js";
-import {
-  buildHighlightSlides,
-  createGameBreakdownView,
-  createHighlightCardsView,
-  createScoreHistoryChart,
-} from "../score-history-chart.js";
+import { publishScoreHistory, publishVictory } from "../presentation-host.js";
+import { createScoreHistoryChart } from "../score-history-chart.js";
 import { exportFinalResults } from "../final-export.js";
 import { configuredGameIds } from "../game-catalog.js";
 
@@ -28,12 +18,6 @@ export async function mount(root: HTMLElement) {
   const nextButton = navigation.querySelector<HTMLButtonElement>('[data-direction="next"]')!;
   const pageIndicator = navigation.querySelector<HTMLElement>("span")!;
   const gameIds = configuredGameIds(state.config!);
-  const highlightSlides = buildHighlightSlides(
-    state.teams,
-    state.scoreHistory,
-    gameIds,
-    state.analyticsEvents,
-  );
   const sorted = [...state.teams]
     .map((team, originalIndex) => ({ ...team, originalIndex }))
     .sort((a, b) => b.score - a.score || a.originalIndex - b.originalIndex);
@@ -97,21 +81,10 @@ export async function mount(root: HTMLElement) {
     });
   });
 
-  const slideNodes = [
-    null,
-    createScoreHistoryChart(state.teams, state.scoreHistory),
-    createGameBreakdownView(state.teams, state.scoreHistory, gameIds),
-    ...highlightSlides.map(createHighlightCardsView),
-  ];
-  slideNodes
-    .slice(1)
-    .filter((node) => node !== null)
-    .forEach((node) => {
-      node.hidden = true;
-      view.append(node);
-    });
+  const chart = createScoreHistoryChart(state.teams, state.scoreHistory);
+  view.append(chart);
   let stepIndex = 0;
-  let slideIndex = 0;
+  let showingChart = false;
   let exportRunning = false;
   let statusTimer: number;
   async function runFinalExport() {
@@ -122,7 +95,7 @@ export async function mount(root: HTMLElement) {
     exportRetry.hidden = true;
     exportStatusText.textContent = "Endspiel-Export wird gespeichert …";
     try {
-      const result = await exportFinalResults(state.teams, state.scoreHistory, gameIds, highlightSlides);
+      const result = await exportFinalResults(state.teams, state.scoreHistory, gameIds);
       exportStatusText.textContent = `${result.created ? "Export gespeichert" : "Export bereits vorhanden"}: ${result.directory}`;
       statusTimer = window.setTimeout(() => {
         exportStatus.hidden = true;
@@ -140,40 +113,36 @@ export async function mount(root: HTMLElement) {
     runFinalExport();
   });
   function publishSlide() {
-    if (slideIndex === 0) return publishVictory(presentationSteps, stepIndex);
-    if (slideIndex === 1) return publishScoreHistory(state.scoreHistory);
-    if (slideIndex === 2) return publishGameBreakdown(state.scoreHistory, gameIds);
-    return publishHighlightSlide(highlightSlides[slideIndex - 3]);
+    return showingChart
+      ? publishScoreHistory(state.scoreHistory)
+      : publishVictory(presentationSteps, stepIndex);
   }
   function renderSlide() {
-    const onPodium = slideIndex === 0;
+    const onPodium = !showingChart;
     navigation.hidden = stepIndex < steps.length;
     view.classList.toggle("final-slide-mode", !onPodium);
     reveals.hidden = !onPodium;
     podium.hidden = !onPodium;
     view.querySelector<HTMLElement>(":scope > h1")!.hidden = !onPodium;
-    slideNodes
-      .slice(1)
-      .filter((node) => node !== null)
-      .forEach((node, index) => {
-        node.hidden = slideIndex !== index + 1;
-      });
-    pageIndicator.textContent = onPodium ? "Statistiken" : `${slideIndex} / ${slideNodes.length - 1}`;
-    previousButton.disabled = slideIndex <= 1;
-    nextButton.disabled = slideIndex === slideNodes.length - 1;
+    chart.hidden = onPodium;
+    pageIndicator.textContent = onPodium ? "Endstand" : "Punkteverlauf";
+    previousButton.disabled = onPodium;
+    nextButton.disabled = showingChart;
   }
   function next() {
-    if (slideIndex === 0 && stepIndex < steps.length) {
+    if (showingChart) return;
+    if (stepIndex < steps.length) {
       const step = steps[stepIndex];
       step.classList.add("is-revealed");
       stepIndex += 1;
       if (step.dataset.rank === "1") runFinalExport();
-    } else if (slideIndex < slideNodes.length - 1) slideIndex += 1;
+    } else showingChart = true;
     renderSlide();
     publishSlide().catch(() => undefined);
   }
   function previous() {
-    if (slideIndex > 1) slideIndex -= 1;
+    if (!showingChart) return;
+    showingChart = false;
     renderSlide();
     publishSlide().catch(() => undefined);
   }

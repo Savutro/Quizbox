@@ -5,7 +5,7 @@
 /* Live controls stay in the same place across timed rounds. */
 @media (min-width:960px) and (min-height:660px){
  #ordering-content:has(>.ordering-timer),.listing-live,#sync-view .sync-prompt-panel:has(.sync-host-timer) { display: grid; grid-template-columns: minmax(0,1fr) clamp(235px,22vw,335px); grid-template-rows: auto auto auto; align-items: center; align-content: center; gap: 14px 30px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); width: min(100%,1440px); margin: auto; overflow: auto; }
- :is(.ordering-timer,.listing-timer,.sync-host-timer) { grid-column: 2; grid-row: 1; justify-self: center; color: var(--gold); border-color: var(--gold); font-family: Space,sans-serif; font-weight: 700; }
+ :is(.ordering-timer,.listing-timer,.sync-host-timer) { grid-column: 2; grid-row: 1; justify-self: center; color: var(--gold); border-color: var(--gold);  font-weight: 700; }
  .ordering-connected { grid-column: 2; grid-row: 2; margin: 0; color: var(--muted); }
  #ordering-content:has(>.ordering-timer) .ordering-actions,.listing-live .listing-actions,.sync-prompt-panel:has(.sync-host-timer) .sync-actions { display: grid; grid-column: 2; grid-row: 3; width: 100%; grid-template-columns: 1fr; gap: 9px; margin: 0; }
  .ordering-live-columns,.sync-prompt-panel:has(.sync-host-timer) h2 { grid-column: 1; grid-row: 1 / -1; }

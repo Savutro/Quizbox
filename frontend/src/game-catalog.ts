@@ -36,3 +36,13 @@ export function hasConfiguredGame(config: Config | null, id: string) {
 export function configuredGameIds(config: Config) {
   return configuredGames(config).map(({ id }) => id);
 }
+
+export function chooserLogo(game: GameDefinition) {
+  const image = new Image();
+  image.alt = game.label;
+  image.addEventListener("load", () =>
+    image.classList.toggle("portrait", image.naturalHeight > image.naturalWidth),
+  );
+  image.src = game.logo;
+  return image;
+}

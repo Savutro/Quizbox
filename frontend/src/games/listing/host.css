@@ -21,7 +21,7 @@
 .listing-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(.4rem, 1vh, .7rem); margin-top: clamp(.5rem, 1.3vh, 1rem); }
 .listing-actions button { min-width: 8rem; padding: clamp(.55rem, 1.4vh, .78rem) 1rem; border-radius: .7rem; font-size: clamp(.72rem, 1.7vh, 1rem); font-weight: 700; }
 .listing-live { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
-.listing-timer { display: grid; width: clamp(4.5rem, 13vh, 6.5rem); aspect-ratio: 1; place-items: center; margin: clamp(.25rem, 1vh, .7rem) auto; border: clamp(.22rem, .65vh, .38rem) solid var(--yellow); border-radius: 50%; color: var(--yellow); font-size: clamp(1.8rem, 5.5vh, 2.7rem); font-weight: 950; box-shadow: 0 0 1.4rem #ffe65c22; }
+.listing-timer { margin: clamp(.25rem, 1vh, .7rem) auto; border: clamp(.22rem, .65vh, .38rem) solid var(--yellow); border-radius: 50%; color: var(--yellow); box-shadow: 0 0 1.4rem #ffe65c22; }
 .listing-team-statuses { display: grid; min-height: 0; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .45rem; align-content: center; text-align: left; }
 .listing-team-statuses > div { min-width: 0; padding: clamp(.45rem, 1vh, .65rem) .75rem; overflow: hidden; border: 1px solid #ffffff18; border-radius: .65rem; background: #ffffff0d; color: var(--muted); font-size: clamp(.7rem, 1.7vh, .95rem); text-overflow: ellipsis; white-space: nowrap; }
 .listing-team-statuses > .submitted { border-color: #64d9a066; background: #16865c3d; color: #c8ffe0; }

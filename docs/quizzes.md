@@ -38,6 +38,6 @@ Order Up supports `itemMaps` and `solutionImage`. To override a logo, copy it in
 
 ## Saved games
 
-Stop Quizbox before backing up or restoring `quiz-data/`. Each folder under `instances/` holds metadata, logo overrides, `session.json` and results. Revealing the winner saves five PNGs and two semicolon-delimited CSVs. Removing an instance moves it to a hidden `.removed-…` folder.
+Stop Quizbox before backing up or restoring `quiz-data/`. Each folder under `instances/` holds metadata, logo overrides, `session.json` and results. Revealing the winner saves two PNGs (podium and score history) and two semicolon-delimited CSVs. Removing an instance moves it to a hidden `.removed-…` folder.
 
 You can copy Quiz-Show variations, instance metadata, logos and results. Python `state.json` files are ignored. Quizbox backs up format 1 Go sessions as `session.v1.json` before saving format 2. To roll back, stop the server and restore the backup as `session.json`.

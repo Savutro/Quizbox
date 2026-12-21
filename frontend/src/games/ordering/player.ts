@@ -1,3 +1,4 @@
+import { setCountdown } from "../../components/timer";
 import type * as Api from "../../contracts";
 import type { PlayerContext, PlayerView } from "../../player/modules";
 import { haptic, confirmStatus } from "../../player/feedback";
@@ -171,7 +172,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"ordering">): Player
       orderingStatus.textContent = "";
     orderingList.classList.remove("saving", "locked-pending");
     orderingCountdown.dataset.deadline = String(round.deadlineAt);
-    orderingCountdown.textContent = String(Math.max(0, Math.ceil((round.deadlineAt - Date.now()) / 1000)));
+    setCountdown(orderingCountdown, String(Math.max(0, Math.ceil((round.deadlineAt - Date.now()) / 1000))));
     const order = round.teamOrder || round.shuffledItems.map((item) => item.id);
     const text = new Map(round.shuffledItems.map((item) => [item.id, item.text]));
     orderingList.replaceChildren();
@@ -208,7 +209,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"ordering">): Player
     orderingPrompt.textContent = "";
     orderingCountdown.hidden = false;
     orderingCountdown.removeAttribute("data-deadline");
-    orderingCountdown.textContent = "–";
+    setCountdown(orderingCountdown, "–");
     orderingList.hidden = false;
     orderingList.classList.remove("saving", "locked-pending");
     orderingList.replaceChildren();
@@ -256,7 +257,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"ordering">): Player
     tick() {
       if (orderingState?.round?.phase === "active") {
         const seconds = Math.max(0, Math.ceil((orderingState.round.deadlineAt - Date.now()) / 1000));
-        orderingCountdown.textContent = String(seconds);
+        setCountdown(orderingCountdown, String(seconds));
         if (seconds === 0 && activeDrag) {
           cancelDrag();
           orderingList.classList.add("locked-pending");

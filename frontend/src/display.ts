@@ -1,18 +1,14 @@
+import { setCountdown } from "./components/timer";
 import type { Team } from "./host/types";
 import type * as Api from "./contracts";
 import { transitionOverlay } from "./display/dom";
 import { displayModule } from "./display/modules";
 import { animateScoreDistribution } from "./display-score-animation.js";
 import { applyTeamColor } from "./team-colors.js";
-import { gameDefinition } from "./game-catalog.js";
+import { chooserLogo, gameDefinition } from "./game-catalog.js";
 import qrcode from "./vendor/qrcode.js";
 import { formatInteger } from "./format-number.js";
-import {
-  createGameBreakdownView,
-  createHighlightCardsView,
-  createHighlightsView,
-  createScoreHistoryChart,
-} from "./score-history-chart.js";
+import { createScoreHistoryChart } from "./score-history-chart.js";
 import { element, retryingLogo } from "./display/dom.js";
 import { connectDisplaySession } from "./display/live-session.js";
 import {
@@ -21,7 +17,10 @@ import {
   scoreChanges as calculateScoreChanges,
 } from "./display/scene.js";
 import {
-  playWinnerCheer,
+  gameMusic,
+  playCue,
+  rampAudio,
+  playWinnerFanfare,
   setDisplaySoundBlockedHandler,
   setDisplaySoundSettings,
   setDisplaySoundsEnabled,
@@ -39,12 +38,15 @@ const root = document.querySelector<HTMLElement>("#display-root")!;
 const connection = document.querySelector<HTMLElement>("#display-connection")!;
 const audioUnlock = document.querySelector<HTMLButtonElement>("#display-audio-unlock")!;
 const sceneAudio = new Audio();
-sceneAudio.volume = 0.6;
+const CLIP_VOLUME = 0.6;
+sceneAudio.volume = CLIP_VOLUME;
+let sceneGeneration = 0;
+let sceneRequested = false;
 let sceneAudioSource: string | null = null;
 let lastSceneAudioCommandId: string | null = null;
 let pendingSceneAudioCommand: Api.AudioCommand | null = null;
-let displayAudioEnabled = false;
-let audioInteractionRequired = true;
+let displayAudioEnabled = true;
+let audioInteractionRequired = false;
 let resumeSceneAudioAfterEnable = false;
 let presentation: Api.Presentation;
 let teamLobbyState: Api.Lobby;
@@ -193,10 +195,7 @@ function hub() {
       `display-hub-game${presentation.highlightedGame === game.id ? " highlighted" : ""}`,
     );
     card.dataset.game = game.id;
-    const image = element("img");
-    image.src = game.logo;
-    image.alt = game.label;
-    card.append(image);
+    card.append(chooserLogo(game));
     games.append(card);
   });
   area.append(games);
@@ -211,95 +210,152 @@ function backgroundMusicMode() {
   if (
     !presentation ||
     !displayAudioEnabled ||
+    sceneRequested ||
     !sceneAudio.paused ||
-    ["standby", "victory"].includes(presentation.screen)
+    presentation.screen === "victory"
   )
     return "silent";
-  const mode = displayModule(presentation.screen)?.module.music?.({ presentation, snapshot: liveSnapshot });
-  if (mode) return mode;
-  const active = liveSnapshot?.[presentation.screen] as { round?: { phase?: string } } | undefined;
-  if (active?.round?.phase === "active") return "tension";
-  return "ambient";
+  if (presentation.screen === "team-lobby" || presentation.screen === "score-history") return "lobby";
+  const game = displayModule(presentation.screen);
+  const override = game?.module.music?.({ presentation, snapshot: liveSnapshot });
+  if (override) return override;
+  const id = game?.id ?? (presentation.screen === "rules-example" ? presentation.example?.gameId : null);
+  return id ? gameMusic(id) : "selection";
+}
+
+function roundPhase(snapshot: typeof liveSnapshot, screen: string) {
+  const channel = displayModule(screen)?.module.channel ?? screen;
+  return (snapshot[channel] as { round?: { phase?: string } } | undefined)?.round?.phase;
+}
+
+function syncCues(previous: typeof liveSnapshot | undefined, next: typeof liveSnapshot) {
+  if (
+    !previous ||
+    !sceneAudio.paused ||
+    previous.presentation.serverSessionId !== next.presentation.serverSessionId
+  )
+    return;
+  const before = previous.presentation;
+  const after = next.presentation;
+  if (before.screen !== after.screen) {
+    if (before.screen === "hub" && (displayModule(after.screen) || after.screen === "rules-example"))
+      playCue("select");
+    return;
+  }
+  if (after.screen === "team-lobby" && highlightedLobbyTeamIds.size) playCue("join");
+  if (
+    after.screen === "victory" &&
+    after.revealedCount > before.revealedCount &&
+    after.steps[after.revealedCount - 1]?.rank !== 1
+  )
+    playCue("place");
+  if (
+    after.screen === "jeopardy-question" &&
+    after.question?.answerRevealed &&
+    !before.question?.answerRevealed &&
+    !after.question.answerAudio
+  )
+    playCue("reveal");
+  const from = roundPhase(previous, before.screen);
+  const to = roundPhase(next, after.screen);
+  if (from !== "active" && to === "active") playCue("start");
+  if (from === "active" && to && to !== "active") playCue("lock");
 }
 
 function syncDisplayBackgroundMusic(immediate = false) {
-  syncBackgroundMusic(backgroundMusicMode(), immediate);
+  return syncBackgroundMusic(backgroundMusicMode(), immediate);
 }
 
 function updateAudioButton() {
   audioUnlock.hidden = false;
   audioUnlock.classList.toggle("needs-interaction", audioInteractionRequired);
-  audioUnlock.textContent = displayAudioEnabled ? "🔊 Audio an" : "🔇 Audio aus";
+  audioUnlock.textContent = audioInteractionRequired
+    ? "🔊 Ton aktivieren"
+    : displayAudioEnabled
+      ? "🔊 Audio an"
+      : "🔇 Audio aus";
   audioUnlock.setAttribute("aria-pressed", String(displayAudioEnabled));
   audioUnlock.title = displayAudioEnabled
     ? "Gesamtes Display-Audio ausschalten"
     : "Gesamtes Display-Audio einschalten";
 }
 
-async function executeSceneAudio(command: Api.AudioCommand) {
-  if (command.action === "stop") {
+async function executeSceneAudio(command: Api.AudioCommand | null) {
+  const generation = ++sceneGeneration;
+  const current = () => generation === sceneGeneration;
+  const stopping = !command || command.action === "stop" || command.action === "pause";
+  pendingSceneAudioCommand = null;
+  resumeSceneAudioAfterEnable = false;
+  if (!sceneAudio.paused) {
+    const volume = sceneAudio.volume;
+    await rampAudio(95, current, (t) => {
+      sceneAudio.volume = volume * (1 - t);
+    });
+    if (!current()) return;
     sceneAudio.pause();
-    sceneAudio.currentTime = 0;
-    pendingSceneAudioCommand = null;
-    resumeSceneAudioAfterEnable = false;
-    syncDisplayBackgroundMusic();
-    return;
   }
-  if (command.action === "pause") {
-    sceneAudio.pause();
-    pendingSceneAudioCommand = null;
-    resumeSceneAudioAfterEnable = false;
+  sceneAudio.volume = CLIP_VOLUME;
+  sceneRequested = false;
+  if (stopping) {
+    if (command?.action !== "pause") sceneAudio.currentTime = 0;
     syncDisplayBackgroundMusic();
     return;
   }
   const request = displayModule(presentation.screen)?.module.audio?.(presentation);
   const track = request?.command.id === command.id ? request.track : null;
-  if (!track) return;
+  if (!track) {
+    syncDisplayBackgroundMusic();
+    return;
+  }
   if (sceneAudioSource !== track.src) {
     sceneAudio.src = track.src;
     sceneAudioSource = track.src;
   }
   if (command.action === "restart") sceneAudio.currentTime = 0;
-  if (!displayAudioEnabled) {
-    pendingSceneAudioCommand = command;
-    return;
-  }
+  pendingSceneAudioCommand = command;
+  if (!displayAudioEnabled) return;
+  // Preload the clue during the fade. Play it at full level from its first sample.
+  sceneRequested = true;
+  await syncDisplayBackgroundMusic();
+  if (!current() || !displayAudioEnabled) return;
   try {
     await sceneAudio.play();
-    pendingSceneAudioCommand = null;
-    resumeSceneAudioAfterEnable = false;
-    syncDisplayBackgroundMusic();
+    if (current()) pendingSceneAudioCommand = null;
   } catch (error) {
-    console.warn("Audio playback needs audience interaction:", error);
-    pendingSceneAudioCommand = command;
-    displayAudioEnabled = false;
-    audioInteractionRequired = true;
-    setDisplaySoundsEnabled(false);
-    updateAudioButton();
+    if (!current()) return;
+    sceneRequested = false;
+    if (error instanceof Error && error.name === "NotAllowedError") requireAudioInteraction();
+    else {
+      pendingSceneAudioCommand = null;
+      console.warn("Could not play quiz audio", error);
+      syncDisplayBackgroundMusic();
+    }
   }
 }
 
-sceneAudio.addEventListener("error", () => {
-  console.warn("Scene audio could not be loaded.");
-});
-sceneAudio.addEventListener("play", () => syncDisplayBackgroundMusic(true));
-sceneAudio.addEventListener("pause", () => syncDisplayBackgroundMusic());
-sceneAudio.addEventListener("ended", () => syncDisplayBackgroundMusic());
+function finishClip() {
+  sceneRequested = false;
+  syncDisplayBackgroundMusic();
+}
+sceneAudio.addEventListener("ended", finishClip);
+sceneAudio.addEventListener("error", finishClip);
 
 function handleSceneAudioCommand() {
-  const command = displayModule(presentation.screen)?.module.audio?.(presentation)?.command;
-  if (!command || command.id === lastSceneAudioCommandId) return;
-  lastSceneAudioCommandId = command.id;
-  executeSceneAudio(command);
+  const command = displayModule(presentation.screen)?.module.audio?.(presentation)?.command ?? null;
+  const id = command?.id ?? null;
+  if (id === lastSceneAudioCommandId) return;
+  lastSceneAudioCommandId = id;
+  void executeSceneAudio(command);
 }
 
-setDisplaySoundBlockedHandler((error) => {
-  console.warn("Automatic display audio was blocked:", error);
+function requireAudioInteraction() {
   displayAudioEnabled = false;
   audioInteractionRequired = true;
   setDisplaySoundsEnabled(false);
   updateAudioButton();
-});
+}
+setDisplaySoundBlockedHandler(requireAudioInteraction);
+setDisplaySoundsEnabled(true);
 
 async function enableAudioFromInteraction() {
   if (displayAudioEnabled) return;
@@ -326,6 +382,8 @@ async function enableAudioFromInteraction() {
 }
 
 function disableDisplayAudio() {
+  ++sceneGeneration;
+  sceneRequested = false;
   resumeSceneAudioAfterEnable = !sceneAudio.paused;
   displayAudioEnabled = false;
   audioInteractionRequired = false;
@@ -341,14 +399,14 @@ audioUnlock.addEventListener("click", () => {
 document.addEventListener(
   "pointerdown",
   (event) => {
-    if (event.target !== audioUnlock) enableAudioFromInteraction();
+    if (audioInteractionRequired && event.target !== audioUnlock) enableAudioFromInteraction();
   },
   { once: true, capture: true },
 );
 document.addEventListener(
   "keydown",
   (event) => {
-    if (event.target !== audioUnlock) enableAudioFromInteraction();
+    if (audioInteractionRequired && event.target !== audioUnlock) enableAudioFromInteraction();
   },
   { once: true, capture: true },
 );
@@ -409,29 +467,6 @@ function scoreHistory() {
   return screen;
 }
 
-function finalHighlights() {
-  const screen = element("section", "display-screen display-final-statistics");
-  screen.append(createHighlightsView(presentation.teams, presentation.scoreHistory, presentation.gameIds));
-  return screen;
-}
-
-function highlightSlide() {
-  const screen = element("section", "display-screen display-final-statistics");
-  screen.append(
-    createHighlightCardsView({
-      title: presentation.screen === "team-awards" ? "Team-Awards" : "Quiz-Rekorde",
-      cards: presentation.cards,
-    }),
-  );
-  return screen;
-}
-
-function gameBreakdown() {
-  const screen = element("section", "display-screen display-final-statistics");
-  screen.append(createGameBreakdownView(presentation.teams, presentation.scoreHistory, presentation.gameIds));
-  return screen;
-}
-
 function syncVictorySounds(
   previousPresentation: Api.Presentation | null,
   nextPresentation: Api.Presentation,
@@ -455,7 +490,7 @@ function syncVictorySounds(
   if (winnerRevealed) stopVictoryDrumroll();
   else startVictoryDrumroll();
   if (!initial && previousPresentation?.screen === "victory" && !winnerWasRevealed && winnerRevealed) {
-    playWinnerCheer();
+    playWinnerFanfare();
   }
 }
 
@@ -482,10 +517,6 @@ function renderImmediately() {
     "rules-example": rulesExample,
     victory,
     "score-history": scoreHistory,
-    "final-highlights": finalHighlights,
-    "team-awards": highlightSlide,
-    "quiz-records": highlightSlide,
-    "game-breakdown": gameBreakdown,
   };
   root.querySelectorAll<HTMLVideoElement>(".display-standby video").forEach((video) => video.pause());
   const module = displayModule(presentation.screen)?.module;
@@ -797,8 +828,9 @@ const liveConnection = connectDisplaySession({
         liveSnapshot?.presenceRevision !== snapshot.presenceRevision);
     const module = presentation && displayModule(presentation.screen)?.module;
     const immediate = module?.receive?.(liveSnapshot, snapshot);
-    liveSnapshot = snapshot;
     receiveTeamLobbyState(snapshot.teamLobby);
+    syncCues(liveSnapshot, snapshot);
+    liveSnapshot = snapshot;
     if (module?.update) module.update(root, { presentation, snapshot });
     syncDisplayBackgroundMusic(immediate);
     const presentationQueued = receivePresentation(snapshot.presentation);
@@ -809,7 +841,7 @@ const liveConnection = connectDisplaySession({
 window.setInterval(() => {
   for (const timer of root.querySelectorAll<HTMLElement>("[data-deadline]")) {
     const seconds = Math.ceil((Number(timer.dataset.deadline) - Date.now()) / 1000);
-    timer.textContent = String(Math.max(0, seconds));
+    setCountdown(timer, String(Math.max(0, seconds)));
   }
 }, 200);
 

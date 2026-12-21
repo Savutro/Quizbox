@@ -54,3 +54,17 @@ dialog::backdrop { background: #030918cf; backdrop-filter: blur(6px); }
 @media(max-width:580px){#stage-status { display: none; }.console-bar img { width: 108px; }.console-bar a { font-size: 12px; }}
 .confirmation-dialog[open] { animation: confirmation-dialog-in .18s ease-out; }
 .confirmation-dialog-actions { display: flex; gap: 12px; justify-content: center; }
+.back-to-hub, #final-navigation button {
+  padding: 0;
+  line-height: 1;
+  flex: none;
+}
+.back-to-hub::before, #final-navigation button::before {
+  content: "";
+  display: block;
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  mask: url("/assets/arrow.svg") center / contain no-repeat;
+}
+#final-navigation [data-direction="next"]::before { transform: rotate(180deg); }

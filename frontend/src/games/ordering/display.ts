@@ -1,3 +1,4 @@
+import { setCountdown } from "../../components/timer";
 import type { AnimationContext, SceneContext } from "../../display/modules";
 import { element } from "../../display/dom.js";
 import { formatInteger } from "../../format-number.js";
@@ -71,21 +72,20 @@ export function ordering(presentation: Presentation, root: HTMLElement, ordering
   }
   if (round.phase === "active") {
     const content = element("div", "display-ordering-active");
+    const timer = element("output", "display-ordering-timer");
+    timer.dataset.deadline = String(round.deadlineAt);
+    setCountdown(timer, String(Math.max(0, Math.ceil((round.deadlineAt - Date.now()) / 1000))));
     content.append(
       element("h1", "", round.title),
       element("p", "display-ordering-prompt", round.prompt),
-      element(
-        "output",
-        "display-ordering-timer",
-        String(Math.max(0, Math.ceil((round.deadlineAt - Date.now()) / 1000))),
-      ),
+      timer,
       element(
         "p",
         "display-ordering-connected",
         `${orderingState.connectedTeamCount} von ${orderingState.teams.length} Teams verbunden`,
       ),
     );
-    content.querySelector("output")!.dataset.deadline = String(round.deadlineAt);
+
     screen.append(content);
     return screen;
   }

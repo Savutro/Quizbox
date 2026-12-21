@@ -1,6 +1,4 @@
 import type { Team, ScoreEntry } from "./host/types";
-import type * as Api from "./contracts";
-import { calculateFinalStatistics, FINAL_GAME_LABELS } from "./score-history-chart.js";
 import { teamColor } from "./team-colors.js";
 import { formatInteger } from "./format-number.js";
 import { hostFetch } from "./slot-api.js";
@@ -451,240 +449,6 @@ function createHistorySvg(teams: Team[], history: ScoreEntry[]) {
   return svg;
 }
 
-function createHighlightSlideSvg(slide: Api.Slide) {
-  const svg = baseSvg(slide.title);
-  const cardWidth = 540,
-    cardHeight = 350,
-    gapX = 38,
-    gapY = 34;
-  const startX = (WIDTH - cardWidth * 3 - gapX * 2) / 2;
-  slide.cards.forEach(({ title, value, names, detail }, index) => {
-    const x = startX + (index % 3) * (cardWidth + gapX);
-    const y = 155 + Math.floor(index / 3) * (cardHeight + gapY);
-    svg.append(
-      svgNode("rect", {
-        x,
-        y,
-        width: cardWidth,
-        height: cardHeight,
-        rx: 24,
-        fill: "#0a152a",
-        "fill-opacity": 0.76,
-        stroke: "#ffffff",
-        "stroke-opacity": 0.3,
-        "stroke-width": 3,
-      }),
-    );
-    svg.append(
-      svgNode(
-        "text",
-        {
-          x: x + cardWidth / 2,
-          y: y + 62,
-          fill: "#ffffff",
-          "font-family": "Arial, sans-serif",
-          "font-size": 31,
-          "font-weight": 800,
-          "text-anchor": "middle",
-        },
-        title,
-      ),
-    );
-    svg.append(
-      svgNode(
-        "text",
-        {
-          x: x + cardWidth / 2,
-          y: y + 157,
-          fill: "#f8c85d",
-          "font-family": "Arial, sans-serif",
-          "font-size": 68,
-          "font-weight": 900,
-          "text-anchor": "middle",
-        },
-        value,
-      ),
-    );
-    appendWrappedText(svg, names, x + cardWidth / 2, y + 218, 31, {
-      fill: "#ffffff",
-      "font-family": "Arial, sans-serif",
-      "font-size": 28,
-      "font-weight": 800,
-      "text-anchor": "middle",
-    });
-    if (detail)
-      appendWrappedText(svg, detail, x + cardWidth / 2, y + 310, 25, {
-        fill: "#bdc6ee",
-        "font-family": "Arial, sans-serif",
-        "font-size": 20,
-        "font-weight": 700,
-        "text-anchor": "middle",
-      });
-  });
-  return svg;
-}
-
-function createGameBreakdownSvg(teams: Team[], history: ScoreEntry[], gameIds: string[]) {
-  const svg = baseSvg("Spielvergleich");
-  const statistics = calculateFinalStatistics(teams, history, gameIds);
-  const games = statistics.gameIds.map((id) => ({ id, label: FINAL_GAME_LABELS[id] }));
-  if (statistics.hasOther) games.push({ id: "other", label: FINAL_GAME_LABELS.other });
-  const left = 70;
-  const top = 145;
-  const gap = 20;
-  const panelWidth = (WIDTH - left * 2 - gap * (games.length - 1)) / games.length;
-  const headerHeight = 98;
-  const rowHeight = Math.min(60, 755 / Math.max(1, statistics.teams.length));
-  const panelHeight = headerHeight + rowHeight * statistics.teams.length;
-  const maximum = Math.max(
-    1,
-    ...statistics.teams.flatMap((team) =>
-      games.map(({ id }) => Math.abs(id === "other" ? team.other : team.games[id])),
-    ),
-  );
-  games.forEach(({ id, label }, gameIndex) => {
-    const x = left + gameIndex * (panelWidth + gap);
-    svg.append(
-      svgNode("rect", {
-        x,
-        y: top,
-        width: panelWidth,
-        height: panelHeight,
-        rx: 20,
-        fill: "#0a152a",
-        "fill-opacity": 0.76,
-        stroke: "#ffffff",
-        "stroke-opacity": 0.3,
-        "stroke-width": 3,
-      }),
-    );
-    svg.append(
-      svgNode(
-        "text",
-        {
-          x: x + panelWidth / 2,
-          y: top + 34,
-          fill: "#f8c85d",
-          "font-family": "Arial, sans-serif",
-          "font-size": Math.min(27, panelWidth / 7),
-          "font-weight": 900,
-          "text-anchor": "middle",
-        },
-        label,
-      ),
-    );
-    const summary = statistics.gameSummaries[id];
-    svg.append(
-      svgNode(
-        "text",
-        {
-          x: x + panelWidth / 2,
-          y: top + 66,
-          fill: "#bdc6ee",
-          "font-family": "Arial, sans-serif",
-          "font-size": Math.min(17, panelWidth / 13),
-          "font-weight": 800,
-          "text-anchor": "middle",
-        },
-        `Netto ${summary.netPoints > 0 ? "+" : ""}${formatInteger(summary.netPoints)} · Anteil ${summary.percentage.toFixed(1)}%`,
-      ),
-    );
-    svg.append(
-      svgNode(
-        "text",
-        {
-          x: x + panelWidth / 2,
-          y: top + 88,
-          fill: "#bdc6ee",
-          "font-family": "Arial, sans-serif",
-          "font-size": Math.min(17, panelWidth / 13),
-          "font-weight": 800,
-          "text-anchor": "middle",
-        },
-        `Spanne ${formatInteger(summary.spread)}`,
-      ),
-    );
-    const orderedTeams = statistics.teams.slice().sort((leftTeam, rightTeam) => {
-      const leftValue = id === "other" ? leftTeam.other : leftTeam.games[id];
-      const rightValue = id === "other" ? rightTeam.other : rightTeam.games[id];
-      return rightValue - leftValue || leftTeam.rank - rightTeam.rank || leftTeam.index - rightTeam.index;
-    });
-    orderedTeams.forEach((team, rowIndex) => {
-      const value = id === "other" ? team.other : team.games[id];
-      const y = top + headerHeight + rowIndex * rowHeight;
-      const barLeft = x + 14;
-      const barWidth = panelWidth - 28;
-      const center = barLeft + barWidth / 2;
-      const valueWidth = (Math.abs(value) / maximum) * (barWidth / 2);
-      svg.append(
-        svgNode("line", {
-          x1: x,
-          x2: x + panelWidth,
-          y1: y,
-          y2: y,
-          stroke: "#ffffff",
-          "stroke-opacity": 0.12,
-          "stroke-width": 1,
-        }),
-      );
-      const shortName = team.name.length > 18 ? `${team.name.slice(0, 17)}…` : team.name;
-      svg.append(
-        svgNode(
-          "text",
-          {
-            x: barLeft,
-            y: y + rowHeight * 0.38,
-            fill: "#ffffff",
-            "font-family": "Arial, sans-serif",
-            "font-size": Math.min(19, rowHeight * 0.31),
-            "font-weight": 700,
-          },
-          shortName,
-        ),
-      );
-      svg.append(
-        svgNode(
-          "text",
-          {
-            x: x + panelWidth - 14,
-            y: y + rowHeight * 0.38,
-            fill: "#ffffff",
-            "font-family": "Arial, sans-serif",
-            "font-size": Math.min(19, rowHeight * 0.31),
-            "font-weight": 800,
-            "text-anchor": "end",
-          },
-          value > 0 ? `+${formatInteger(value)}` : formatInteger(value),
-        ),
-      );
-      svg.append(
-        svgNode("line", {
-          x1: center,
-          x2: center,
-          y1: y + rowHeight * 0.5,
-          y2: y + rowHeight * 0.88,
-          stroke: "#ffffff",
-          "stroke-opacity": 0.55,
-          "stroke-width": 2,
-        }),
-      );
-      if (valueWidth > 0)
-        svg.append(
-          svgNode("rect", {
-            x: value < 0 ? center - valueWidth : center,
-            y: y + rowHeight * 0.58,
-            width: valueWidth,
-            height: rowHeight * 0.22,
-            rx: rowHeight * 0.11,
-            fill: teamColor(team.color, team.index).value,
-            "fill-opacity": value < 0 ? 0.72 : 1,
-          }),
-        );
-    });
-  });
-  return svg;
-}
-
 // SVG images rendered through canvas cannot load external fonts.
 let exportFont: Promise<string> | undefined;
 async function readFont() {
@@ -730,18 +494,10 @@ async function svgToPngBase64(svg: SVGElement) {
   }
 }
 
-export async function exportFinalResults(
-  teams: Team[],
-  scoreHistory: ScoreEntry[],
-  gameIds: string[],
-  highlightSlides: Api.Slide[],
-) {
-  const [podiumPng, scoreHistoryPng, teamAwardsPng, quizRecordsPng, gameBreakdownPng] = await Promise.all([
+export async function exportFinalResults(teams: Team[], scoreHistory: ScoreEntry[], gameIds: string[]) {
+  const [podiumPng, scoreHistoryPng] = await Promise.all([
     svgToPngBase64(createPodiumSvg(teams)),
     svgToPngBase64(createHistorySvg(teams, scoreHistory)),
-    svgToPngBase64(createHighlightSlideSvg(highlightSlides[0])),
-    svgToPngBase64(createHighlightSlideSvg(highlightSlides[1])),
-    svgToPngBase64(createGameBreakdownSvg(teams, scoreHistory, gameIds)),
   ]);
   const response = await hostFetch("/api/v1/exports", {
     method: "POST",
@@ -749,11 +505,7 @@ export async function exportFinalResults(
     body: JSON.stringify({
       podiumPng,
       scoreHistoryPng,
-      teamAwardsPng,
-      quizRecordsPng,
-      gameBreakdownPng,
       gameIds,
-      highlightSlides,
     }),
   });
   const result = await response.json().catch(() => ({}));

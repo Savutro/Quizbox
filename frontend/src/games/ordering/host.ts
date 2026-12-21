@@ -1,4 +1,4 @@
-import { timerControl, timerSeconds } from "../../components/timer";
+import { setCountdown, timerControl, timerSeconds } from "../../components/timer";
 import type * as Api from "../../contracts";
 import { base, publishPresentation } from "../../presentation-host";
 import { firstReveal, state, commitSession } from "../../store.js";
@@ -286,7 +286,7 @@ function renderActive(round: Api.OrderRound) {
   const timer = document.createElement("div");
   timer.className = "ordering-timer";
   timer.dataset.deadline = String(round.deadlineAt);
-  timer.textContent = String(remaining(round));
+  setCountdown(timer, String(remaining(round)));
   setStatus(round.prompt);
   const connected = document.createElement("p");
   connected.className = "ordering-connected";
@@ -533,8 +533,9 @@ export async function mount(element: HTMLElement, { showRules }: { showRules: ()
   ticker = window.setInterval(() => {
     const timer = content.querySelector<HTMLElement>(".ordering-timer");
     if (timer)
-      timer.textContent = String(
-        Math.max(0, Math.ceil((Number(timer.dataset.deadline) - Date.now()) / 1000)),
+      setCountdown(
+        timer,
+        String(Math.max(0, Math.ceil((Number(timer.dataset.deadline) - Date.now()) / 1000))),
       );
   }, 200);
   resultFitObserver = new ResizeObserver(() => {

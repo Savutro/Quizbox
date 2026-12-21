@@ -77,6 +77,8 @@ Create `frontend/src/games/trivia/`. Vite discovers these files at build time.
 
 Place the host template in `frontend/public/views/trivia.html` and the logo in `frontend/public/assets/Logos/`. Add the channel to the relevant [live snapshot types](../frontend/src/live-client.ts). If the screen name differs from the channel, declare the mapping in the display and player modules.
 
+To add a game soundtrack, put a looping stereo `music.mp3` beside `display.ts`. Vite bundles it automatically. The audience hears it during the rules example and gameplay. Without a track, Quizbox continues the selection loop. The optional `music` hook can return `"silent"` or `"tension"` for individual scenes.
+
 Keep role-specific styles with the module in `host.css`, `display.css` and `player.css`. Import them from the matching entry points in [styles](../frontend/styles) (`app.css` for the host). Reuse the colours, fonts, media sizing and reduced motion rules in [theme.css](../frontend/styles/theme.css). Scope game selectors to the module so another game can use the same layout.
 
 ## 4. Trace an answer and test it

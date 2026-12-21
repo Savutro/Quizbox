@@ -131,11 +131,6 @@ export interface Sync extends RoundState<SyncRound> {
   connectedParticipantIds: string[];
   selfParticipantId?: string;
 }
-export interface Slide {
-  id: string;
-  title: string;
-  cards: { title: string; names: string; value: string; detail?: string }[];
-}
 export interface Step {
   kind: string;
   rank: number;
@@ -178,8 +173,6 @@ export interface Presentation {
   steps: Step[];
   revealedCount: number;
   scoreHistory: ScoreEntry[];
-  gameIds: string[];
-  cards: Slide["cards"];
   scoreAdjustment?: { id: string; teamIndex: number; amount: number };
 }
 export interface Drag {
@@ -207,4 +200,3 @@ export interface Award {
   newScore: number;
   points: number;
 }
-export type Metric = { names?: string; label?: string; value?: number };

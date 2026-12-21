@@ -34,7 +34,7 @@ func Save(base string, state json.RawMessage, data []byte, defs game.Registry) (
 		return nil, err
 	}
 	defer os.RemoveAll(tmp)
-	files := map[string][]byte{"podest.png": p.PodiumPNG, "punkteverlauf.png": p.ScoreHistoryPNG, "team-awards.png": p.TeamAwardsPNG, "quiz-rekorde.png": p.QuizRecordsPNG, "spielvergleich.png": p.GameBreakdownPNG}
+	files := map[string][]byte{"podest.png": p.PodiumPNG, "punkteverlauf.png": p.ScoreHistoryPNG}
 	for _, image := range files {
 		if _, err = png.DecodeConfig(bytes.NewReader(image)); err != nil {
 			return nil, game.Invalid

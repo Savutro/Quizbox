@@ -25,7 +25,7 @@ func TestExportAllOrNothing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	request := statistics.Export{PodiumPNG: data, ScoreHistoryPNG: data, TeamAwardsPNG: data, QuizRecordsPNG: data}
+	request := statistics.Export{PodiumPNG: data}
 	save := func() (game.View, error) {
 		payload, err := json.Marshal(request)
 		if err != nil {
@@ -39,12 +39,12 @@ func TestExportAllOrNothing(t *testing.T) {
 	if files, err := os.ReadDir(dir); err != nil || len(files) != 0 {
 		t.Fatal("partial export", files, err)
 	}
-	request.GameBreakdownPNG = data
+	request.ScoreHistoryPNG = data
 	v, err := save()
 	if err != nil || v["created"] != true {
 		t.Fatal(v, err)
 	}
-	if files, err := os.ReadDir(v["directory"].(string)); err != nil || len(files) != 7 {
+	if files, err := os.ReadDir(v["directory"].(string)); err != nil || len(files) != 4 {
 		t.Fatal(files, err)
 	}
 	if repeat, err := save(); err != nil || repeat["directory"] != v["directory"] || repeat["created"] != false {

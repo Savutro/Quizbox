@@ -1,16 +1,34 @@
 import type * as Api from "./contracts";
 const definitions: Record<string, [string, number, boolean]> = {
+  join: ["assets/Sounds/join.mp3", 0.32, false],
+  select: ["assets/Sounds/select.mp3", 0.44, false],
+  start: ["assets/Sounds/start.mp3", 0.45, false],
+  lock: ["assets/Sounds/lock.mp3", 0.45, false],
+  reveal: ["assets/Sounds/reveal.mp3", 0.44, false],
+  place: ["assets/Sounds/place.mp3", 0.45, false],
   buzzer: ["assets/Sounds/buzzer.mp3", 0.8, false],
   pointsPositive: ["assets/Sounds/points-positive.mp3", 0.55, false],
   pointsNegative: ["assets/Sounds/points-negative.mp3", 0.55, false],
   drumroll: ["assets/Sounds/drumroll-loop.mp3", 0.5, true],
-  winnerCheer: ["assets/Sounds/winner-cheer.mp3", 0.75, false],
+  winner: ["assets/Sounds/winner.mp3", 0.58, false],
 };
 
 const musicDefinitions: Record<string, [string, number]> = {
-  ambient: ["assets/Sounds/gameshow-ambient.mp3", 0.12],
-  tension: ["assets/Sounds/Buzzer_music.mp3", 0.24],
+  lobby: ["assets/Sounds/lobby.mp3", 0.18],
+  selection: ["assets/Sounds/selection.mp3", 0.16],
+  tension: ["assets/Sounds/tension.mp3", 0.2],
 };
+
+// The directory is the game ID, just as it is for display modules.
+for (const [path, src] of Object.entries(
+  import.meta.glob<string>("./games/*/music.mp3", { eager: true, import: "default", query: "?url" }),
+)) {
+  musicDefinitions["game:" + path.split("/")[2]] = [src, 0.16];
+}
+
+export function gameMusic(id: string) {
+  return Object.hasOwn(musicDefinitions, "game:" + id) ? "game:" + id : "selection";
+}
 
 const sounds = Object.fromEntries(
   Object.entries(definitions).map(([name, [src, volume, loop]]) => {
@@ -35,7 +53,7 @@ const music = Object.fromEntries(
 let blockedHandler: (error: unknown) => void = () => undefined;
 let buzzerStopTimer: number;
 let duckRestoreTimer: number;
-let fadeFrame: number;
+let musicSettled = Promise.resolve();
 let fadeGeneration = 0;
 let soundsEnabled = false;
 let channelSettings = {
@@ -45,12 +63,13 @@ let channelSettings = {
 };
 let desiredMusicMode = "silent";
 let musicDuck = 1;
-const MUSIC_FADE_MS = 600;
+const MUSIC_FADE_MS = 1250;
+const CLIP_FADE_MS = 240;
 
 function reportFailure(error: unknown) {
   if (error instanceof Error && error.name === "AbortError") return;
   console.warn("Display sound could not be played:", error);
-  blockedHandler(error);
+  if (soundsEnabled && error instanceof Error && error.name === "NotAllowedError") blockedHandler(error);
 }
 
 function playFromStart(audio: HTMLAudioElement) {
@@ -60,7 +79,7 @@ function playFromStart(audio: HTMLAudioElement) {
 }
 
 function musicAllowed(name: string) {
-  return name === "ambient" ? channelSettings.ambientMusicEnabled : channelSettings.tensionMusicEnabled;
+  return name === "tension" ? channelSettings.tensionMusicEnabled : channelSettings.ambientMusicEnabled;
 }
 
 function musicTarget(name: string, mode = desiredMusicMode) {
@@ -69,47 +88,58 @@ function musicTarget(name: string, mode = desiredMusicMode) {
 
 function stopMusicTrack(track: { audio: HTMLAudioElement; volume: number }) {
   track.audio.pause();
-  track.audio.currentTime = 0;
+  // Preserve the playhead so returning to a menu continues its loop.
   track.audio.volume = 0;
 }
 
-function fadeMusic(mode: string, immediate = false) {
-  desiredMusicMode = mode in music ? mode : "silent";
+// Timer-driven so a backgrounded projector tab can still finish a handoff.
+export async function rampAudio(duration: number, current: () => boolean, apply: (progress: number) => void) {
+  const start = performance.now();
+  while (current()) {
+    const t = duration ? Math.min(1, Math.max(0, performance.now() - start) / duration) : 1;
+    apply(t);
+    if (t === 1) return;
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 16));
+  }
+}
+
+function fadeMusic(mode: string, duration = MUSIC_FADE_MS) {
+  desiredMusicMode = Object.hasOwn(music, mode) ? mode : "silent";
   const generation = ++fadeGeneration;
-  cancelAnimationFrame(fadeFrame);
-  const startedAt = performance.now();
-  const starts = Object.fromEntries(Object.entries(music).map(([name, track]) => [name, track.audio.volume]));
   const target = music[desiredMusicMode];
   if (soundsEnabled && musicAllowed(desiredMusicMode) && target?.audio.paused) {
-    target.audio.currentTime = 0;
+    // Request audible playback up front so autoplay restrictions surface immediately.
+    if (!target.audio.volume) target.audio.volume = 0.0001;
     target.audio.play().catch(reportFailure);
   }
-  const duration = immediate ? 0 : MUSIC_FADE_MS;
-  const step = (now: number) => {
-    if (generation !== fadeGeneration) return;
-    const progress = duration ? Math.min(1, (now - startedAt) / duration) : 1;
-    Object.entries(music).forEach(([name, track]) => {
-      track.audio.volume = starts[name] + (musicTarget(name) - starts[name]) * progress;
-    });
-    if (progress < 1) {
-      fadeFrame = requestAnimationFrame(step);
-      return;
-    }
-    Object.entries(music).forEach(([name, track]) => {
-      if (!soundsEnabled || !musicAllowed(name) || name !== desiredMusicMode) stopMusicTrack(track);
-    });
-  };
-  step(startedAt);
+  const tracks = Object.entries(music).map(([name, track]) => ({
+    track,
+    from: track.audio.volume,
+    to: musicTarget(name),
+  }));
+  if (tracks.every(({ from, to }) => from === to)) duration = 0;
+  musicSettled = rampAudio(
+    duration,
+    () => generation === fadeGeneration,
+    (progress) => {
+      // Interpolate power instead of amplitude to avoid a dip at the midpoint.
+      const mix = Math.sin((progress * Math.PI) / 2) ** 2;
+      for (const { track, from, to } of tracks) {
+        track.audio.volume = Math.sqrt((1 - mix) * from * from + mix * to * to);
+        if (progress === 1 && to === 0) stopMusicTrack(track);
+      }
+    },
+  );
 }
 
 function duckMusic(duration = 1000) {
   if (!soundsEnabled || desiredMusicMode === "silent") return;
   clearTimeout(duckRestoreTimer);
   musicDuck = 0.28;
-  fadeMusic(desiredMusicMode);
+  fadeMusic(desiredMusicMode, 100);
   duckRestoreTimer = window.setTimeout(() => {
     musicDuck = 1;
-    fadeMusic(desiredMusicMode);
+    if (desiredMusicMode !== "silent") fadeMusic(desiredMusicMode, 650);
   }, duration);
 }
 
@@ -144,7 +174,7 @@ export function setDisplaySoundsEnabled(enabled: boolean) {
       audio.currentTime = 0;
     });
     ++fadeGeneration;
-    cancelAnimationFrame(fadeFrame);
+    desiredMusicMode = "silent";
     Object.values(music).forEach(stopMusicTrack);
     return;
   }
@@ -152,11 +182,18 @@ export function setDisplaySoundsEnabled(enabled: boolean) {
 }
 
 export function setDisplaySoundSettings(settings: Api.AudioSettings) {
-  channelSettings = {
+  const next = {
     effectsEnabled: settings?.effectsEnabled !== false,
     tensionMusicEnabled: settings?.tensionMusicEnabled !== false,
     ambientMusicEnabled: settings?.ambientMusicEnabled !== false,
   };
+  if (
+    next.effectsEnabled === channelSettings.effectsEnabled &&
+    next.tensionMusicEnabled === channelSettings.tensionMusicEnabled &&
+    next.ambientMusicEnabled === channelSettings.ambientMusicEnabled
+  )
+    return;
+  channelSettings = next;
   if (!channelSettings.effectsEnabled) {
     clearTimeout(buzzerStopTimer);
     Object.values(sounds).forEach((audio) => {
@@ -164,11 +201,24 @@ export function setDisplaySoundSettings(settings: Api.AudioSettings) {
       audio.currentTime = 0;
     });
   }
-  fadeMusic(desiredMusicMode);
+  if (desiredMusicMode !== "silent") fadeMusic(desiredMusicMode, 300);
 }
 
 export function syncBackgroundMusic(mode: string, immediate = false) {
-  fadeMusic(mode, immediate);
+  if (immediate || desiredMusicMode !== mode)
+    fadeMusic(mode, immediate ? 65 : mode === "silent" ? CLIP_FADE_MS : MUSIC_FADE_MS);
+  return musicSettled;
+}
+
+let lastJoin = -Infinity;
+export function playCue(name: "select" | "join" | "start" | "lock" | "reveal" | "place") {
+  if (!soundsEnabled || !channelSettings.effectsEnabled) return;
+  if (name === "join") {
+    const now = performance.now();
+    if (now - lastJoin < 800) return;
+    lastJoin = now;
+  }
+  void playFromStart(sounds[name]);
 }
 
 export function playBuzzerSound() {
@@ -181,7 +231,7 @@ export function playBuzzerSound() {
   return playback;
 }
 export const playPointSound = (points: number) =>
-  points
+  points && channelSettings.effectsEnabled
     ? (duckMusic(1100), playFromStart(points < 0 ? sounds.pointsNegative : sounds.pointsPositive))
     : Promise.resolve();
 
@@ -196,10 +246,10 @@ export function stopVictoryDrumroll() {
   sounds.drumroll.currentTime = 0;
 }
 
-export const playWinnerCheer = () => playFromStart(sounds.winnerCheer);
+export const playWinnerFanfare = () => playFromStart(sounds.winner);
 
 export function stopVictorySounds() {
   stopVictoryDrumroll();
-  sounds.winnerCheer.pause();
-  sounds.winnerCheer.currentTime = 0;
+  sounds.winner.pause();
+  sounds.winner.currentTime = 0;
 }

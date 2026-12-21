@@ -128,31 +128,3 @@ export function publishScoreHistory(scoreHistory: ScoreEntry[]) {
     scoreHistory: scoreHistory.map(({ scores, game }) => ({ scores: [...scores], game })),
   });
 }
-
-function publishFinalStatisticsScreen(screen: string, scoreHistory: ScoreEntry[], gameIds: string[]) {
-  return publishPresentation({
-    ...base(screen),
-    scoreHistory: scoreHistory.map(({ scores, game }) => ({ scores: [...scores], game })),
-    gameIds: [...gameIds],
-  });
-}
-
-export function publishFinalHighlights(scoreHistory: ScoreEntry[], gameIds: string[]) {
-  return publishFinalStatisticsScreen("final-highlights", scoreHistory, gameIds);
-}
-
-export function publishHighlightSlide(slide: Api.Slide) {
-  return publishPresentation({
-    ...base(slide.id),
-    cards: slide.cards.map(({ title, names, value, detail }) => ({
-      title,
-      names,
-      value,
-      detail: detail || "",
-    })),
-  });
-}
-
-export function publishGameBreakdown(scoreHistory: ScoreEntry[], gameIds: string[]) {
-  return publishFinalStatisticsScreen("game-breakdown", scoreHistory, gameIds);
-}

@@ -1,3 +1,4 @@
+import { setCountdown } from "../../components/timer";
 import type * as Api from "../../contracts";
 import type { PlayerContext, PlayerView } from "../../player/modules";
 import { haptic, confirmStatus } from "../../player/feedback";
@@ -102,9 +103,10 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"listing">): PlayerV
     listingTeam.textContent = listingState.teams[selectedTeamIndex!] || "";
     listingTitle.textContent = round.title;
     listingPrompt.textContent = round.prompt;
-    listingCountdown.textContent = active
-      ? String(Math.max(0, Math.ceil((round.deadlineAt - Date.now()) / 1000)))
-      : "0";
+    setCountdown(
+      listingCountdown,
+      active ? String(Math.max(0, Math.ceil((round.deadlineAt - Date.now()) / 1000))) : "0",
+    );
     listingCountdown.dataset.deadline = active ? String(round.deadlineAt) : "";
     listingForm.hidden = !active || round.teamSubmitted;
     listingItems.hidden = !active;
@@ -154,7 +156,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"listing">): PlayerV
     listingTeam.textContent = currentState.teams[selectedTeamIndex!] || "";
     listingTitle.textContent = "List It";
     listingPrompt.textContent = "Die Aufgabe wird gleich eingeblendet.";
-    listingCountdown.textContent = "–";
+    setCountdown(listingCountdown, "–");
     listingCountdown.removeAttribute("data-deadline");
     listingItemCount.textContent = "0 Einträge";
     listingForm.hidden = false;
@@ -211,8 +213,9 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"listing">): PlayerV
     },
     tick() {
       if (listingState?.round?.phase === "active") {
-        listingCountdown.textContent = String(
-          Math.max(0, Math.ceil((listingState.round.deadlineAt - Date.now()) / 1000)),
+        setCountdown(
+          listingCountdown,
+          String(Math.max(0, Math.ceil((listingState.round.deadlineAt - Date.now()) / 1000))),
         );
       }
     },

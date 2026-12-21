@@ -63,7 +63,49 @@ test("play all four games with host, phone and display", async ({ page: host, br
   await host.click(".start-continue");
   await expect(host.locator("#team-editors li")).toHaveCount(4);
   await phone.goto("/player");
+  // Record actual, unmuted playback, excluding the browser's audio unlock pass.
+  await screen.addInitScript(() => {
+    const loops = new Set<HTMLMediaElement>();
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (this.loop && !this.muted) loops.add(this);
+      const audible = !this.muted;
+      return play.call(this).then(() => {
+        if (audible) {
+          const root = document.documentElement;
+          if (this.src.endsWith("signal.wav")) {
+            root.dataset.clueBackground = String(
+              Math.max(0, ...Array.from(loops, (el) => (el.paused || el.muted ? 0 : el.volume))),
+            );
+            this.addEventListener(
+              "ended",
+              () => {
+                root.dataset.clueEnded = "true";
+              },
+              { once: true },
+            );
+          }
+          if (root.dataset.clueEnded && this.loop && this.src.includes("/music-"))
+            root.dataset.musicReturned = "true";
+          root.dataset.played = (root.dataset.played ?? "") + " " + this.src;
+        }
+      });
+    };
+  });
   await screen.goto("/display");
+  const audio = screen.locator("#display-audio-unlock");
+  await expect
+    .poll(
+      async () =>
+        (await audio.getAttribute("aria-pressed")) === "false" ||
+        !!(await screen.locator("html").getAttribute("data-played")),
+    )
+    .toBe(true);
+  if ((await audio.getAttribute("aria-pressed")) === "false") {
+    await expect(audio).toHaveText(/Ton aktivieren/);
+    await audio.click();
+  }
+  await expect(screen.locator("html")).toHaveAttribute("data-played", /lobby\.mp3/);
   await phone.getByText("Beitreten", { exact: true }).first().click();
   await expect(phone.getByText("Beigetreten")).toBeVisible();
   await capture("lobby");
@@ -72,6 +114,18 @@ test("play all four games with host, phone and display", async ({ page: host, br
   await host.locator(".team-name").first().click();
   await expect(host.locator("#score-editor-dialog")).toBeVisible();
   await host.click("#score-editor-cancel");
+  await host.locator(".game-card").first().hover();
+  await expect(screen.locator(".display-hub-game.highlighted")).toHaveCount(1);
+  for (const [page, selector] of [
+    [host, ".game-card:hover img"],
+    [screen, ".display-hub-game.highlighted img"],
+  ] as const) {
+    const image = page.locator(selector);
+    await expect(image).toHaveCSS("outline-style", "solid");
+    await expect
+      .poll(() => image.evaluate((img) => Math.abs(img.clientWidth - img.clientHeight)))
+      .toBeLessThanOrEqual(1);
+  }
   await capture("hub");
   await enter("jeopardy");
   await host.locator(".tile").first().waitFor({ state: "attached" });
@@ -95,13 +149,29 @@ test("play all four games with host, phone and display", async ({ page: host, br
   await expect(screen.locator(".display-scoreboard")).toContainText("100");
   await host.click("#reveal-button");
   await host.click("#continue-button");
+  await host.click('.tile[data-category="2"][data-row="0"]');
+  await host.getByRole("button", { name: /Abspielen/ }).click();
+  await expect(screen.locator("html")).toHaveAttribute("data-clue-background", "0");
+  await expect(screen.locator("html")).toHaveAttribute("data-music-returned", "true");
+  await host.click("#continue-button");
   await hub();
   await enter("ordering");
   await host.locator(".ordering-question-card").first().waitFor({ state: "attached" });
   await capture("ordering");
   await host.locator(".ordering-question-card").first().click();
+  await host.locator(".ordering-time-control input").fill("120");
   await click("Starten");
   await expect(phone.locator("#ordering-list li")).toHaveCount(5);
+  for (const timer of [
+    host.locator(".ordering-timer"),
+    phone.locator("#ordering-countdown"),
+    screen.locator(".display-ordering-timer"),
+  ]) {
+    await expect(timer).toBeVisible();
+    const size = await timer.boundingBox();
+    expect(size!.width).toBeCloseTo(size!.height, 0);
+    expect(await timer.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
   await capture("order");
   const rows = phone.locator("#ordering-list .ordering-item-text");
   const first = await rows.first().innerText();
@@ -157,6 +227,15 @@ test("play all four games with host, phone and display", async ({ page: host, br
   await expect(winner).toHaveClass(/is-revealed/);
   await expect(host.locator("#final-export-status")).toContainText("Export gespeichert", { timeout: 12000 });
   await capture("final");
+  await host.locator('#final-navigation [data-direction="next"]').click();
+  await expect(screen.locator(".display-score-history")).toBeVisible();
+  await expect(host.locator('#final-navigation [data-direction="next"]')).toBeDisabled();
+  await host.keyboard.press("ArrowLeft");
+  await expect(screen.locator(".display-victory")).toBeVisible();
+  const played = (await screen.locator("html").getAttribute("data-played")) ?? "";
+  for (const file of ["selection", "tension", "buzzer", "winner", "start", "points-positive"])
+    expect(played).toContain(file + ".mp3");
+  expect(new Set(played.split(" ").filter((url) => url.includes("/music-"))).size).toBe(4);
   expect(errors).toEqual([]);
 });
 

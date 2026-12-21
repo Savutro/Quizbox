@@ -1,3 +1,4 @@
+import { setCountdown } from "../../components/timer";
 import type * as Api from "../../contracts";
 import type { PlayerContext, PlayerView } from "../../player/modules";
 import { haptic } from "../../player/feedback";
@@ -108,23 +109,26 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"sync">): PlayerView
     syncStep.classList.toggle("is-preview", !active);
     if (!syncState.rosterLocked) {
       syncPrompt.textContent = "Warten auf alle Mitspielenden";
-      syncCountdown.textContent = "";
+      setCountdown(syncCountdown, "");
       syncStatus.textContent = "";
       return;
     }
     if (!round) {
       syncPrompt.textContent = "Warten auf den nächsten Prompt";
-      syncCountdown.textContent = "";
+      setCountdown(syncCountdown, "");
       syncStatus.textContent = "";
       return;
     }
     syncPrompt.textContent =
       round.phase === "prepared" ? "" : round.phase === "active" ? "Wähle eine Person" : "Ergebnis";
-    syncCountdown.textContent = active
-      ? String(Math.max(0, Math.ceil((round.deadlineAt - Date.now()) / 1000)))
-      : round.phase === "prepared"
-        ? String(round.timeLimitSeconds)
-        : "0";
+    setCountdown(
+      syncCountdown,
+      active
+        ? String(Math.max(0, Math.ceil((round.deadlineAt - Date.now()) / 1000)))
+        : round.phase === "prepared"
+          ? String(round.timeLimitSeconds)
+          : "0",
+    );
     syncStatus.textContent = "";
   }
 
@@ -234,8 +238,9 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"sync">): PlayerView
     },
     tick() {
       if (syncState?.round?.phase !== "active") return;
-      syncCountdown.textContent = String(
-        Math.max(0, Math.ceil((syncState.round.deadlineAt - Date.now()) / 1000)),
+      setCountdown(
+        syncCountdown,
+        String(Math.max(0, Math.ceil((syncState.round.deadlineAt - Date.now()) / 1000))),
       );
     },
   };

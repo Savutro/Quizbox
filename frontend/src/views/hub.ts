@@ -1,5 +1,5 @@
 import { publishHub } from "../presentation-host.js";
-import { configuredGames } from "../game-catalog.js";
+import { chooserLogo, configuredGames } from "../game-catalog.js";
 import { state } from "../store.js";
 
 export function mount(root: HTMLElement) {
@@ -12,10 +12,7 @@ export function mount(root: HTMLElement) {
     const card = document.createElement("a");
     card.className = "game-card";
     card.href = `#/${game.id}`;
-    const image = document.createElement("img");
-    image.src = game.logo;
-    image.alt = game.label;
-    card.append(image);
+    card.append(chooserLogo(game));
     gameContainer.append(card);
   });
   const cards = [...root.querySelectorAll<HTMLElement>(".game-card")];

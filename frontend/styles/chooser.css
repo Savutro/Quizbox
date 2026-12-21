@@ -1,0 +1,45 @@
+.game-card-area, .display-hub-game-area {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  place-items: center;
+}
+.game-cards, .display-hub-games {
+  display: grid;
+  width: min(100cqw, var(--game-width), var(--game-max-width));
+  grid-template-columns: repeat(var(--game-count), minmax(0, 1fr));
+  gap: clamp(.6rem, 2.4vw, 2rem);
+}
+.game-card, .display-hub-game {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: clamp(8px, 1.4vw, 20px);
+}
+:is(.game-card,.display-hub-game) img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  min-height: 0;
+  min-width: 0;
+  object-fit: contain;
+  border-radius: inherit;
+  box-shadow: var(--shadow);
+  transition: filter 160ms, box-shadow 160ms;
+}
+:is(.game-card,.display-hub-game) img.portrait {
+  width: auto;
+  height: 100%;
+}
+.game-card:focus-visible { outline: none; }
+.game-card:is(:hover,:focus-visible) img, .display-hub-game.highlighted img {
+  outline: 3px solid var(--gold);
+  outline-offset: -2px;
+  filter: brightness(1.1);
+  box-shadow: var(--shadow), 0 0 24px #f8c85d60;
+}

@@ -13,12 +13,8 @@ import (
 )
 
 type Export struct {
-	PodiumPNG, ScoreHistoryPNG, TeamAwardsPNG, QuizRecordsPNG, GameBreakdownPNG []byte
-	GameIDs                                                                     []string
-	HighlightSlides                                                             []struct {
-		Title string
-		Cards []struct{ Title, Names, Value string }
-	}
+	PodiumPNG, ScoreHistoryPNG []byte
+	GameIDs                    []string
 }
 
 func table(rows [][]string) []byte {
@@ -144,11 +140,6 @@ func Reports(s session.Ledger, p Export, defs game.Registry) ([]byte, []byte) {
 		}
 		for _, id := range ids {
 			add("Spiel", "Netto-Punkte", t.Name, labels[id], sums[id][i])
-		}
-	}
-	for _, slide := range p.HighlightSlides {
-		for _, card := range slide.Cards {
-			add("Highlight", slide.Title, card.Names, card.Title, card.Value)
 		}
 	}
 	return table(history), table(stats)

@@ -1,3 +1,4 @@
+import { setCountdown } from "../../components/timer";
 import type { AnimationContext, SceneContext } from "../../display/modules";
 import { element } from "../../display/dom.js";
 import { formatInteger } from "../../format-number.js";
@@ -60,9 +61,9 @@ export function sync(syncState: SyncState) {
         : "";
     const panel = element("section", "sync-prompt-panel");
     panel.append(element("h2", "", round.prompt));
-    const timer = element(
-      "output",
-      "sync-host-timer",
+    const timer = element("output", "sync-host-timer");
+    setCountdown(
+      timer,
       round.phase === "active"
         ? String(Math.max(0, Math.ceil((round.deadlineAt - Date.now()) / 1000)))
         : String(round.timeLimitSeconds),

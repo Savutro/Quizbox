@@ -169,15 +169,11 @@ export function audio(presentation: Presentation) {
 }
 export function music({ presentation, snapshot }: SceneContext) {
   const buzzer = snapshot.buzzer;
-  if (
-    presentation.screen === "jeopardy-question" &&
-    (presentation.question?.questionAudio || presentation.question?.answerAudio)
-  )
-    return "silent";
   if (presentation.screen === "jeopardy-question" && !presentation.question?.answerRevealed) {
     const round = buzzer?.round;
     const hasBuzz = round?.questionId === presentation.question?.id && Boolean(round.buzzes?.length);
-    return hasBuzz ? "silent" : "tension";
+    if (hasBuzz) return "silent";
+    if (!presentation.question?.questionAudio) return "tension";
   }
 }
 export function resize(root: HTMLElement, presentation: Presentation) {

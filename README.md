@@ -9,7 +9,7 @@ Host a quiz on your computer, show it on a projector and let teams play from the
 1. Download the Windows ZIP or Linux tarball from [Releases](https://github.com/Savutro/Quizbox/releases) and extract it. If no release is available yet, [build from source](#development).
 2. From the extracted folder, run `.\quizbox.exe` in PowerShell or `./quizbox` on Linux.
 3. Open the [host](http://localhost:8000) on that computer. Choose **Quizbox – Der grosse Quizabend**, create an instance and open the team lobby.
-4. Open the [display](http://localhost:8000/display) on the projector and enable sound.
+4. Open the [display](http://localhost:8000/display) on the projector. Sound starts automatically when allowed. If the browser blocks it, click **Ton aktivieren**.
 5. On the same Wi-Fi, scan the QR code or open the printed address, such as `http://192.168.1.42:8000`. To play alone, open the [phone view](http://localhost:8000/player) in another window.
 
 The host toolbar shows the scene published by the server. Click a team name to edit its score or a completed question to unlock it again.

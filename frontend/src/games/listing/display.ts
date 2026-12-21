@@ -1,3 +1,4 @@
+import { setCountdown } from "../../components/timer";
 import type { AnimationContext, SceneContext } from "../../display/modules";
 import { element } from "../../display/dom.js";
 import { formatInteger } from "../../format-number.js";
@@ -60,11 +61,8 @@ export function listing(
   }
   if (round.phase === "active") {
     const content = element("div", "display-listing-active");
-    const timer = element(
-      "output",
-      "display-listing-timer",
-      String(Math.max(0, Math.ceil((round.deadlineAt - Date.now()) / 1000))),
-    );
+    const timer = element("output", "display-listing-timer");
+    setCountdown(timer, String(Math.max(0, Math.ceil((round.deadlineAt - Date.now()) / 1000))));
     timer.dataset.deadline = String(round.deadlineAt);
     content.append(
       element("h1", "", round.title),

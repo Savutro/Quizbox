@@ -20,3 +20,10 @@ export function timerSeconds(input: HTMLInputElement) {
   }
   return seconds;
 }
+
+// A fixed diameter keeps the controls still as the countdown loses digits.
+export function setCountdown(clock: HTMLElement, text: string) {
+  if (clock.textContent === text) return;
+  clock.textContent = text;
+  clock.style.setProperty("--clock-digits", String(Math.max(2, text.length)));
+}

@@ -6,7 +6,7 @@ button,input,select { font-family: inherit; }
 button { touch-action: manipulation; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid #80cbff; outline-offset: 3px; }
-:is(.game-card,.display-hub-game) img { aspect-ratio: 1; object-fit: contain; }
+
 .media-block, .display-media { min-height: 0; min-width: 0; max-height: 100%; width: 100%; grid-auto-rows: auto; gap: clamp(.35rem, 1.3vh, 1rem); }
 .media-block:has(img), .display-media:has(img) { height: 100%; grid-template-rows: minmax(0, 1fr); }
 :is(.media-block,.display-media):has(.auto-fit-text + img) { grid-template-rows: auto minmax(0, 1fr); }
@@ -25,3 +25,23 @@ body :is(#scoreboard,.display-scoreboard):has(>:nth-child(7)) { display: grid; g
 :is(#scoreboard,.display-scoreboard):has(>:nth-child(7)) :is(.score,.display-team-score) { font-size: clamp(16px,3.2vh,28px); }
 :is(#standing-reveals,.display-standing-reveals):has(>:nth-child(4)) { grid-template-columns: repeat(3,minmax(0,1fr)); width: 100%; gap: 6px; }
 :is(#standing-reveals,.display-standing-reveals):has(>:nth-child(4)) > div { font-size: clamp(12px,2.2vh,24px); padding: 6px; overflow-wrap: anywhere; }
+
+/* Give every clock a square box independent of its grid or flex parent. */
+:is(.ordering-timer, .listing-timer, .sync-host-timer, .display-listing-timer, .display-ordering-timer, output[id$="-countdown"]) {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  flex: none;
+  width: var(--clock-size, clamp(4.5rem, 13vh, 7rem));
+  height: var(--clock-size, clamp(4.5rem, 13vh, 7rem));
+  padding: 0;
+  font: 700 calc(var(--clock-size, clamp(4.5rem, 13vh, 7rem)) * .8 / var(--clock-digits, 2)) / 1 Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.025em;
+  text-align: center;
+}
+:is(.buzz-position, .display-ordering-example-check, .rules-sync-result), .listing-phone-items li::before {
+  padding: 0;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}

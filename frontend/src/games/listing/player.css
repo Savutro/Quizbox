@@ -2,7 +2,7 @@
 .listing-phone-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .8rem; margin-top: .8rem; }
 .listing-phone-heading h2 { margin: .1rem 0 0; overflow-wrap: anywhere; text-align: left; }
 .listing-phone-kicker { margin: 0; color: #8ee1d9; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-#listing-countdown { display: grid; width: 3.4rem; aspect-ratio: 1; place-items: center; border: 3px solid var(--gold); border-radius: 50%; color: var(--gold); font-size: 1.25rem; font-weight: 950; font-variant-numeric: tabular-nums; }
+#listing-countdown { --clock-size: 3.6rem; border: 3px solid var(--gold); border-radius: 50%; color: var(--gold); font-variant-numeric: tabular-nums; }
 .listing-phone-prompt { margin: .65rem 0; color: #eafffd; font-weight: 750; line-height: 1.35; }
 .listing-phone-meta { display: flex; justify-content: space-between; gap: .5rem; margin-bottom: .55rem; color: #a8d8d5; font-size: .72rem; font-weight: 800; }
 .listing-entry-form { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; padding: .3rem 0; background: var(--raised); }

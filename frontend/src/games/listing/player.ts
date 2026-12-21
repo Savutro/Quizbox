@@ -1,3 +1,4 @@
+import { tr } from "../../i18n.js";
 import { setCountdown } from "../../components/timer";
 import type * as Api from "../../contracts";
 import type { PlayerContext, PlayerView } from "../../player/modules";
@@ -73,7 +74,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"listing">): PlayerV
       .catch((error) => {
         listingSaveError =
           (error instanceof Error ? error.message : String(error)) ||
-          "Die Spielleitung konnte nicht erreicht werden.";
+          tr("Die Spielleitung konnte nicht erreicht werden.");
         haptic([80, 40, 80]);
       })
       .finally(() => {
@@ -111,12 +112,12 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"listing">): PlayerV
     listingForm.hidden = !active || round.teamSubmitted;
     listingItems.hidden = !active;
     if (!active) {
-      listingStatus.textContent = "Eure Liste ist gesperrt.";
-      listingItemCount.textContent = `${listingLocalItems.length} Einträge`;
+      listingStatus.textContent = tr("Eure Liste ist gesperrt.");
+      listingItemCount.textContent = tr("{1} Einträge", listingLocalItems.length);
       return;
     }
     const items = listingLocalItems;
-    listingItemCount.textContent = `${items.length} Einträge`;
+    listingItemCount.textContent = tr("{1} Einträge", items.length);
     listingEntry.disabled = false;
     listingAdd.disabled = false;
     listingItems.replaceChildren();
@@ -127,7 +128,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"listing">): PlayerV
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "listing-remove";
-      remove.setAttribute("aria-label", `${text} löschen`);
+      remove.setAttribute("aria-label", tr("{1} löschen", text));
       remove.innerHTML = `
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <path d="M8 3h8l1 2h4v2H3V5h4l1-2Zm-2 6h12l-1 12H7L6 9Zm3 2v8h2v-8H9Zm4 0v8h2v-8h-2Z"/>
@@ -143,7 +144,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"listing">): PlayerV
     if (listingSaveError) {
       listingStatus.textContent = listingSaveError;
     } else if (round.teamSubmitted) {
-      listingStatus.textContent = "Eure Liste wurde abgegeben.";
+      listingStatus.textContent = tr("Eure Liste wurde abgegeben.");
     } else {
       listingStatus.textContent = "";
       listingStatus.classList.remove("feedback-confirmed");
@@ -155,10 +156,10 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"listing">): PlayerV
     listingStep.classList.add("is-preview");
     listingTeam.textContent = currentState.teams[selectedTeamIndex!] || "";
     listingTitle.textContent = "List It";
-    listingPrompt.textContent = "Die Aufgabe wird gleich eingeblendet.";
+    listingPrompt.textContent = tr("Die Aufgabe wird gleich eingeblendet.");
     setCountdown(listingCountdown, "–");
     listingCountdown.removeAttribute("data-deadline");
-    listingItemCount.textContent = "0 Einträge";
+    listingItemCount.textContent = tr("0 Einträge");
     listingForm.hidden = false;
     listingEntry.value = "";
     listingEntry.disabled = true;
@@ -174,7 +175,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"listing">): PlayerV
       row.append(placeholder);
       listingItems.append(row);
     }
-    listingStatus.textContent = "Die Aufgabe ist noch nicht freigegeben.";
+    listingStatus.textContent = tr("Die Aufgabe ist noch nicht freigegeben.");
   }
 
   root.querySelector<HTMLButtonElement>("#listing-change-team")!.addEventListener("click", showTeamSelection);
@@ -187,7 +188,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"listing">): PlayerV
     const currentItems = listingLocalRoundId === round.id ? listingLocalItems : items;
     const appended = appendUniqueItem(currentItems, value);
     if (appended.error === "duplicate") {
-      listingStatus.textContent = "Dieser Eintrag steht bereits in eurer Liste.";
+      listingStatus.textContent = tr("Dieser Eintrag steht bereits in eurer Liste.");
       listingEntry.focus({ preventScroll: true });
       return;
     }
@@ -209,7 +210,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"listing">): PlayerV
       const locked = listingState?.round?.phase === "active" && snapshot.listing.round?.phase !== "active";
       listingState = snapshot.listing;
       render();
-      if (locked) confirmStatus(listingStatus, "✓ Liste gesperrt", true);
+      if (locked) confirmStatus(listingStatus, tr("✓ Liste gesperrt"), true);
     },
     tick() {
       if (listingState?.round?.phase === "active") {

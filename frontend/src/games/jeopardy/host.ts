@@ -1,3 +1,4 @@
+import { tr } from "../../i18n.js";
 import { board as boardState } from "./progress";
 import type * as Api from "../../contracts";
 import { renderMedia } from "../../media.js";
@@ -49,7 +50,11 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
   boardState.visibleCategories = firstRevealVisit && !boardState.activeQuestion ? 0 : categoryCount;
   function updateRevealControls() {
     const complete = boardState.visibleCategories >= categoryCount;
-    revealProgress.textContent = `${boardState.visibleCategories} von ${categoryCount} Kategorien auf dem Display`;
+    revealProgress.textContent = tr(
+      "{1} von {2} Kategorien auf dem Display",
+      boardState.visibleCategories,
+      categoryCount,
+    );
     revealNextCategory.disabled = complete;
     revealAllCategories.disabled = complete;
   }
@@ -64,7 +69,10 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
     } catch (error) {
       boardState.visibleCategories = previous;
       window.alert(
-        `Kategorien konnten nicht angezeigt werden: ${error instanceof Error ? error.message : String(error)}`,
+        tr(
+          "Kategorien konnten nicht angezeigt werden: {1}",
+          error instanceof Error ? error.message : String(error),
+        ),
       );
     }
     updateRevealControls();
@@ -107,7 +115,10 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
         renderBuzzer();
       } catch (error) {
         buzzerPanel.dataset.state = "error";
-        buzzerStatus.textContent = `Team konnte nicht entfernt werden: ${error instanceof Error ? error.message : String(error)}`;
+        buzzerStatus.textContent = tr(
+          "Team konnte nicht entfernt werden: {1}",
+          error instanceof Error ? error.message : String(error),
+        );
         button.disabled = false;
       }
     }
@@ -116,12 +127,12 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
     buzzerEmpty.hidden = Boolean(activeBuzz);
     if (activeBuzz) {
       buzzerActiveTeam.textContent = activeBuzz.teamName;
-      buzzerActive.setAttribute("aria-label", `${activeBuzz.teamName} antwortet jetzt`);
+      buzzerActive.setAttribute("aria-label", tr("{1} antwortet jetzt", activeBuzz.teamName));
       buzzerActive.setAttribute("aria-current", "true");
       buzzerActiveRemove.textContent = "×";
       buzzerActiveRemove.setAttribute(
         "aria-label",
-        `${activeBuzz.teamName} aus der Buzzer-Reihenfolge entfernen`,
+        tr("{1} aus der Buzzer-Reihenfolge entfernen", activeBuzz.teamName),
       );
       buzzerActiveRemove.onclick = () => removeBuzz(activeBuzz, buzzerActiveRemove);
     } else {
@@ -129,12 +140,12 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
       buzzerActive.removeAttribute("aria-current");
       buzzerActiveRemove.onclick = null;
       buzzerEmptyDetail.textContent = round?.open
-        ? "Der Buzzer ist offen und wartet auf ein Team."
-        : "Der Buzzer ist noch geschlossen.";
+        ? tr("Der Buzzer ist offen und wartet auf ein Team.")
+        : tr("Der Buzzer ist noch geschlossen.");
     }
 
     const queuedBuzzes = buzzes.slice(1);
-    buzzerQueueCount.textContent = `${queuedBuzzes.length} ${queuedBuzzes.length === 1 ? "Team" : "Teams"}`;
+    buzzerQueueCount.textContent = `${queuedBuzzes.length} ${queuedBuzzes.length === 1 ? tr("Team") : tr("Teams")}`;
     queuedBuzzes.forEach((buzz, index) => {
       const item = document.createElement("li");
       const position = document.createElement("span");
@@ -147,27 +158,29 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
       remove.type = "button";
       remove.className = "buzz-remove-button";
       remove.textContent = "×";
-      remove.setAttribute("aria-label", `${buzz.teamName} aus der Buzzer-Reihenfolge entfernen`);
-      remove.title = `${buzz.teamName} entfernen`;
+      remove.setAttribute("aria-label", tr("{1} aus der Buzzer-Reihenfolge entfernen", buzz.teamName));
+      remove.title = tr("{1} entfernen", buzz.teamName);
       remove.addEventListener("click", () => removeBuzz(buzz, remove));
       item.append(position, name, remove);
       buzzOrder.append(item);
     });
     if (!round?.open) {
-      buzzerStatus.textContent = "Gebt die Buzzer frei, sobald die Spieler bereit sind.";
-      buzzerControl.textContent = "Buzzer freigeben";
+      buzzerStatus.textContent = tr("Gebt die Buzzer frei, sobald die Spieler bereit sind.");
+      buzzerControl.textContent = tr("Buzzer freigeben");
     } else if (!buzzes.length) {
-      buzzerStatus.textContent = "Die Buzzer sind offen. Warten auf ein Team…";
-      buzzerControl.textContent = "Buzzer zurücksetzen";
+      buzzerStatus.textContent = tr("Die Buzzer sind offen. Warten auf ein Team…");
+      buzzerControl.textContent = tr("Buzzer zurücksetzen");
     } else {
-      buzzerStatus.textContent = `${activeBuzz.teamName} antwortet.`;
-      buzzerControl.textContent = "Buzzer zurücksetzen";
+      buzzerStatus.textContent = tr("{1} antwortet.", activeBuzz.teamName);
+      buzzerControl.textContent = tr("Buzzer zurücksetzen");
     }
   }
 
   function setBuzzerConnection(connected: boolean) {
     buzzerConnected = connected;
-    buzzerConnection.textContent = connected ? "Live verbunden" : "Verbindung wird wiederhergestellt…";
+    buzzerConnection.textContent = connected
+      ? tr("Live verbunden")
+      : tr("Verbindung wird wiederhergestellt…");
     buzzerConnection.classList.toggle("connected", connected);
     renderBuzzer();
   }
@@ -187,7 +200,10 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
       renderBuzzer();
     } catch (error) {
       buzzerPanel.dataset.state = "error";
-      buzzerStatus.textContent = `Buzzer-Fehler: ${error instanceof Error ? error.message : String(error)}`;
+      buzzerStatus.textContent = tr(
+        "Buzzer-Fehler: {1}",
+        error instanceof Error ? error.message : String(error),
+      );
     } finally {
       buzzerControl.disabled = false;
     }
@@ -203,8 +219,8 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
     tile.classList.toggle("used", used);
 
     if (used) {
-      tile.title = "Frage wiederherstellen";
-      tile.setAttribute("aria-label", `${tile.dataset.availableLabel}, verwendet. Wiederherstellen.`);
+      tile.title = tr("Frage wiederherstellen");
+      tile.setAttribute("aria-label", tr("{1}, verwendet. Wiederherstellen.", tile.dataset.availableLabel));
     } else {
       tile.removeAttribute("title");
       tile.setAttribute("aria-label", tile.dataset.availableLabel ?? "");
@@ -230,7 +246,7 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
         tile.textContent = formatInteger(value);
         tile.dataset.row = String(rowIndex);
         tile.dataset.category = String(categoryIndex);
-        tile.dataset.availableLabel = `${category.name} für ${formatInteger(value)} Punkte`;
+        tile.dataset.availableLabel = tr("{1} für {2} Punkte", category.name, formatInteger(value));
         setTileUsed(tile, boardState.usedTiles.has(`${categoryIndex}:${rowIndex}`));
         const tileId = `${categoryIndex}:${rowIndex}`;
         const publishTileHighlight = (highlighted: boolean) => {
@@ -294,9 +310,9 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
     label.textContent = track.label;
     row.append(label);
     [
-      ["play", "▶ Abspielen"],
-      ["pause", "⏸ Pause"],
-      ["restart", "↺ Neustart"],
+      ["play", tr("▶ Abspielen")],
+      ["pause", tr("⏸ Pause")],
+      ["restart", tr("↺ Neustart")],
     ].forEach(([action, text]) => {
       const button = document.createElement("button");
       button.type = "button";
@@ -305,12 +321,15 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
         row.querySelectorAll<HTMLButtonElement>("button").forEach((item) => {
           item.disabled = true;
         });
-        audioStatus.textContent = "Befehl wird an den Beamer gesendet…";
+        audioStatus.textContent = tr("Befehl wird an den Beamer gesendet…");
         try {
           await commandJeopardyAudio(action, target);
           audioStatus.textContent = `${track.label}: ${text.replace(/^[^ ]+ /, "")}`;
         } catch (error) {
-          audioStatus.textContent = `Audiobefehl fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`;
+          audioStatus.textContent = tr(
+            "Audiobefehl fehlgeschlagen: {1}",
+            error instanceof Error ? error.message : String(error),
+          );
         } finally {
           row.querySelectorAll<HTMLButtonElement>("button").forEach((item) => {
             item.disabled = false;
@@ -332,14 +351,17 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
       const stop = document.createElement("button");
       stop.type = "button";
       stop.className = "audio-stop-button";
-      stop.textContent = "■ Stoppen";
+      stop.textContent = tr("■ Stoppen");
       stop.addEventListener("click", async () => {
         stop.disabled = true;
         try {
           await commandJeopardyAudio("stop");
-          audioStatus.textContent = "Wiedergabe gestoppt";
+          audioStatus.textContent = tr("Wiedergabe gestoppt");
         } catch (error) {
-          audioStatus.textContent = `Audiobefehl fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`;
+          audioStatus.textContent = tr(
+            "Audiobefehl fehlgeschlagen: {1}",
+            error instanceof Error ? error.message : String(error),
+          );
         } finally {
           stop.disabled = false;
         }
@@ -353,7 +375,10 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
     const { categoryIndex, rowIndex, answerRevealed } = boardState.activeQuestion!;
     const category = state.config!.games.jeopardy!.categories[categoryIndex];
     const item = category.questions[rowIndex];
-    questionValue.textContent = `±${formatInteger(state.config!.games.jeopardy!.values[rowIndex])} Punkte`;
+    questionValue.textContent = tr(
+      "±{1} Punkte",
+      formatInteger(state.config!.games.jeopardy!.values[rowIndex]),
+    );
     renderMedia(questionContent, item.question, item.questionImage, fitQuestionText);
     renderMedia(answerContent, item.answer, item.answerImage, fitQuestionText);
     renderAudioControls(item, answerRevealed);
@@ -364,10 +389,10 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
     answerContent.classList.toggle("private-answer-preview", showingPrivateSolution);
     privateSolutionLabel.hidden = !showingPrivateSolution;
     privateSolutionButton.hidden = answerRevealed;
-    privateSolutionButton.textContent = showingPrivateSolution ? "Frage ansehen" : "Lösung ansehen";
+    privateSolutionButton.textContent = showingPrivateSolution ? tr("Frage ansehen") : tr("Lösung ansehen");
     privateSolutionButton.setAttribute("aria-pressed", String(showingPrivateSolution));
     revealButton.hidden = answerRevealed && !category.reviewQuestionAfterAnswer;
-    revealButton.textContent = answerRevealed ? "Frage nochmals anzeigen" : "Antwort anzeigen";
+    revealButton.textContent = answerRevealed ? tr("Frage nochmals anzeigen") : tr("Antwort anzeigen");
     boardView.hidden = true;
     questionView.hidden = false;
     rulesButton.hidden = true;

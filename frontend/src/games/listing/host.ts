@@ -1,3 +1,4 @@
+import { tr } from "../../i18n.js";
 import { setCountdown, timerControl, timerSeconds } from "../../components/timer";
 import type * as Api from "../../contracts";
 import { base, publishPresentation } from "../../presentation-host";
@@ -74,7 +75,7 @@ function button(
 }
 
 function renderOverview() {
-  setStatus("Wählt eine Aufgabe aus.");
+  setStatus(tr("Wählt eine Aufgabe aus."));
   const revealActions = document.createElement("div");
   revealActions.className = "listing-reveal-actions";
   const questionCount = state.config!.games.listing!.questions.length;
@@ -92,16 +93,16 @@ function renderOverview() {
   }
   revealActions.append(
     Object.assign(document.createElement("span"), {
-      textContent: `${visibleQuestionCount} von ${questionCount} Kategorien auf dem Display`,
+      textContent: tr("{1} von {2} Kategorien auf dem Display", visibleQuestionCount, questionCount),
     }),
     button(
-      "Nächste Kategorie zeigen",
+      tr("Nächste Kategorie zeigen"),
       "secondary-button",
       () => revealQuestions(visibleQuestionCount + 1),
       visibleQuestionCount >= questionCount,
     ),
     button(
-      "Alle Kategorien zeigen",
+      tr("Alle Kategorien zeigen"),
       "secondary-button",
       () => revealQuestions(questionCount),
       visibleQuestionCount >= questionCount,
@@ -126,14 +127,17 @@ function renderOverview() {
       },
     );
     if (complete) {
-      card.title = "Erneut freischalten";
+      card.title = tr("Erneut freischalten");
 
-      card.setAttribute("aria-label", `${question.displayCategory}, abgeschlossen. Erneut freischalten.`);
+      card.setAttribute(
+        "aria-label",
+        tr("{1}, abgeschlossen. Erneut freischalten.", question.displayCategory),
+      );
       const reopen = async (event: Event) => {
         event.preventDefault();
         try {
           await request("reopen-question", { questionId: question.id });
-          setStatus(`${question.title} kann erneut gespielt werden.`);
+          setStatus(tr("{1} kann erneut gespielt werden.", question.title));
         } catch (error) {
           console.error(error);
           setStatus(error instanceof Error ? error.message : String(error));
@@ -155,7 +159,7 @@ function renderOverview() {
 
 function renderPreview() {
   const question = selectedQuestion!;
-  setStatus("Der Timer startet sofort.");
+  setStatus(tr("Der Timer startet sofort."));
   const preview = document.createElement("section");
   preview.className = "listing-preview";
   const title = document.createElement("h2");
@@ -164,17 +168,17 @@ function renderPreview() {
   prompt.className = "listing-preview-prompt";
   prompt.textContent = question.prompt;
   const details = document.createElement("p");
-  details.textContent = `Platzierungspunkte ${listingPlacementPoints(state.teams.length).join(" / ")}`;
+  details.textContent = tr("Platzierungspunkte {1}", listingPlacementPoints(state.teams.length).join(" / "));
   const timer = timerControl(question.timeLimitSeconds, "listing");
   const actions = document.createElement("div");
   actions.className = "listing-actions";
   actions.append(
-    button("Starten", "primary-button", () =>
+    button(tr("Starten"), "primary-button", () =>
       request("start", {
         question: { id: question.id, timeLimitSeconds: timerSeconds(timer.input) },
       }),
     ),
-    button("Zurück", "secondary-button", async () => {
+    button(tr("Zurück"), "secondary-button", async () => {
       selectedQuestion = null;
       renderOverview();
       await publishListing(questionSelection(null));
@@ -190,7 +194,12 @@ function renderActive(round: Api.ListRound) {
   timer.dataset.deadline = String(round.deadlineAt);
   setCountdown(timer, String(Math.max(0, Math.ceil((round.deadlineAt - Date.now()) / 1000))));
   setStatus(
-    `${listingState.connectedTeamCount} Teams verbunden · ${round.submittedCount} von ${listingState.teams.length} abgegeben`,
+    tr(
+      "{1} Teams verbunden · {2} von {3} abgegeben",
+      listingState.connectedTeamCount,
+      round.submittedCount,
+      listingState.teams.length,
+    ),
   );
   const panel = document.createElement("section");
   panel.className = "listing-live";
@@ -202,14 +211,19 @@ function renderActive(round: Api.ListRound) {
     const row = document.createElement("div");
     row.className = round.submitted[index] ? "submitted" : "";
     const count = round.drafts[index]?.length || 0;
-    row.textContent = `${name}: ${count} Einträge${round.submitted[index] ? " · abgegeben" : ""}`;
+    row.textContent = tr(
+      "{1}: {2} Einträge{3}",
+      name,
+      count,
+      round.submitted[index] ? tr(" · abgegeben") : "",
+    );
     teams.append(row);
   });
   const actions = document.createElement("div");
   actions.className = "listing-actions";
   actions.append(
-    button("Jetzt auswerten", "primary-button", () => request("lock")),
-    button("Runde abbrechen", "danger-button", confirmCancel),
+    button(tr("Jetzt auswerten"), "primary-button", () => request("lock")),
+    button(tr("Runde abbrechen"), "danger-button", confirmCancel),
   );
   panel.append(title, timer, teams, actions);
   content.replaceChildren(panel);
@@ -217,10 +231,10 @@ function renderActive(round: Api.ListRound) {
 
 async function confirmCancel(trigger: HTMLButtonElement) {
   const confirmed = await confirmAction({
-    title: "Diese Runde abbrechen?",
-    message: "Alle eingereichten Begriffe dieser Runde werden verworfen.",
-    confirmLabel: "Runde abbrechen",
-    cancelLabel: "Runde fortsetzen",
+    title: tr("Diese Runde abbrechen?"),
+    message: tr("Alle eingereichten Begriffe dieser Runde werden verworfen."),
+    confirmLabel: tr("Runde abbrechen"),
+    cancelLabel: tr("Runde fortsetzen"),
   });
   if (!confirmed) {
     trigger.disabled = false;
@@ -238,7 +252,7 @@ function renderReview(round: Api.ListRound) {
     (total, item) => total + (item.decision === 1 ? 1 : item.decision === -1 ? -1 : 0),
     0,
   );
-  setStatus("Bewertet alle Begriffe des Teams.");
+  setStatus(tr("Bewertet alle Begriffe des Teams."));
   const panel = document.createElement("section");
   panel.className = "listing-review";
   const header = document.createElement("header");
@@ -246,7 +260,7 @@ function renderReview(round: Api.ListRound) {
   const heading = document.createElement("div");
   const eyebrow = document.createElement("p");
   eyebrow.className = "listing-review-progress";
-  eyebrow.textContent = `Team ${review.teamPosition + 1} von ${review.teamTotal}`;
+  eyebrow.textContent = tr("Team {1} von {2}", review.teamPosition + 1, review.teamTotal);
   const team = document.createElement("h2");
   team.textContent = listingState.teams[review.teamIndex];
   const counter = document.createElement("strong");
@@ -256,15 +270,15 @@ function renderReview(round: Api.ListRound) {
   countValue.textContent = String(points);
   const countLabel = document.createElement("span");
   countLabel.className = "listing-review-counter-label";
-  countLabel.textContent = "gültig";
-  counter.setAttribute("aria-label", `${points} gültige Begriffe`);
+  countLabel.textContent = tr("gültig");
+  counter.setAttribute("aria-label", tr("{1} gültige Begriffe", points));
   counter.append(countValue, countLabel);
   heading.append(eyebrow, team);
   header.append(heading, counter);
 
   const teamTabs = document.createElement("nav");
   teamTabs.className = "listing-review-teams";
-  teamTabs.setAttribute("aria-label", "Teams in der Prüfung");
+  teamTabs.setAttribute("aria-label", tr("Teams in der Prüfung"));
   review.teams.forEach((summary) => {
     const tab = button(
       listingState.teams[summary.teamIndex],
@@ -287,8 +301,8 @@ function renderReview(round: Api.ListRound) {
     controls.className = "listing-decision-actions";
     for (const [impact, label, className, description] of [
       [1, "+1", "listing-accept", "richtig"],
-      [0, "0", "listing-reject-neutral", "falsch ohne Abzug"],
-      [-1, "−1", "listing-reject", "falsch mit Abzug"],
+      [0, "0", "listing-reject-neutral", tr("falsch ohne Abzug")],
+      [-1, "−1", "listing-reject", tr("falsch mit Abzug")],
     ] as const) {
       const selected = item.decision === impact;
       const control = button(label, `${className}${selected ? " selected" : ""}`, () =>
@@ -296,7 +310,7 @@ function renderReview(round: Api.ListRound) {
       );
       control.setAttribute(
         "aria-label",
-        `${item.text}: ${description}, ${label} ${selected ? "ausgewählt" : "setzen"}`,
+        `${item.text}: ${description}, ${label} ${selected ? tr("ausgewählt") : "setzen"}`,
       );
       control.setAttribute("aria-pressed", String(selected));
       controls.append(control);
@@ -311,24 +325,24 @@ function renderReview(round: Api.ListRound) {
   const next = review.teams[review.teamPosition + 1]?.teamIndex;
   navigation.append(
     button(
-      "← Vorheriges Team",
+      tr("← Vorheriges Team"),
       "secondary-button",
       () => request("review-team", { teamIndex: previous }),
       previous === undefined,
     ),
     button(
-      "Nächstes Team →",
+      tr("Nächstes Team →"),
       "secondary-button",
       () => request("review-team", { teamIndex: next }),
       next === undefined,
     ),
     button(
-      "Prüfung abschliessen",
+      tr("Prüfung abschliessen"),
       "primary-button",
       () => request("finish-review"),
       review.decidedCount < review.total,
     ),
-    button("Runde abbrechen", "danger-button", confirmCancel),
+    button(tr("Runde abbrechen"), "danger-button", confirmCancel),
   );
   panel.append(header, teamTabs, answers, navigation);
   content.replaceChildren(panel);
@@ -354,7 +368,7 @@ function resultTable(round: Api.ListRound) {
       const name = document.createElement("span");
       name.textContent = listingState.teams[result.teamIndex];
       const count = document.createElement("span");
-      count.textContent = `${result.acceptedCount} gültig`;
+      count.textContent = tr("{1} gültig", result.acceptedCount);
       const points = document.createElement("strong");
       points.textContent = `+${formatInteger(result.points)}`;
       row.append(place, name, count, points);
@@ -364,19 +378,19 @@ function resultTable(round: Api.ListRound) {
 }
 
 function renderRanking(round: Api.ListRound) {
-  setStatus(round.phase === "distributed" ? "Punkte wurden verteilt." : "Ergebnisse bereit.");
+  setStatus(round.phase === "distributed" ? tr("Punkte wurden verteilt.") : tr("Ergebnisse bereit."));
   const panel = document.createElement("section");
   panel.className = "listing-result-panel";
   const title = document.createElement("h2");
-  title.textContent = "Rangliste";
+  title.textContent = tr("Rangliste");
   const actions = document.createElement("div");
   actions.className = "listing-actions";
   if (round.phase === "distributed") {
-    actions.append(button("Zurück zu den Aufgaben", "primary-button", () => request("close")));
+    actions.append(button(tr("Zurück zu den Aufgaben"), "primary-button", () => request("close")));
   } else {
     actions.append(
-      button("Punkte verteilen", "primary-button", distribute),
-      button("Runde abbrechen", "danger-button", confirmCancel),
+      button(tr("Punkte verteilen"), "primary-button", distribute),
+      button(tr("Runde abbrechen"), "danger-button", confirmCancel),
     );
   }
   panel.append(title, resultTable(round), actions);

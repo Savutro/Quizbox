@@ -1,3 +1,4 @@
+import { tr } from "../../i18n.js";
 import { setCountdown } from "../../components/timer";
 import type { AnimationContext, SceneContext } from "../../display/modules";
 import { element } from "../../display/dom.js";
@@ -65,7 +66,7 @@ export function ordering(presentation: Presentation, root: HTMLElement, ordering
       content.append(grid);
       screen.append(content);
     } else {
-      content.append(element("p", "", "Macht euch bereit für die nächste Herausforderung."));
+      content.append(element("p", "", tr("Macht euch bereit für die nächste Herausforderung.")));
       screen.append(content);
     }
     return screen;
@@ -82,7 +83,7 @@ export function ordering(presentation: Presentation, root: HTMLElement, ordering
       element(
         "p",
         "display-ordering-connected",
-        `${orderingState.connectedTeamCount} von ${orderingState.teams.length} Teams verbunden`,
+        tr("{1} von {2} Teams verbunden", orderingState.connectedTeamCount, orderingState.teams.length),
       ),
     );
 
@@ -134,10 +135,10 @@ export function ordering(presentation: Presentation, root: HTMLElement, ordering
   });
   const solution = element("section", "display-ordering-column display-ordering-solution");
   solution.style.setProperty("--ordering-count", String(round.revealedItems.length));
-  solution.append(element("h2", "", "Richtige Reihenfolge"));
+  solution.append(element("h2", "", tr("Richtige Reihenfolge")));
   round.revealedItems.forEach((item, slot) => {
     const cell = element("div", `display-ordering-cell${item ? " revealed" : " hidden-answer"}`);
-    cell.append(element("span", "display-ordering-cell-text", item?.text || `Antwort ${slot + 1}`));
+    cell.append(element("span", "display-ordering-cell-text", item?.text || tr("Antwort {1}", slot + 1)));
     solution.append(cell);
   });
   board.append(left, solution, right);

@@ -111,15 +111,22 @@ test("twelve teams fit on the projector with motion reduced", async ({ page }) =
 test("display tries autoplay and respects a manual mute after unlocking", async ({ page }) => {
   await page.addInitScript(() => {
     const play = HTMLMediaElement.prototype.play;
+    let unlocked = false;
+    window.addEventListener(
+      "pointerdown",
+      () => {
+        unlocked = true;
+      },
+      { capture: true, once: true },
+    );
     HTMLMediaElement.prototype.play = function () {
-      if (!navigator.userActivation.hasBeenActive)
-        return Promise.reject(new DOMException("Blocked", "NotAllowedError"));
+      if (!unlocked) return Promise.reject(new DOMException("Blocked", "NotAllowedError"));
       return play.call(this);
     };
   });
   await page.goto("/display");
   const audio = page.locator("#display-audio-unlock");
-  await expect(audio).toHaveText(/Ton aktivieren/);
+  await expect(audio).toHaveText(/Ton aktivieren|Enable sound/);
   await audio.click();
   await expect(audio).toHaveAttribute("aria-pressed", "true");
   await audio.click();

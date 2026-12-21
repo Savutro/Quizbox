@@ -6,14 +6,37 @@ Use lowercase letters, digits and hyphens for variation and instance names. Set 
 
 ## Try the demo
 
-The German demo has four teams and 47 questions. Join **Team Rot** in the [phone view](http://localhost:8000/player) and return to the hub between games.
+The German demo has 47 questions. Join **Team Rot** in the [phone view](http://localhost:8000/player) and return to the hub between games.
 
 | Game | Questions | Try this |
 | --- | ---: | --- |
 | Jeopardy | 25 | Open the buzzer for **Augen auf** at 100. Try **Klang & Musik** at 500 with display audio enabled. |
 | Order Up | 6 | Drag the values or move them with the arrows in **Zahlenfolge**, lock answers and reveal each position. **Am Rhein** includes a solution image. |
 | List It | 6 | Submit colours for **Farben des Regenbogens**, end the timer and review answers. |
-| Sync Up | 10 | Select **Standardverteilung**, **Testspieler hinzufügen** and **Teilnehmerliste sperren**. Start a prompt and press **Testspieler abstimmen lassen** before time runs out. |
+| Sync Up | 10 | Select **Default setup**, **Add test players** and **Lock roster**. Start a prompt and press **Simulate votes** before time runs out. |
+
+## Bilingual questions
+
+Write the main text in the usual fields. To show a second language alongside it, add a `translation` object to the question. Here is a Sync Up example.
+
+```json
+{
+  "id": "late",
+  "prompt": "Who is most likely to be late?",
+  "translation": { "prompt": "Wer kommt am ehesten zu spät?" }
+}
+```
+
+Everyone sees both texts in that order, separated by **·**. You can use any two languages, regardless of the interface setting. Supply your own translations and keep them short enough to read on a phone. Each translated field needs a nonempty original. Omit fields you want to show only once.
+
+| Module | Fields you can translate |
+| --- | --- |
+| Jeopardy | `question`, `answer` and the category’s `name` in its own `translation` object. Both answers appear at reveal. |
+| Order Up | `title`, `prompt`, `items`. Supply one translation per item in the original order. Keep the original names as keys in `itemMaps`. |
+| List It | `title`, `displayCategory`, `prompt` |
+| Sync Up | `prompt` |
+
+See [examples for all four games](../questions.example.json). Keep IDs, scoring, media and time limits on the original question.
 
 ## Media
 

@@ -1,3 +1,4 @@
+import { tr, serverError } from "./i18n.js";
 import type { SessionCommand } from "./generated/session";
 import type { Team, SavedState, HostState, Library, QuizConfig } from "./host/types";
 import { requireString } from "./validation.js";
@@ -61,30 +62,30 @@ const SCORE_HISTORY_GAMES = new Set(GAME_CATALOG.map(({ id }) => id));
 
 export function validateConfig(config: QuizConfig) {
   if (!config || typeof config !== "object" || Array.isArray(config))
-    throw new Error("quiz-config.json muss ein Objekt enthalten.");
+    throw new Error(tr("quiz-config.json muss ein Objekt enthalten."));
   requireString(config.title, "title");
   if (!Array.isArray(config.teams) || !config.teams.length)
-    throw new Error("teams muss mindestens ein Team enthalten.");
+    throw new Error(tr("teams muss mindestens ein Team enthalten."));
   const configuredColors = new Set();
   config.teams.forEach((team, index) => {
     requireString(team?.name, `teams[${index}].name`);
     if (!Number.isInteger(team.startingScore))
-      throw new Error(`teams[${index}].startingScore muss eine Ganzzahl sein.`);
+      throw new Error(tr("teams[{1}].startingScore muss eine Ganzzahl sein.", index));
     if (team.color !== undefined) {
       if (!TEAM_COLORS.some(({ id }) => id === team.color) || configuredColors.has(team.color)) {
-        throw new Error(`teams[${index}].color muss eine eindeutige Teamfarbe sein.`);
+        throw new Error(tr("teams[{1}].color muss eine eindeutige Teamfarbe sein.", index));
       }
       configuredColors.add(team.color);
     }
   });
   if (!config.games || typeof config.games !== "object" || Array.isArray(config.games)) {
-    throw new Error("games muss ein Objekt sein.");
+    throw new Error(tr("games muss ein Objekt sein."));
   }
   const supportedGameIds = new Set(GAME_CATALOG.map(({ id }) => id));
   const gameIds = Object.keys(config.games);
-  if (!gameIds.length) throw new Error("games muss mindestens ein Spiel enthalten.");
+  if (!gameIds.length) throw new Error(tr("games muss mindestens ein Spiel enthalten."));
   const unknownGame = gameIds.find((id) => !supportedGameIds.has(id));
-  if (unknownGame) throw new Error(`games enthält ein unbekanntes Spiel: ${unknownGame}.`);
+  if (unknownGame) throw new Error(tr("games enthält ein unbekanntes Spiel: {1}.", unknownGame));
 
   for (const id of gameIds) validators["./games/" + id + "/config.ts"].validate(config);
   return config;
@@ -92,23 +93,23 @@ export function validateConfig(config: QuizConfig) {
 
 function validateSavedState(saved: SavedState) {
   if (!saved || typeof saved !== "object" || saved.version !== 7)
-    throw new Error("Das gespeicherte Spiel hat ein nicht unterstütztes Format.");
+    throw new Error(tr("Das gespeicherte Spiel hat ein nicht unterstütztes Format."));
   if (typeof saved.gameStarted !== "boolean")
-    throw new Error("Im gespeicherten Spiel fehlen erforderliche Felder.");
+    throw new Error(tr("Im gespeicherten Spiel fehlen erforderliche Felder."));
   if (!Number.isInteger(saved.revision) || saved.revision < 1)
-    throw new Error("Das gespeicherte Spiel hat eine ungültige Revision.");
+    throw new Error(tr("Das gespeicherte Spiel hat eine ungültige Revision."));
   if (!Array.isArray(saved.teams) || !saved.teams.length)
-    throw new Error("Das gespeicherte Spiel muss mindestens ein Team enthalten.");
+    throw new Error(tr("Das gespeicherte Spiel muss mindestens ein Team enthalten."));
   saved.teams.forEach((team) => {
     if (!team || typeof team.name !== "string" || !Number.isInteger(team.score))
-      throw new Error("Das gespeicherte Spiel enthält ein ungültiges Team.");
+      throw new Error(tr("Das gespeicherte Spiel enthält ein ungültiges Team."));
   });
   for (const module of progressModules) module.validate(saved, runtime.config);
   if (
     !Array.isArray(saved.appliedAwards) ||
     saved.appliedAwards.some((id) => typeof id !== "string" || !id)
   ) {
-    throw new Error("Das gespeicherte Spiel enthält ungültige Punktevergaben.");
+    throw new Error(tr("Das gespeicherte Spiel enthält ungültige Punktevergaben."));
   }
   if (
     !Array.isArray(saved.analyticsEvents) ||
@@ -123,14 +124,14 @@ function validateSavedState(saved: SavedState) {
         !event.type,
     )
   ) {
-    throw new Error("Das gespeicherte Spiel enthält ungültige Analysedaten.");
+    throw new Error(tr("Das gespeicherte Spiel enthält ungültige Analysedaten."));
   }
   const savedColors = saved.teams.map(({ color }) => color);
   if (
     savedColors.some((color) => !TEAM_COLORS.some(({ id }) => id === color)) ||
     savedColors.length !== new Set(savedColors).size
   ) {
-    throw new Error("Das gespeicherte Spiel enthält ungültige Teamfarben.");
+    throw new Error(tr("Das gespeicherte Spiel enthält ungültige Teamfarben."));
   }
   if (
     !Array.isArray(saved.scoreHistory) ||
@@ -145,14 +146,14 @@ function validateSavedState(saved: SavedState) {
           (!SCORE_HISTORY_GAMES.has(entry.game) || !hasConfiguredGame(runtime.config, entry.game))),
     )
   ) {
-    throw new Error("Das gespeicherte Spiel enthält einen ungültigen Punkteverlauf.");
+    throw new Error(tr("Das gespeicherte Spiel enthält einen ungültigen Punkteverlauf."));
   }
   if (
     saved.scoreHistoryGame !== null &&
     (!SCORE_HISTORY_GAMES.has(saved.scoreHistoryGame) ||
       !hasConfiguredGame(runtime.config, saved.scoreHistoryGame))
   ) {
-    throw new Error("Das gespeicherte Spiel enthält einen ungültigen Spielkontext.");
+    throw new Error(tr("Das gespeicherte Spiel enthält einen ungültigen Spielkontext."));
   }
   if (
     !Array.isArray(saved.shownRuleGameIds) ||
@@ -161,7 +162,7 @@ function validateSavedState(saved: SavedState) {
       (gameId) => !SCORE_HISTORY_GAMES.has(gameId) || !hasConfiguredGame(runtime.config, gameId),
     )
   ) {
-    throw new Error("Das gespeicherte Spiel enthält ungültige Regelanzeigen.");
+    throw new Error(tr("Das gespeicherte Spiel enthält ungültige Regelanzeigen."));
   }
   const revealVisitedGameIds = saved.revealVisitedGameIds ?? [];
   if (
@@ -171,10 +172,10 @@ function validateSavedState(saved: SavedState) {
       (gameId) => !SCORE_HISTORY_GAMES.has(gameId) || !hasConfiguredGame(runtime.config, gameId),
     )
   ) {
-    throw new Error("Das gespeicherte Spiel enthält ungültige Kategorieanzeigen.");
+    throw new Error(tr("Das gespeicherte Spiel enthält ungültige Kategorieanzeigen."));
   }
   if (!saved.scoreHistory.at(-1)!.scores.every((score, index) => score === saved.teams[index].score)) {
-    throw new Error("Der letzte Punkteverlauf stimmt nicht mit dem aktuellen Punktestand überein.");
+    throw new Error(tr("Der letzte Punkteverlauf stimmt nicht mit dem aktuellen Punktestand überein."));
   }
   return { ...saved, revealVisitedGameIds };
 }
@@ -183,7 +184,7 @@ async function loadSavedState(): Promise<HostState["savedState"]> {
   const response = await hostFetch("/api/v1/session", { cache: "no-store" });
   if (response.status === 404) return null;
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) return { invalid: true, error: payload.error || `HTTP ${response.status}` };
+  if (!response.ok) return { invalid: true, error: serverError(payload.error) || `HTTP ${response.status}` };
   try {
     return validateSavedState(payload);
   } catch (error) {
@@ -192,8 +193,12 @@ async function loadSavedState(): Promise<HostState["savedState"]> {
 }
 
 export async function loadQuizConfig(configUrl: string) {
-  const response = await fetch(configUrl, { cache: "no-store" });
-  if (!response.ok) throw new Error(`${configUrl} konnte nicht geladen werden (HTTP ${response.status}).`);
+  const url = new URL(configUrl, location.href);
+  url.searchParams.set("view", "play");
+  const response = await fetch(url, { cache: "no-store" });
+  if (response.status === 400) throw new Error((await response.json()).error);
+  if (!response.ok)
+    throw new Error(tr("{1} konnte nicht geladen werden (HTTP {2}).", configUrl, response.status));
   const config = validateConfig(await response.json());
   const configLocation = new URL(configUrl, window.location.href);
   const resolveAssets = (value: unknown) => {
@@ -212,7 +217,7 @@ export async function loadQuizConfig(configUrl: string) {
 export async function loadQuizLibrary(): Promise<Library> {
   const response = await fetch("/api/v1/library", { cache: "no-store" });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+  if (!response.ok) throw new Error(serverError(payload.error) || `HTTP ${response.status}`);
   runtime.library = payload;
   return payload;
 }
@@ -230,15 +235,17 @@ export function commitSession(command: Intent<SessionCommand>) {
   const operation = saveChain
     .catch(() => undefined)
     .then(async () => {
-      if (instance !== runtime.library?.activeInstanceName) throw new Error("Spielstand wurde gewechselt.");
+      if (instance !== runtime.library?.activeInstanceName)
+        throw new Error(tr("Spielstand wurde gewechselt."));
       const payload: SessionCommand = { ...command, revision: runtime.revision };
       const response = await hostCommand("session", payload);
       const result = await response.json();
       if (!response.ok) {
         if (response.status === 409) location.reload();
-        throw new Error(result.error || "Speichern fehlgeschlagen");
+        throw new Error(serverError(result.error) || tr("Speichern fehlgeschlagen"));
       }
-      if (instance !== runtime.library?.activeInstanceName) throw new Error("Spielstand wurde gewechselt.");
+      if (instance !== runtime.library?.activeInstanceName)
+        throw new Error(tr("Spielstand wurde gewechselt."));
       const saved = validateSavedState(result.state);
       runtime.savedState = saved;
       runtime.revision = saved.revision;
@@ -271,7 +278,7 @@ export async function deleteSavedState() {
   const response = await hostCommand("reset", {});
   if (!response.ok) {
     const detail = await response.json().catch(() => ({}));
-    throw new Error(detail.error || `HTTP ${response.status}`);
+    throw new Error(serverError(detail.error) || `HTTP ${response.status}`);
   }
   runtime.savedState = null;
 }
@@ -290,7 +297,7 @@ export function startRuntime(teams: Team[]) {
 
 export function resumeRuntime(teams: Team[]) {
   const saved = runtime.savedState;
-  if (!saved || saved.invalid) throw new Error("Ungültiger Spielstand.");
+  if (!saved || saved.invalid) throw new Error(tr("Ungültiger Spielstand."));
   runtime.teams = teams.map((team) => ({ ...team }));
   for (const module of progressModules) module.restore(saved);
   runtime.gameStarted = saved.gameStarted;
@@ -308,7 +315,7 @@ export function hasShownGameRules(gameId: string) {
 
 export function markGameRulesShown(gameId: string) {
   if (!SCORE_HISTORY_GAMES.has(gameId) || !hasConfiguredGame(runtime.config, gameId)) {
-    throw new Error("Die Regeln gehören zu keinem verfügbaren Spiel.");
+    throw new Error(tr("Die Regeln gehören zu keinem verfügbaren Spiel."));
   }
   runtime.shownRuleGameIds.add(gameId);
 }

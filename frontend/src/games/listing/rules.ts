@@ -1,3 +1,4 @@
+import { tr } from "../../i18n.js";
 import { element } from "../../display/dom";
 import { formatInteger } from "../../format-number";
 import type { QuizConfig } from "../../host/types";
@@ -6,18 +7,22 @@ export function rules(gameId: string, title: string, config: QuizConfig) {
   const points = listingPlacementPoints(config.teams.length);
   const graphic = {
     kind: "podium",
-    label: "Platzierungspunkte",
+    label: tr("Platzierungspunkte"),
     points,
-    note: "Bei Gleichstand werden die Punkte aller gemeinsam belegten Plätze zusammengezählt und gleichmässig geteilt.",
+    note: tr(
+      "Bei Gleichstand werden die Punkte aller gemeinsam belegten Plätze zusammengezählt und gleichmässig geteilt.",
+    ),
   };
   return {
     gameId,
     title,
-    summary: "Sammelt als Team möglichst viele unterschiedliche, gültige Begriffe.",
+    summary: tr("Sammelt als Team möglichst viele unterschiedliche, gültige Begriffe."),
     steps: [
-      "Gebt eure Begriffe vor Ablauf der Zeit auf dem Team-Handy ein.",
-      "Doppelte Begriffe zählen nur einmal; ungültige Antworten können abgelehnt oder mit einem Minuspunkt gewertet werden.",
-      "Die Teams werden nach der Zahl ihrer gültigen Begriffe platziert.",
+      tr("Gebt eure Begriffe vor Ablauf der Zeit auf dem Team-Handy ein."),
+      tr(
+        "Doppelte Begriffe zählen nur einmal; ungültige Antworten können abgelehnt oder mit einem Minuspunkt gewertet werden.",
+      ),
+      tr("Die Teams werden nach der Zahl ihrer gültigen Begriffe platziert."),
     ],
     graphic: {
       kind: graphic.kind,

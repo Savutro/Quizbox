@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 import { setCountdown } from "./components/timer";
 import type { Team } from "./host/types";
 import type * as Api from "./contracts";
@@ -67,7 +68,7 @@ const logoImage = retryingLogo;
 
 function scoreboard(teams: Team[]) {
   const board = element("aside", "display-scoreboard");
-  board.setAttribute("aria-label", "Punktestände der Teams");
+  board.setAttribute("aria-label", tr("Punktestände der Teams"));
   teams.forEach((team, teamIndex) => {
     const rank = 1 + teams.filter((candidate) => candidate.score > team.score).length;
     const card = element("section", `display-team rank-${rank}`);
@@ -128,8 +129,12 @@ function teamLobby() {
   const screen = element("section", "display-screen display-team-lobby");
   const heading = element("header", "display-team-lobby-heading");
   heading.append(
-    element("h1", "", "Teams erstellen und beitreten"),
-    element("p", "", `${teamLobbyState?.teams?.length || 0} von ${teamLobbyState?.maxTeams || 12} Teams`),
+    element("h1", "", tr("Teams erstellen und beitreten")),
+    element(
+      "p",
+      "",
+      tr("{1} von {2} Teams", teamLobbyState?.teams?.length || 0, teamLobbyState?.maxTeams || 12),
+    ),
   );
   const join = element("aside", "display-team-lobby-join");
   const code = element("div", "display-team-lobby-qr");
@@ -140,9 +145,9 @@ function teamLobby() {
     cellSize: 10,
     margin: 14,
     scalable: true,
-    title: "QR-Code für Quizspieler",
+    title: tr("QR-Code für Quizspieler"),
   });
-  join.append(element("h2", "", "QR-Code scannen"), code, element("p", "", presentation.joinUrl));
+  join.append(element("h2", "", tr("QR-Code scannen")), code, element("p", "", presentation.joinUrl));
   const roster = element("main", "display-team-lobby-roster");
   if (teamLobbyState?.teams?.length) {
     teamLobbyState.teams.forEach((team, index) => {
@@ -151,12 +156,12 @@ function teamLobby() {
       card.classList.toggle("fresh-activity", highlightedLobbyTeamIds.has(team.id));
       card.append(
         element("strong", "", team.name),
-        element("span", "", `${team.memberCount} ${team.memberCount === 1 ? "Handy" : "Handys"}`),
+        element("span", "", `${team.memberCount} ${team.memberCount === 1 ? tr("Handy") : tr("Handys")}`),
       );
       roster.append(card);
     });
   } else {
-    roster.append(element("p", "display-team-lobby-empty", "Noch keine Teams vorhanden"));
+    roster.append(element("p", "display-team-lobby-empty", tr("Noch keine Teams vorhanden")));
   }
   screen.append(heading, join, roster);
   return screen;
@@ -238,8 +243,7 @@ function syncCues(previous: typeof liveSnapshot | undefined, next: typeof liveSn
   const before = previous.presentation;
   const after = next.presentation;
   if (before.screen !== after.screen) {
-    if (before.screen === "hub" && (displayModule(after.screen) || after.screen === "rules-example"))
-      playCue("select");
+    if (before.screen === "hub" && displayModule(after.screen)) playCue("select");
     return;
   }
   if (after.screen === "team-lobby" && highlightedLobbyTeamIds.size) playCue("join");
@@ -270,14 +274,14 @@ function updateAudioButton() {
   audioUnlock.hidden = false;
   audioUnlock.classList.toggle("needs-interaction", audioInteractionRequired);
   audioUnlock.textContent = audioInteractionRequired
-    ? "🔊 Ton aktivieren"
+    ? tr("🔊 Ton aktivieren")
     : displayAudioEnabled
-      ? "🔊 Audio an"
-      : "🔇 Audio aus";
+      ? tr("🔊 Audio an")
+      : tr("🔇 Audio aus");
   audioUnlock.setAttribute("aria-pressed", String(displayAudioEnabled));
   audioUnlock.title = displayAudioEnabled
-    ? "Gesamtes Display-Audio ausschalten"
-    : "Gesamtes Display-Audio einschalten";
+    ? tr("Gesamtes Display-Audio ausschalten")
+    : tr("Gesamtes Display-Audio einschalten");
 }
 
 async function executeSceneAudio(command: Api.AudioCommand | null) {
@@ -433,15 +437,15 @@ function victory() {
     );
     screen.append(confetti);
   }
-  screen.append(element("h1", "", "Endstand"));
+  screen.append(element("h1", "", tr("Endstand")));
   const standings = element("div", "display-standing-reveals");
   const podium = element("div", "display-podium");
   presentation.steps.forEach((step, index) => {
     if (step.kind === "standing") {
       const row = element("div", `display-standing${index < presentation.revealedCount ? " revealed" : ""}`);
       row.append(
-        document.createTextNode(`Platz ${step.rank}: ${step.names} `),
-        element("span", "display-standing-score", `${formatInteger(step.score)} Punkte`),
+        document.createTextNode(tr("Platz {1}: {2} ", step.rank, step.names)),
+        element("span", "display-standing-score", tr("{1} Punkte", formatInteger(step.score))),
       );
       standings.append(row);
     } else {
@@ -452,7 +456,7 @@ function victory() {
       place.append(
         element("div", "display-podium-rank", String(step.rank)),
         element("div", "display-podium-names", step.names),
-        element("div", "display-podium-score", `${formatInteger(step.score)} Punkte`),
+        element("div", "display-podium-score", tr("{1} Punkte", formatInteger(step.score))),
       );
       podium.append(place);
     }
@@ -505,7 +509,6 @@ function sceneKey() {
 
 function renderImmediately() {
   if (!presentation) return;
-  document.title = "Quizbox — Publikumsansicht";
   document.body.classList.toggle(
     "with-scoreboard",
     !!displayModule(presentation.screen) || ["hub", "rules-example"].includes(presentation.screen),
@@ -538,10 +541,10 @@ function renderImmediately() {
       cellSize: 10,
       margin: 16,
       scalable: true,
-      title: "QR-Code für Quizspieler",
+      title: tr("QR-Code für Quizspieler"),
     });
     card.append(
-      element("h1", "", "Mit dem Handy teilnehmen"),
+      element("h1", "", tr("Mit dem Handy teilnehmen")),
       code,
       element("p", "", presentation.joinOverlay.joinUrl),
     );
@@ -810,7 +813,9 @@ function receivePresentation(nextPresentation: Api.Presentation) {
 }
 
 function setDisplayConnection(connected: boolean) {
-  connection.textContent = connected ? "Verbunden" : "Verbindung zur Spielleitung wird wiederhergestellt…";
+  connection.textContent = connected
+    ? tr("Verbunden")
+    : tr("Verbindung zur Spielleitung wird wiederhergestellt…");
   connection.classList.toggle("connected", connected);
 }
 

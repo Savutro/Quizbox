@@ -10,16 +10,6 @@
       "name": "Team Blau",
       "startingScore": 0,
       "color": "cyan"
-    },
-    {
-      "name": "Die Gipfelstürmer",
-      "startingScore": 0,
-      "color": "sun"
-    },
-    {
-      "name": "Die Nachteulen",
-      "startingScore": 0,
-      "color": "green"
     }
   ],
   "games": {

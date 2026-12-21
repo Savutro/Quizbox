@@ -19,11 +19,14 @@ const musicDefinitions: Record<string, [string, number]> = {
   tension: ["assets/Sounds/tension.mp3", 0.2],
 };
 
+// Match the measured loudness of each loop to the selection music.
+const loopVolumes: Record<string, number> = { jeopardy: 0.184, listing: 0.197, ordering: 0.231, sync: 0.184 };
 // The directory is the game ID, just as it is for display modules.
 for (const [path, src] of Object.entries(
   import.meta.glob<string>("./games/*/music.mp3", { eager: true, import: "default", query: "?url" }),
 )) {
-  musicDefinitions["game:" + path.split("/")[2]] = [src, 0.16];
+  const id = path.split("/")[2];
+  musicDefinitions["game:" + id] = [src, loopVolumes[id] ?? 0.16];
 }
 
 export function gameMusic(id: string) {
@@ -63,8 +66,8 @@ let channelSettings = {
 };
 let desiredMusicMode = "silent";
 let musicDuck = 1;
-const MUSIC_FADE_MS = 1250;
-const CLIP_FADE_MS = 240;
+const MUSIC_FADE_MS = 1600;
+const CLIP_FADE_MS = 280;
 
 function reportFailure(error: unknown) {
   if (error instanceof Error && error.name === "AbortError") return;
@@ -123,7 +126,8 @@ function fadeMusic(mode: string, duration = MUSIC_FADE_MS) {
     () => generation === fadeGeneration,
     (progress) => {
       // Interpolate power instead of amplitude to avoid a dip at the midpoint.
-      const mix = Math.sin((progress * Math.PI) / 2) ** 2;
+      const phase = progress * progress * (3 - 2 * progress);
+      const mix = Math.sin((phase * Math.PI) / 2) ** 2;
       for (const { track, from, to } of tracks) {
         track.audio.volume = Math.sqrt((1 - mix) * from * from + mix * to * to);
         if (progress === 1 && to === 0) stopMusicTrack(track);

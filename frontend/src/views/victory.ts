@@ -1,3 +1,4 @@
+import { tr } from "../i18n.js";
 import { state, saveState } from "../store.js";
 import { formatInteger } from "../format-number.js";
 import { publishScoreHistory, publishVictory } from "../presentation-host.js";
@@ -44,11 +45,12 @@ export async function mount(root: HTMLElement) {
       const row = document.createElement("div");
       row.className = "standing-reveal";
       const names = teams.map((team) => team.name).join(" & ");
-      row.innerHTML = `<span>Platz ${rank}: </span>`;
-      row.firstElementChild!.append(document.createTextNode(names));
+      const title = document.createElement("span");
+      title.textContent = tr("Platz {1}: {2}", rank, names);
+      row.append(title);
       const score = document.createElement("span");
       score.className = "standing-score";
-      score.textContent = ` ${formatInteger(teams[0].score)} Punkte`;
+      score.textContent = tr(" {1} Punkte", formatInteger(teams[0].score));
       row.append(score);
       reveals.append(row);
       steps.push(row);
@@ -69,7 +71,7 @@ export async function mount(root: HTMLElement) {
     names.textContent = teams.map((team) => team.name).join(" & ");
     const score = document.createElement("div");
     score.className = "podium-score";
-    score.textContent = `${formatInteger(teams[0].score)} Punkte`;
+    score.textContent = tr("{1} Punkte", formatInteger(teams[0].score));
     place.append(number, names, score);
     podium.append(place);
     steps.push(place);
@@ -93,16 +95,19 @@ export async function mount(root: HTMLElement) {
     clearTimeout(statusTimer);
     exportStatus.hidden = false;
     exportRetry.hidden = true;
-    exportStatusText.textContent = "Endspiel-Export wird gespeichert …";
+    exportStatusText.textContent = tr("Endspiel-Export wird gespeichert …");
     try {
       const result = await exportFinalResults(state.teams, state.scoreHistory, gameIds);
-      exportStatusText.textContent = `${result.created ? "Export gespeichert" : "Export bereits vorhanden"}: ${result.directory}`;
+      exportStatusText.textContent = `${result.created ? tr("Export gespeichert") : tr("Export bereits vorhanden")}: ${result.directory}`;
       statusTimer = window.setTimeout(() => {
         exportStatus.hidden = true;
       }, 9000);
     } catch (error) {
       console.error("Could not export final results:", error);
-      exportStatusText.textContent = `Export fehlgeschlagen: ${error instanceof Error ? error.message : String(error)}`;
+      exportStatusText.textContent = tr(
+        "Export fehlgeschlagen: {1}",
+        error instanceof Error ? error.message : String(error),
+      );
       exportRetry.hidden = false;
     } finally {
       exportRunning = false;
@@ -125,7 +130,7 @@ export async function mount(root: HTMLElement) {
     podium.hidden = !onPodium;
     view.querySelector<HTMLElement>(":scope > h1")!.hidden = !onPodium;
     chart.hidden = onPodium;
-    pageIndicator.textContent = onPodium ? "Endstand" : "Punkteverlauf";
+    pageIndicator.textContent = onPodium ? tr("Endstand") : tr("Punkteverlauf");
     previousButton.disabled = onPodium;
     nextButton.disabled = showingChart;
   }

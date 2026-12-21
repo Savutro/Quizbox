@@ -284,3 +284,32 @@ func TestFailedPlayerBatchCanRetry(t *testing.T) {
 		t.Fatal("retry failed")
 	}
 }
+
+func TestLanguagePreference(t *testing.T) {
+	a := setup(t)
+	const path = "/api/v1/language"
+	check := func(a *App, want string) {
+		t.Helper()
+		w := request(a, "GET", path, "", false)
+		if w.Code != 200 || strings.TrimSpace(w.Body.String()) != `"`+want+`"` || a.liveSnapshot(game.Viewer{Role: "player"})["language"] != want {
+			t.Fatalf("expected %s, got %d %s", want, w.Code, w.Body)
+		}
+	}
+	check(a, "en")
+	if w := request(a, "POST", path, `"de"`, false); w.Code != 403 {
+		t.Fatal(w.Code)
+	}
+	if w := request(a, "POST", path, `"xx"`, true); w.Code != 400 {
+		t.Fatal(w.Code)
+	}
+	check(a, "en")
+	if w := request(a, "POST", path, `"it"`, true); w.Code != 200 {
+		t.Fatal(w.Code)
+	}
+	check(a, "it")
+	restored, err := New(a.lib.Root, fstest.MapFS{}, a.defs, "192.168.1.11", 8000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check(restored, "it")
+}

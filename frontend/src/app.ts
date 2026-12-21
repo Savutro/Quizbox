@@ -1,3 +1,4 @@
+import { tr, localizeTemplate } from "./i18n.js";
 import { subscribeHostState } from "./host/live-state.js";
 import type { Route } from "./host/types";
 import {
@@ -74,13 +75,14 @@ export function navigate(name: string) {
 }
 
 function requestEndGame() {
-  if (window.confirm("Spiel wirklich beenden und den Endstand anzeigen?")) navigate("victory");
+  if (window.confirm(tr("Spiel wirklich beenden und den Endstand anzeigen?"))) navigate("victory");
 }
 
 function renderError(error: unknown) {
   setScoreboard("hidden");
   hostControls.hidden = true;
   app.innerHTML = `<section class="status-screen"><div class="panel"><h1>Quizfehler</h1><p class="error-message"></p></div></section>`;
+  localizeTemplate(app);
   app.querySelector(".error-message")!.textContent = String(error);
 }
 
@@ -94,7 +96,7 @@ async function showGameRules(gameId: string, automatic = false) {
   const model = buildGameRules(gameId, state.config);
   app.replaceChildren(
     renderGameRules(model, {
-      actionLabel: automatic ? "Spiel starten" : "Zurück zum Spiel",
+      actionLabel: automatic ? tr("Spiel starten") : tr("Zurück zum Spiel"),
       onBack: () => navigate("hub"),
       onShowExample: () => publishRulesExample(model.graphic),
       onAction: async (trigger: HTMLButtonElement) => {
@@ -108,7 +110,7 @@ async function showGameRules(gameId: string, automatic = false) {
           await renderRoute();
         } catch (error) {
           if (automatic && !wasShown) forgetGameRules(gameId);
-          window.alert(`Die Spielregeln konnten nicht bestätigt werden: ${String(error)}`);
+          window.alert(tr("Die Spielregeln konnten nicht bestätigt werden: {1}", String(error)));
           trigger.disabled = false;
         }
       },
@@ -154,6 +156,7 @@ async function renderRoute() {
     const template = await loadTemplate(route.template);
     if (thisNavigation !== navigationId) return;
     app.innerHTML = template;
+    localizeTemplate(app);
     const result = await route.controller.mount(app, {
       navigate,
       showRules: () => showGameRules(route.gameId!, false),
@@ -220,28 +223,28 @@ try {
 
 window.addEventListener("quiz-save-error", (event) => {
   if (event instanceof CustomEvent)
-    window.alert("Spielstand konnte nicht gespeichert werden. " + event.detail);
+    window.alert(tr("Spielstand konnte nicht gespeichert werden. ") + event.detail);
 });
 
 const stageStatus = document.querySelector<HTMLElement>("#stage-status")!;
 const scenes: Record<string, string> = {
-  standby: "Bereit",
+  standby: tr("Bereit"),
   "jeopardy-board": "Jeopardy",
-  "jeopardy-question": "Frage",
-  hub: "Spielauswahl",
-  "team-lobby": "Teams",
-  "rules-example": "Regeln",
-  "score-history": "Punkteverlauf",
-  victory: "Finale",
-  intro: "Intro",
-  lobby: "Lobby",
-  statistics: "Statistik",
+  "jeopardy-question": tr("Frage"),
+  hub: tr("Spielauswahl"),
+  "team-lobby": tr("Teams"),
+  "rules-example": tr("Regeln"),
+  "score-history": tr("Punkteverlauf"),
+  victory: tr("Finale"),
+  intro: tr("Intro"),
+  lobby: tr("Lobby"),
+  statistics: tr("Statistik"),
 };
 subscribeHostState(
   "presentation",
   (stage) => {
     if (stage)
-      stageStatus.textContent = scenes[stage.screen] ?? gameDefinition(stage.screen)?.label ?? "Live";
+      stageStatus.textContent = scenes[stage.screen] ?? gameDefinition(stage.screen)?.label ?? tr("Live");
   },
   (online) => {
     stageStatus.dataset.online = String(online);

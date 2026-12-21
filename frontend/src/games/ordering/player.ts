@@ -1,3 +1,4 @@
+import { tr } from "../../i18n.js";
 import { setCountdown } from "../../components/timer";
 import type * as Api from "../../contracts";
 import type { PlayerContext, PlayerView } from "../../player/modules";
@@ -143,11 +144,11 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"ordering">): Player
         order,
       });
       if (payload.state) orderingState = payload.state;
-      confirmStatus(orderingStatus, "✓ Gespeichert");
+      confirmStatus(orderingStatus, tr("✓ Gespeichert"));
     } catch (error) {
       orderingStatus.textContent =
         (error instanceof Error ? error.message : String(error)) ||
-        "Die Spielleitung konnte nicht erreicht werden.";
+        tr("Die Spielleitung konnte nicht erreicht werden.");
       haptic([80, 40, 80]);
     }
     render();
@@ -158,7 +159,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"ordering">): Player
     orderingStep.classList.remove("is-preview");
     orderingTeam.textContent = orderingState.teams[selectedTeamIndex!] || "";
     orderingTitle.textContent = round.title;
-    orderingPrompt.textContent = "";
+    orderingPrompt.textContent = round.phase === "active" ? round.prompt : "";
     const active = round.phase === "active";
     orderingCountdown.hidden = !active;
     orderingList.hidden = !active;
@@ -168,7 +169,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"ordering">): Player
       return;
     }
     if (activeDrag) return;
-    if (orderingStatus.textContent === "Die Aufgabe ist noch nicht freigegeben.")
+    if (orderingStatus.textContent === tr("Die Aufgabe ist noch nicht freigegeben."))
       orderingStatus.textContent = "";
     orderingList.classList.remove("saving", "locked-pending");
     orderingCountdown.dataset.deadline = String(round.deadlineAt);
@@ -180,7 +181,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"ordering">): Player
       const row = document.createElement("li");
       row.className = "ordering-phone-item";
       row.dataset.index = String(index);
-      row.setAttribute("aria-label", `${text.get(id)}. Zum Umsortieren ziehen.`);
+      row.setAttribute("aria-label", tr("{1}. Zum Umsortieren ziehen.", text.get(id)));
       const label = document.createElement("span");
       label.className = "ordering-item-text";
       label.textContent = text.get(id) ?? "";
@@ -188,7 +189,10 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"ordering">): Player
       for (const direction of [-1, 1]) {
         const button = document.createElement("button");
         button.textContent = direction < 0 ? "↑" : "↓";
-        button.setAttribute("aria-label", label.textContent + (direction < 0 ? " nach oben" : " nach unten"));
+        button.setAttribute(
+          "aria-label",
+          label.textContent + (direction < 0 ? tr(" nach oben") : tr(" nach unten")),
+        );
         const destination = index + direction;
         button.disabled = destination < 0 || destination >= order.length;
         button.addEventListener("click", () => submitOrder(moveOrder(order, index, destination)));
@@ -252,7 +256,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"ordering">): Player
       const locked = orderingState?.round?.phase === "active" && snapshot.ordering.round?.phase !== "active";
       receiveOrderingState(snapshot.ordering, false);
       render();
-      if (locked) confirmStatus(orderingStatus, "✓ Reihenfolge gesperrt", true);
+      if (locked) confirmStatus(orderingStatus, tr("✓ Reihenfolge gesperrt"), true);
     },
     tick() {
       if (orderingState?.round?.phase === "active") {

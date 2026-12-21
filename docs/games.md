@@ -64,6 +64,8 @@ For automatic awards, implement `game.Scorable`. The embedded round supplies `Ro
 
 ## 3. Add the three browser views
 
+Add interface copy to [messages.ts](../frontend/src/messages.ts) using German keys and English, French and Italian translations. Call `tr("…")` in TypeScript. Static templates are localized before mounting. Keep player input and quiz content out of the UI dictionary. [Playable](../internal/quiz/content.go) expands translated question fields for both Go and the host. Extend its field list for new content types.
+
 Create `frontend/src/games/trivia/`. Vite discovers these files at build time.
 
 | File | What to implement |

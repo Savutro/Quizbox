@@ -27,6 +27,7 @@ import (
 )
 
 type App struct {
+	language        string
 	config          quiz.Config
 	presence        uint64
 	presencePending bool
@@ -45,6 +46,10 @@ func New(root string, web fs.FS, defs game.Registry, ip string, port int) (*App,
 	a := &App{defs: defs, lib: library.Library{Root: root}, clients: map[*client]bool{}, files: http.FileServerFS(web), now: time.Now}
 	if err := os.MkdirAll(a.lib.Dir(""), 0755); err != nil {
 		return nil, err
+	}
+	a.language = "en"
+	if pref, _ := os.ReadFile(filepath.Join(root, "language.txt")); validLanguage(string(pref)) {
+		a.language = string(pref)
 	}
 	data, _ := os.ReadFile(a.lib.Selection())
 	if err := a.activate(strings.TrimSpace(string(data))); err != nil {
@@ -88,6 +93,13 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Forbidden", 403)
 		return
 	}
+	if path == "/api/v1/language" && r.Method == "GET" {
+		a.mu.Lock()
+		language := a.language
+		a.mu.Unlock()
+		respond(w, 200, language)
+		return
+	}
 	if path == "/api/v1/live" {
 		a.live(w, r, local)
 		return
@@ -119,6 +131,21 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		defer root.Close()
+		if local && strings.HasSuffix(file, "/quiz-config.json") && r.URL.Query().Get("view") == "play" {
+			raw, err := fs.ReadFile(root.FS(), file)
+			if err != nil {
+				http.NotFound(w, r)
+				return
+			}
+			data, err := quiz.Playable(raw)
+			if err != nil {
+				failure(w, 400, err)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.Write(data)
+			return
+		}
 		http.ServeFileFS(w, r, root.FS(), file)
 		return
 	}
@@ -132,7 +159,7 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		r.URL.Path += ".html"
 	case "/player.html", "/display.html":
 	default:
-		if !fs.ValidPath(strings.TrimPrefix(path, "/")) || (!local && (!strings.HasPrefix(path, "/assets/") || strings.HasPrefix(path, "/assets/host-"))) {
+		if !fs.ValidPath(strings.TrimPrefix(path, "/")) || (!local && !strings.HasPrefix(path, "/fonts/") && (!strings.HasPrefix(path, "/assets/") || strings.HasPrefix(path, "/assets/host-"))) {
 			http.NotFound(w, r)
 			return
 		}
@@ -217,6 +244,19 @@ func (a *App) api(w http.ResponseWriter, r *http.Request, local bool) {
 		return
 	}
 	switch r.URL.Path {
+	case "/api/v1/language":
+		var lang string
+		if json.Unmarshal(data, &lang) != nil || !validLanguage(lang) {
+			failure(w, 400, game.Invalid)
+			return
+		}
+		if err := storage.AtomicWrite(filepath.Join(a.lib.Root, "language.txt"), []byte(lang)); err != nil {
+			failure(w, 500, err)
+			return
+		}
+		a.language = lang
+		a.broadcast()
+		respond(w, 200, lang)
 	case "/api/v1/instances":
 		var create struct{ Name, VariationID string }
 		if json.Unmarshal(data, &create) != nil {
@@ -318,4 +358,8 @@ func (a *App) instance(w http.ResponseWriter, r *http.Request) {
 	}
 	a.broadcast()
 	respond(w, 200, a.lib.List())
+}
+
+func validLanguage(lang string) bool {
+	return lang == "en" || lang == "de" || lang == "fr" || lang == "it"
 }

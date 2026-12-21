@@ -1,3 +1,4 @@
+import { tr } from "../../i18n.js";
 import type * as Api from "../../contracts";
 import type { PlayerContext, PlayerView } from "../../player/modules";
 import { haptic } from "../../player/feedback";
@@ -25,9 +26,9 @@ export function renderBuzzer(
   status.textContent = "";
   if (!enabled) button.textContent = "INAKTIV";
   else if (registered) {
-    button.textContent = index === 0 ? "ERSTER!" : "#" + (index + 1);
-    status.textContent = "Euer Team ist Nummer " + (index + 1) + " in der Buzzer-Reihenfolge.";
-  } else button.textContent = submitting ? "WIRD GESENDET" : "BUZZ";
+    button.textContent = index === 0 ? tr("ERSTER!") : "#" + (index + 1);
+    status.textContent = tr("Euer Team ist Nummer ") + (index + 1) + tr(" in der Buzzer-Reihenfolge.");
+  } else button.textContent = submitting ? tr("WIRD GESENDET") : "BUZZ";
 }
 export const screens = ["jeopardy-board", "jeopardy-question"];
 export const channel = "buzzer";
@@ -57,7 +58,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"buzzer">): PlayerVi
     } catch (error) {
       errorMessage =
         (error instanceof Error ? error.message : String(error)) ||
-        "Die Quiz-Spielleitung konnte nicht erreicht werden. Prüft die WLAN-Verbindung.";
+        tr("Die Quiz-Spielleitung konnte nicht erreicht werden. Prüft die WLAN-Verbindung.");
       haptic([80, 40, 80]);
     } finally {
       submitting = false;

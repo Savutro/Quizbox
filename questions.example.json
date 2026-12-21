@@ -10,8 +10,16 @@
   "categories": [
     {
       "name": "Movin' and Groovin'",
+      "translation": { "name": "In Bewegung" },
       "questions": [
-        { "question": "What are muscles?", "answer": "These soft tissue structures contract to let you move your arms and legs." },
+        {
+          "question": "What are muscles?",
+          "answer": "These soft tissue structures contract to let you move your arms and legs.",
+          "translation": {
+            "question": "Was sind Muskeln?",
+            "answer": "Dieses Gewebe zieht sich zusammen, damit du Arme und Beine bewegen kannst."
+          }
+        },
         { "question": "What are joints?", "answer": "These structures are where two or more bones fit together." },
         { "question": "What is flexion?", "answer": "The bending movement that decreases the angle between body parts." },
         { "question": "What is extension?", "answer": "The movement that increases the angle between body parts." },
@@ -67,6 +75,11 @@
       {
         "id": "planets-from-sun",
         "title": "The Solar System",
+        "translation": {
+          "title": "Das Sonnensystem",
+          "prompt": "Sortiert nach zunehmender Entfernung zur Sonne.",
+          "items": ["Merkur", "Venus", "Erde", "Mars", "Jupiter"]
+        },
         "prompt": "Order from closest to farthest from the Sun",
         "timeLimitSeconds": 60,
         "items": ["Mercury", "Venus", "Earth", "Mars", "Jupiter"],
@@ -88,6 +101,11 @@
       {
         "id": "pets",
         "title": "Haustiere",
+        "translation": {
+          "title": "Pets",
+          "displayCategory": "Animals",
+          "prompt": "Name different kinds of pets."
+        },
         "displayCategory": "Tierwelt",
         "prompt": "Nennt verschiedene Haustiere.",
         "timeLimitSeconds": 60
@@ -107,6 +125,7 @@
     "questions": [
       {
         "id": "verschlafen",
+        "translation": { "prompt": "Who is more likely to oversleep?" },
         "prompt": "Wer verschläft eher?"
       },
       {

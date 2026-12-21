@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 import { saveState } from "./store.js";
 import qrcode from "./vendor/qrcode.js";
 import { getDisplayAudioSettings, setDisplayAudioSettings, setJoinOverlay } from "./presentation-host.js";
@@ -60,7 +61,9 @@ export function initializeHostControls({
   const updateAudioButton = (settings = readAudioInputs()) => {
     const disabledCount = Object.values(settings).filter((enabled) => !enabled).length;
     audioButton.classList.toggle("partially-muted", disabledCount > 0);
-    audioButton.title = disabledCount ? `Display-Audio · ${disabledCount} deaktiviert` : "Display-Audio";
+    audioButton.title = disabledCount
+      ? tr("Display-Audio · {1} deaktiviert", disabledCount)
+      : tr("Display-Audio");
     audioButton.setAttribute("aria-label", audioButton.title);
   };
   const initialAudioSettings = getDisplayAudioSettings();
@@ -69,16 +72,19 @@ export function initializeHostControls({
     input.addEventListener("change", () => {
       const settings = readAudioInputs();
       updateAudioButton(settings);
-      audioStatus.textContent = "Wird übernommen …";
+      audioStatus.textContent = tr("Wird übernommen …");
       audioUpdateChain = audioUpdateChain
         .catch(() => undefined)
         .then(() => setDisplayAudioSettings(settings))
         .then(() => {
-          audioStatus.textContent = "Einstellung übernommen.";
+          audioStatus.textContent = tr("Einstellung übernommen.");
         })
         .catch((error) => {
           console.error("Could not update display audio settings:", error);
-          audioStatus.textContent = `Display nicht erreichbar: ${error instanceof Error ? error.message : String(error)}`;
+          audioStatus.textContent = tr(
+            "Display nicht erreichbar: {1}",
+            error instanceof Error ? error.message : String(error),
+          );
         });
     });
   });
@@ -92,7 +98,9 @@ export function initializeHostControls({
     const display = window.open("/display", "quiz-audience-display");
     if (!display)
       window.alert(
-        "Der Browser hat das Fenster der Publikumsansicht blockiert. Erlaubt Pop-ups und versucht es erneut.",
+        tr(
+          "Der Browser hat das Fenster der Publikumsansicht blockiert. Erlaubt Pop-ups und versucht es erneut.",
+        ),
       );
   });
 
@@ -104,7 +112,10 @@ export function initializeHostControls({
       navigate("start");
     } catch (error) {
       window.alert(
-        `Das aktuelle Spiel konnte nicht gespeichert werden: ${error instanceof Error ? error.message : String(error)}`,
+        tr(
+          "Das aktuelle Spiel konnte nicht gespeichert werden: {1}",
+          error instanceof Error ? error.message : String(error),
+        ),
       );
     } finally {
       introButton.disabled = false;
@@ -117,7 +128,10 @@ export function initializeHostControls({
       navigate("master");
     } catch (error) {
       window.alert(
-        `Das aktuelle Spiel konnte nicht gespeichert werden: ${error instanceof Error ? error.message : String(error)}`,
+        tr(
+          "Das aktuelle Spiel konnte nicht gespeichert werden: {1}",
+          error instanceof Error ? error.message : String(error),
+        ),
       );
     } finally {
       masterButton.disabled = false;
@@ -126,7 +140,7 @@ export function initializeHostControls({
 
   playerButton.addEventListener("click", async () => {
     playerDialog.showModal();
-    qrContainer.textContent = "QR-Code wird erstellt…";
+    qrContainer.textContent = tr("QR-Code wird erstellt…");
     try {
       const { mode, joinUrl, displayUrl: remoteDisplayUrl, localUrl, lanAvailable } = await joinInfo();
       playerUrl.href = joinUrl;
@@ -137,15 +151,22 @@ export function initializeHostControls({
       displayRow.hidden = mode !== "public";
       instructions.textContent =
         mode === "public"
-          ? "Scannt diesen Code für den Buzzer und die Handyspiele. Der Link funktioniert über WLAN und Mobilfunk."
-          : "Verbindet euch mit demselben WLAN und scannt diesen Code für den Buzzer und die Handyspiele.";
+          ? tr(
+              "Scannt diesen Code für den Buzzer und die Handyspiele. Der Link funktioniert über WLAN und Mobilfunk.",
+            )
+          : tr(
+              "Verbindet euch mit demselben WLAN und scannt diesen Code für den Buzzer und die Handyspiele.",
+            );
       note.textContent =
         mode === "public"
-          ? "Der Link ist nur für diese Sitzung bestimmt. Wer ihn kennt, kann dem Spiel beitreten."
-          : "Falls sich die Seite nicht öffnet, erlaubt Quizbox den Zugriff durch die Windows-Firewall und prüft, ob das WLAN die Kommunikation zwischen Geräten zulässt.";
+          ? tr("Der Link ist nur für diese Sitzung bestimmt. Wer ihn kennt, kann dem Spiel beitreten.")
+          : tr(
+              "Falls sich die Seite nicht öffnet, erlaubt Quizbox den Zugriff durch die Windows-Firewall und prüft, ob das WLAN die Kommunikation zwischen Geräten zulässt.",
+            );
       if (mode !== "public" && !lanAvailable) {
-        qrContainer.textContent =
-          "Es wurde keine Adresse im lokalen Netzwerk gefunden. Setzt QUIZ_HOST_IP auf die WLAN-IPv4-Adresse dieses Computers und startet den Server neu.";
+        qrContainer.textContent = tr(
+          "Es wurde keine Adresse im lokalen Netzwerk gefunden. Setzt QUIZ_HOST_IP auf die WLAN-IPv4-Adresse dieses Computers und startet den Server neu.",
+        );
         return;
       }
       const code = qrcode(0, "M");
@@ -155,11 +176,14 @@ export function initializeHostControls({
         cellSize: 8,
         margin: 16,
         scalable: true,
-        title: "QR-Code für Quizspieler",
+        title: tr("QR-Code für Quizspieler"),
       });
       if (playerDialog.open) await setJoinOverlay(joinUrl);
     } catch (error) {
-      qrContainer.textContent = `Der QR-Code konnte nicht erstellt werden: ${error instanceof Error ? error.message : String(error)}`;
+      qrContainer.textContent = tr(
+        "Der QR-Code konnte nicht erstellt werden: {1}",
+        error instanceof Error ? error.message : String(error),
+      );
     }
   });
   playerDialog.addEventListener("close", () => {
@@ -174,7 +198,10 @@ export function initializeHostControls({
       navigate("setup");
     } catch (error) {
       window.alert(
-        `Das aktuelle Spiel konnte nicht gespeichert werden: ${error instanceof Error ? error.message : String(error)}`,
+        tr(
+          "Das aktuelle Spiel konnte nicht gespeichert werden: {1}",
+          error instanceof Error ? error.message : String(error),
+        ),
       );
     } finally {
       setupButton.disabled = false;

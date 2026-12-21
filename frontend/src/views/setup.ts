@@ -1,3 +1,4 @@
+import { tr, serverError } from "../i18n.js";
 import type * as Api from "../contracts";
 import { inspectPictures } from "../media.js";
 import qrcode from "../vendor/qrcode.js";
@@ -12,7 +13,7 @@ import { applyTeamColor } from "../team-colors.js";
 async function post(path: string, payload: object) {
   const response = await hostCommand(path, payload);
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+  if (!response.ok) throw new Error(serverError(result.error) || `HTTP ${response.status}`);
   return result;
 }
 
@@ -22,7 +23,8 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
   inspectPictures(state.config).then((warnings) => {
     if (!warnings.length || !mediaNotes.isConnected) return;
     mediaNotes.hidden = false;
-    mediaNotes.querySelector<HTMLElement>("summary")!.textContent = "Bildhinweise (" + warnings.length + ")";
+    mediaNotes.querySelector<HTMLElement>("summary")!.textContent =
+      tr("Bildhinweise (") + warnings.length + ")";
     mediaNotes.querySelector<HTMLElement>("p")!.textContent = warnings.join("\n");
   });
   const list = root.querySelector<HTMLElement>("#team-editors")!;
@@ -64,7 +66,7 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
     cellSize: 8,
     margin: 12,
     scalable: true,
-    title: "QR-Code für Quizspieler",
+    title: tr("QR-Code für Quizspieler"),
   });
   await publishTeamLobby(info.joinUrl);
 
@@ -121,7 +123,7 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
       document.activeElement.classList.contains("team-name-editor")
         ? { id: document.activeElement.dataset.teamId, value: document.activeElement.value }
         : null;
-    count.textContent = `${lobby.teams.length} von ${lobby.maxTeams}`;
+    count.textContent = tr("{1} von {2}", lobby.teams.length, lobby.maxTeams);
     list.replaceChildren();
     lobby.teams.forEach((team) => {
       const item = document.createElement("li");
@@ -132,7 +134,7 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
       input.maxLength = 40;
       input.disabled = lobby.phase !== "open";
       input.value = focused?.id === team.id ? focused.value : (nameDrafts.get(team.id) ?? team.name);
-      input.setAttribute("aria-label", `Name von ${team.name}`);
+      input.setAttribute("aria-label", tr("Name von {1}", team.name));
       input.setAttribute("aria-invalid", String(nameErrors.has(team.id)));
       input.addEventListener("input", () => {
         nameDrafts.set(team.id, input.value);
@@ -154,22 +156,22 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
       const saveStatus = document.createElement("span");
       saveStatus.className = "team-name-status";
       if (pendingNameSaves.has(team.id)) {
-        saveStatus.textContent = "Wird gespeichert…";
+        saveStatus.textContent = tr("Wird gespeichert…");
       } else if (nameErrors.has(team.id)) {
-        saveStatus.textContent = "Nicht gespeichert";
+        saveStatus.textContent = tr("Nicht gespeichert");
         saveStatus.classList.add("error");
         saveStatus.title = nameErrors.get(team.id)!;
       } else if (nameDrafts.has(team.id)) {
-        saveStatus.textContent = "Ungespeichert";
+        saveStatus.textContent = tr("Ungespeichert");
       } else {
-        saveStatus.textContent = "Gespeichert";
+        saveStatus.textContent = tr("Gespeichert");
       }
       const members = document.createElement("span");
       members.className = `team-member-count${team.memberCount ? " connected" : ""}`;
       members.textContent =
         team.memberCount === 0
-          ? "Keine Handys"
-          : `${team.memberCount} ${team.memberCount === 1 ? "Handy" : "Handys"} verbunden`;
+          ? tr("Keine Handys")
+          : tr("{1} {2} verbunden", team.memberCount, team.memberCount === 1 ? tr("Handy") : tr("Handys"));
       const colors = document.createElement("div");
       colors.className = "team-color-picker";
       const currentColor =
@@ -179,8 +181,11 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
       colorTrigger.className = "team-color-trigger";
       colorTrigger.style.setProperty("--choice-color", currentColor.value);
       colorTrigger.disabled = lobby.phase !== "open";
-      colorTrigger.title = `Teamfarbe: ${currentColor.label}`;
-      colorTrigger.setAttribute("aria-label", `${team.name}: Farbe ändern. Aktuell ${currentColor.label}`);
+      colorTrigger.title = tr("Teamfarbe: {1}", currentColor.label);
+      colorTrigger.setAttribute(
+        "aria-label",
+        tr("{1}: Farbe ändern. Aktuell {2}", team.name, currentColor.label),
+      );
       colorTrigger.setAttribute("aria-expanded", "false");
       const colorOptions = document.createElement("div");
       colorOptions.className = "team-color-options";
@@ -205,7 +210,7 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
           (candidate) => candidate.id !== team.id && candidate.color === color.id,
         );
         choice.disabled = lobby.phase !== "open" || Boolean(owner);
-        choice.title = owner ? `${color.label} wird von ${owner.name} verwendet` : color.label;
+        choice.title = owner ? tr("{1} wird von {2} verwendet", color.label, owner.name) : color.label;
         choice.setAttribute("aria-label", choice.title);
         choice.setAttribute("aria-pressed", String(team.color === color.id));
         choice.addEventListener("click", () => control("set-color", { teamId: team.id, color: color.id }));
@@ -217,7 +222,7 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
       remove.className = "remove-team-button";
       remove.textContent = "×";
       remove.disabled = lobby.phase !== "open";
-      remove.setAttribute("aria-label", `${team.name} entfernen`);
+      remove.setAttribute("aria-label", tr("{1} entfernen", team.name));
       remove.addEventListener("click", async () => {
         remove.disabled = true;
         try {
@@ -248,8 +253,8 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
       await flushTeamNames();
       const names = new Set(lobby.teams.map((team) => team.name.toLocaleLowerCase()));
       let number = 1;
-      while (names.has(`team ${number}`)) number += 1;
-      await control("add", { name: `Team ${number}` });
+      while (names.has(tr("Team {1}", number).toLocaleLowerCase())) number += 1;
+      await control("add", { name: tr("Team {1}", number) });
       const input = list.lastElementChild?.querySelector<HTMLInputElement>("input");
       input?.focus();
       input?.select();
@@ -270,7 +275,7 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
       lobby = await post("team-lobby", { action: "lock" });
       const teams = lobby.teams.map(({ name, color, currentScore, startingScore }) => {
         const score = mode === "resume" ? currentScore : startingScore;
-        if (score === undefined) throw new Error("Punktestand fehlt.");
+        if (score === undefined) throw new Error(tr("Punktestand fehlt."));
         return { name, color, score };
       });
       if (mode === "resume") resumeRuntime(teams);
@@ -297,11 +302,12 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
   resumeButton.addEventListener("click", () => (editingActiveGame ? navigate("hub") : begin("resume")));
   newButton.addEventListener("click", async () => {
     const confirmed = await confirmAction({
-      title: "Neues Spiel starten?",
-      message:
+      title: tr("Neues Spiel starten?"),
+      message: tr(
         "Der aktuelle Spielstand und alle bisherigen Runden werden gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.",
-      confirmLabel: "Neues Spiel starten",
-      cancelLabel: "Abbrechen",
+      ),
+      confirmLabel: tr("Neues Spiel starten"),
+      cancelLabel: tr("Abbrechen"),
     });
     if (confirmed) await begin("new");
   });
@@ -309,18 +315,20 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
     startButton.hidden = true;
     resumeButton.hidden = false;
     resumeButton.disabled = false;
-    resumeButton.textContent = "Spiel fortsetzen";
+    resumeButton.textContent = tr("Spiel fortsetzen");
     newButton.hidden = false;
-    message.textContent = "Während des laufenden Spiels ist die Teamliste gesperrt.";
+    message.textContent = tr("Während des laufenden Spiels ist die Teamliste gesperrt.");
   } else if (compatible) {
     startButton.hidden = true;
     resumeButton.hidden = false;
     newButton.hidden = false;
-    message.textContent =
-      "Gespeichertes Spiel verfügbar: Teams dürfen vor dem Fortsetzen noch bearbeitet werden.";
+    message.textContent = tr(
+      "Gespeichertes Spiel verfügbar: Teams dürfen vor dem Fortsetzen noch bearbeitet werden.",
+    );
   } else if (saved) {
-    message.textContent =
-      "Der alte Spielstand passt nicht mehr zur Quizkonfiguration; es kann nur ein neues Spiel gestartet werden.";
+    message.textContent = tr(
+      "Der alte Spielstand passt nicht mehr zur Quizkonfiguration; es kann nur ein neues Spiel gestartet werden.",
+    );
   }
   render();
   const events = subscribeHostState("teamLobby", (snapshot) => {

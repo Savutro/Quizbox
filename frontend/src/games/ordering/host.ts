@@ -1,3 +1,4 @@
+import { tr } from "../../i18n.js";
 import { setCountdown, timerControl, timerSeconds } from "../../components/timer";
 import type * as Api from "../../contracts";
 import { base, publishPresentation } from "../../presentation-host";
@@ -63,7 +64,7 @@ function itemText(itemId: string, round: Api.OrderRound) {
 
 function privateSolutionToggle(label: string) {
   const control = button(
-    privateSolutionPreview ? label : "Lösung ansehen",
+    privateSolutionPreview ? label : tr("Lösung ansehen"),
     "secondary-button ordering-private-solution-toggle",
     () => {
       privateSolutionPreview = !privateSolutionPreview;
@@ -140,7 +141,7 @@ function orderingMap() {
     selectedQuestion ||
     state.config!.games.ordering!.questions.find((item) => item.id === orderingState?.round?.questionId);
   if (visibleMapItem === "__solution__" && question?.solutionImage) {
-    return { label: "Auswertung", image: question.solutionImage };
+    return { label: tr("Auswertung"), image: question.solutionImage };
   }
   const image = visibleMapItem && question?.itemMaps?.[visibleMapItem];
   return image ? { label: visibleMapItem, image } : null;
@@ -153,7 +154,7 @@ async function toggleMap(item: string) {
 }
 
 function renderOverview() {
-  setStatus("Wählt eine Frage aus.");
+  setStatus(tr("Wählt eine Frage aus."));
   const revealActions = document.createElement("div");
   revealActions.className = "ordering-reveal-actions";
   const questionCount = state.config!.games.ordering!.questions.length;
@@ -171,16 +172,16 @@ function renderOverview() {
   }
   revealActions.append(
     Object.assign(document.createElement("span"), {
-      textContent: `${visibleQuestionCount} von ${questionCount} Fragen auf dem Display`,
+      textContent: tr("{1} von {2} Fragen auf dem Display", visibleQuestionCount, questionCount),
     }),
     button(
-      "Nächste Frage zeigen",
+      tr("Nächste Frage zeigen"),
       "secondary-button",
       () => revealQuestions(visibleQuestionCount + 1),
       visibleQuestionCount >= questionCount,
     ),
     button(
-      "Alle Fragen zeigen",
+      tr("Alle Fragen zeigen"),
       "secondary-button",
       () => revealQuestions(questionCount),
       visibleQuestionCount >= questionCount,
@@ -207,15 +208,15 @@ function renderOverview() {
       },
     );
     if (complete) {
-      card.title = "Erneut freischalten";
+      card.title = tr("Erneut freischalten");
 
-      card.setAttribute("aria-label", `${question.title}, abgeschlossen. Erneut freischalten.`);
+      card.setAttribute("aria-label", tr("{1}, abgeschlossen. Erneut freischalten.", question.title));
       const reopen = async (event: Event) => {
         event.preventDefault();
         try {
           orderingState = await request("reopen-question", { questionId: question.id });
           renderOverview();
-          setStatus(`${question.title} kann erneut gespielt werden.`);
+          setStatus(tr("{1} kann erneut gespielt werden.", question.title));
           await publishOrdering(questionSelection(null), null);
         } catch (error) {
           console.error(error);
@@ -251,9 +252,15 @@ function renderPreview() {
   title.textContent = question.title;
   const prompt = document.createElement("p");
   prompt.textContent = question.prompt;
-  const unit = scoringMode === "relative" ? "richtigem Paar" : "richtiger Position";
+  const unit = scoringMode === "relative" ? tr("richtigem Paar") : tr("richtiger Position");
   const details = document.createElement("p");
-  details.textContent = `${question.items.length} Elemente · ${formatInteger(points)} Punkte pro ${unit} · maximal ${formatInteger(maximum)} Punkte`;
+  details.textContent = tr(
+    "{1} Elemente · {2} Punkte pro {3} · maximal {4} Punkte",
+    question.items.length,
+    formatInteger(points),
+    unit,
+    formatInteger(maximum),
+  );
   const timer = timerControl(question.timeLimitSeconds, "ordering");
   const list = document.createElement("ol");
   question.items.forEach((text) => {
@@ -265,12 +272,12 @@ function renderPreview() {
   const actions = document.createElement("div");
   actions.className = "ordering-actions";
   actions.append(
-    button("Starten", "primary-button", () =>
+    button(tr("Starten"), "primary-button", () =>
       request("start", {
         question: { id: question.id, timeLimitSeconds: timerSeconds(timer.input) },
       }),
     ),
-    button("Zurück", "secondary-button", async () => {
+    button(tr("Zurück"), "secondary-button", async () => {
       selectedQuestion = null;
       selectedPreviewItems = [];
       visibleMapItem = null;
@@ -290,7 +297,7 @@ function renderActive(round: Api.OrderRound) {
   setStatus(round.prompt);
   const connected = document.createElement("p");
   connected.className = "ordering-connected";
-  connected.textContent = `${orderingState.connectedTeamCount} ${orderingState.connectedTeamCount === 1 ? "Team verbunden" : "Teams verbunden"}`;
+  connected.textContent = `${orderingState.connectedTeamCount} ${orderingState.connectedTeamCount === 1 ? tr("Team verbunden") : tr("Teams verbunden")}`;
   const columns = document.createElement("div");
   columns.className = "ordering-live-columns";
   orderingState.teams.forEach((name, teamIndex) => {
@@ -310,9 +317,9 @@ function renderActive(round: Api.OrderRound) {
   const actions = document.createElement("div");
   actions.className = "ordering-actions";
   actions.append(
-    privateSolutionToggle("Teams ansehen"),
-    button("Antworten sperren", "primary-button", () => request("lock")),
-    button("Runde abbrechen", "danger-button", confirmCancel),
+    privateSolutionToggle(tr("Teams ansehen")),
+    button(tr("Antworten sperren"), "primary-button", () => request("lock")),
+    button(tr("Runde abbrechen"), "danger-button", confirmCancel),
   );
   content.replaceChildren(timer, connected, columns, actions);
 }
@@ -372,13 +379,13 @@ function renderResults(round: Api.OrderRound) {
   const title = document.createElement("h2");
   if (privateSolutionPreview) {
     const label = document.createElement("span");
-    label.textContent = "Richtige Reihenfolge";
+    label.textContent = tr("Richtige Reihenfolge");
     const privateLabel = document.createElement("strong");
-    privateLabel.textContent = "Nur Spielleitung";
+    privateLabel.textContent = tr("Nur Spielleitung");
     title.append(label, privateLabel);
     solution.classList.add("private-preview");
   } else {
-    title.textContent = "Richtige Reihenfolge";
+    title.textContent = tr("Richtige Reihenfolge");
   }
   solution.append(title);
   round.correctItems.forEach((item, slot) => {
@@ -392,7 +399,7 @@ function renderResults(round: Api.OrderRound) {
     );
     const label = document.createElement("span");
     label.className = "ordering-cell-text";
-    label.textContent = revealed || privatelyVisible ? item.text : `Position ${slot + 1} aufdecken`;
+    label.textContent = revealed || privatelyVisible ? item.text : tr("Position {1} aufdecken", slot + 1);
     control.append(label);
     solution.append(control);
   });
@@ -407,7 +414,7 @@ function renderResults(round: Api.OrderRound) {
   mapItems.forEach((item) => {
     const active = visibleMapItem === item.text;
     const control = button(
-      active ? `${item.text} ausblenden` : `${item.text} zeigen`,
+      active ? tr("{1} ausblenden", item.text) : tr("{1} zeigen", item.text),
       active ? "primary-button" : "secondary-button",
       () => toggleMap(item.text),
     );
@@ -417,7 +424,7 @@ function renderResults(round: Api.OrderRound) {
   if (mapQuestion?.solutionImage) {
     const active = visibleMapItem === "__solution__";
     const control = button(
-      active ? "Bild ausblenden" : "Bild zeigen",
+      active ? tr("Bild ausblenden") : tr("Bild zeigen"),
       active ? "primary-button" : "secondary-button",
       () => toggleMap("__solution__"),
     );
@@ -428,30 +435,31 @@ function renderResults(round: Api.OrderRound) {
   actions.className = "ordering-actions";
   if (round.phase === "active") {
     actions.append(
-      privateSolutionToggle("Teams ansehen"),
-      button("Antworten sperren", "primary-button", () => request("lock")),
-      button("Runde abbrechen", "danger-button", confirmCancel),
+      privateSolutionToggle(tr("Teams ansehen")),
+      button(tr("Antworten sperren"), "primary-button", () => request("lock")),
+      button(tr("Runde abbrechen"), "danger-button", confirmCancel),
     );
   } else if (round.phase === "distributed") {
     actions.append(
-      button("Zurück zu den Fragen", "primary-button", async () => {
+      button(tr("Zurück zu den Fragen"), "primary-button", async () => {
         visibleMapItem = null;
         await publishOrdering(questionSelection(), null);
         await request("close");
       }),
     );
   } else {
-    if (round.pointsRevealed) actions.append(button("Punkte verteilen", "primary-button", distribute));
+    if (round.pointsRevealed) actions.append(button(tr("Punkte verteilen"), "primary-button", distribute));
     else
       actions.append(
-        button("Punkte anzeigen", "primary-button", () => request("reveal-points"), !allRevealed),
+        button(tr("Punkte anzeigen"), "primary-button", () => request("reveal-points"), !allRevealed),
       );
-    actions.append(button("Runde abbrechen", "danger-button", confirmCancel));
+    actions.append(button(tr("Runde abbrechen"), "danger-button", confirmCancel));
   }
   const footer = document.createElement("div");
   footer.className = "ordering-results-footer";
   if (mapItems.length || mapQuestion?.solutionImage) footer.append(mapActions);
-  if (round.phase !== "active" && !allRevealed) actions.prepend(privateSolutionToggle("Ergebnisse ansehen"));
+  if (round.phase !== "active" && !allRevealed)
+    actions.prepend(privateSolutionToggle(tr("Ergebnisse ansehen")));
   footer.append(actions);
   layout.append(board, footer);
   content.replaceChildren(layout);
@@ -468,10 +476,10 @@ async function distribute() {
 
 async function confirmCancel(trigger: HTMLButtonElement) {
   const confirmed = await confirmAction({
-    title: "Diese Runde abbrechen?",
-    message: "Alle für diese Frage eingereichten Reihenfolgen werden verworfen.",
-    confirmLabel: "Runde abbrechen",
-    cancelLabel: "Runde fortsetzen",
+    title: tr("Diese Runde abbrechen?"),
+    message: tr("Alle für diese Frage eingereichten Reihenfolgen werden verworfen."),
+    confirmLabel: tr("Runde abbrechen"),
+    cancelLabel: tr("Runde fortsetzen"),
   });
   if (!confirmed) {
     trigger.disabled = false;

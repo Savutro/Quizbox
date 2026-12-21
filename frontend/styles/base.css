@@ -34,7 +34,7 @@ dialog::backdrop { background: #030918cf; backdrop-filter: blur(6px); }
 #stage-status { display: flex; gap: 9px; align-items: center; font-weight: 600; color: var(--mint); }
 #stage-status::before { content: ''; height: 8px; width: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 4px #64e4b214; }
 #stage-status[data-online="false"] { font-size: 0; color: var(--danger); }
-#stage-status[data-online="false"]::after { content: "Offline"; font-size: 14px; }
+#stage-status[data-online="false"]::after { content: var(--label-offline); font-size: 14px; }
 #host-controls,.console-bar a { margin-left: auto; }
 .console-bar a,#host-controls button { display: flex; align-items: center; gap: 7px; padding: 10px 12px; border-radius: 8px; background: transparent; color: #d7e3fa; font-size: 14px; font-weight: 600; }
 .console-bar a { border: 1px solid var(--line); }

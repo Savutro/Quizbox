@@ -1,7 +1,7 @@
 :is(.ordering-question-card,.listing-question-card,.sync-question-card) { border-radius: 14px; border: 1px solid var(--line); border-top: 3px solid var(--module-color,var(--gold)); box-shadow: var(--shadow); }
 :is(.ordering-question-card,.listing-question-card,.sync-question-card):hover { border-color: var(--gold); }
 :is(.ordering-question-card,.listing-question-card,.sync-question-card).completed { cursor: pointer; opacity: .8; color: var(--muted); background: var(--panel); }
-:is(.ordering-question-card,.listing-question-card,.sync-question-card).completed::after { display: block; content: "↶ Freischalten"; font-size: 14px; color: var(--gold); margin-top: 6px; }
+:is(.ordering-question-card,.listing-question-card,.sync-question-card).completed::after { display: block; content: var(--label-unlock); font-size: 14px; color: var(--gold); margin-top: 6px; }
 /* Live controls stay in the same place across timed rounds. */
 @media (min-width:960px) and (min-height:660px){
  #ordering-content:has(>.ordering-timer),.listing-live,#sync-view .sync-prompt-panel:has(.sync-host-timer) { display: grid; grid-template-columns: minmax(0,1fr) clamp(235px,22vw,335px); grid-template-rows: auto auto auto; align-items: center; align-content: center; gap: 14px 30px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); width: min(100%,1440px); margin: auto; overflow: auto; }

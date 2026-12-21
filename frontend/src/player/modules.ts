@@ -1,3 +1,4 @@
+import { localizeTemplate } from "../i18n.js";
 import type { PlayerSnapshot as Snapshot } from "../live-client.js";
 import { sendPlayerCommand } from "./commands.js";
 
@@ -56,6 +57,7 @@ export function playerModules(
       clear();
       controller = new AbortController();
       container.innerHTML = module.template;
+      localizeTemplate(container);
       container.hidden = false;
       const ctx = {
         ...context,

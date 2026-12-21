@@ -1,3 +1,4 @@
+import { tr } from "../../i18n.js";
 import type { AnimationContext, SceneContext } from "../../display/modules";
 import type { Picture } from "../../media.js";
 import { element } from "../../display/dom.js";
@@ -90,7 +91,7 @@ export function jeopardyQuestion(presentation: { question: Question }) {
   const screen = element("section", "display-screen display-question");
   const content = element("div", "display-question-content");
   content.append(
-    element("div", "display-question-value", `±${formatInteger(presentation.question.value)} Punkte`),
+    element("div", "display-question-value", tr("±{1} Punkte", formatInteger(presentation.question.value))),
   );
   if (presentation.question.answerRevealed) {
     const answer = element("div", "display-media answer answer-only");
@@ -114,9 +115,9 @@ export function jeopardyQuestion(presentation: { question: Question }) {
     content.append(question);
   }
   const buzzOrder = element("aside", "display-buzz-order");
-  buzzOrder.setAttribute("aria-label", "Buzzer-Reihenfolge");
+  buzzOrder.setAttribute("aria-label", tr("Buzzer-Reihenfolge"));
   buzzOrder.append(
-    element("strong", "display-buzz-label", "Buzzer-Reihenfolge"),
+    element("strong", "display-buzz-label", tr("Buzzer-Reihenfolge")),
     element("ol", "display-buzz-list"),
   );
   screen.append(content, buzzOrder);

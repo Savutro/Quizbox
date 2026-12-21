@@ -1,3 +1,4 @@
+import { serverError } from "./i18n.js";
 import type { ScoreEntry } from "./host/types";
 import type * as Api from "./contracts";
 import { state } from "./store.js";
@@ -58,7 +59,7 @@ export function publishPresentation(snapshot: Record<string, unknown>) {
       const response = await hostCommand("presentation", nextPresentation);
       if (!response.ok) {
         const detail = await response.json().catch(() => ({}));
-        throw new Error(detail.error || `HTTP ${response.status}`);
+        throw new Error(serverError(detail.error) || `HTTP ${response.status}`);
       }
     })
     .catch((error) => {

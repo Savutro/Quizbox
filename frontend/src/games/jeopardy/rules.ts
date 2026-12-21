@@ -1,3 +1,4 @@
+import { tr } from "../../i18n.js";
 import { element } from "../../display/dom";
 import { formatInteger } from "../../format-number";
 import type { QuizConfig } from "../../host/types";
@@ -8,11 +9,11 @@ export function rules(gameId: string, title: string, config: QuizConfig) {
   return {
     gameId,
     title,
-    summary: "Wählt ein Feld, hört gut zu und buzzert, sobald ihr die Antwort wisst.",
+    summary: tr("Wählt ein Feld, hört gut zu und buzzert, sobald ihr die Antwort wisst."),
     steps: [
-      "Ein Team wählt eine Kategorie und einen Punktewert.",
-      "Sobald die Spielleitung den Buzzer freigibt, darf jedes Team buzzern.",
-      "Eine richtige Antwort bringt den Feldwert, eine falsche Antwort zieht ihn ab.",
+      tr("Ein Team wählt eine Kategorie und einen Punktewert."),
+      tr("Sobald die Spielleitung den Buzzer freigibt, darf jedes Team buzzern."),
+      tr("Eine richtige Antwort bringt den Feldwert, eine falsche Antwort zieht ihn ab."),
     ],
     graphic: {
       kind: graphic.kind,

@@ -1,3 +1,4 @@
+import { tr } from "../../i18n.js";
 import { setCountdown } from "../../components/timer";
 import type { AnimationContext, SceneContext } from "../../display/modules";
 import { element } from "../../display/dom.js";
@@ -54,7 +55,7 @@ export function listing(
       content.append(grid);
       screen.append(content);
     } else {
-      content.append(element("p", "", "Macht euch bereit für die nächste Aufgabe."));
+      content.append(element("p", "", tr("Macht euch bereit für die nächste Aufgabe.")));
       screen.append(content);
     }
     return screen;
@@ -71,7 +72,7 @@ export function listing(
       element(
         "p",
         "display-listing-progress",
-        `${round.submittedCount} von ${listingState.teams.length} Teams haben abgegeben`,
+        tr("{1} von {2} Teams haben abgegeben", round.submittedCount, listingState.teams.length),
       ),
     );
     screen.append(content);
@@ -89,15 +90,15 @@ export function listing(
       element(
         "p",
         "display-listing-review-progress",
-        `Team ${round.review.teamPosition + 1} von ${round.review.teamTotal}`,
+        tr("Team {1} von {2}", round.review.teamPosition + 1, round.review.teamTotal),
       ),
       element("h1", "display-listing-team", listingState.teams[round.review.teamIndex]),
     );
     const score = element("strong", "display-listing-review-count");
-    score.setAttribute("aria-label", `${points} gültige Begriffe`);
+    score.setAttribute("aria-label", tr("{1} gültige Begriffe", points));
     score.append(
       element("span", "display-listing-review-count-value", String(points)),
-      element("span", "display-listing-review-count-label", "gültig"),
+      element("span", "display-listing-review-count-label", tr("gültig")),
     );
     header.append(title, score);
     const answers = element("div", "display-listing-review-grid");
@@ -115,7 +116,7 @@ export function listing(
     return screen;
   }
   const content = element("div", "display-listing-results");
-  content.append(element("h1", "", "Rangliste"));
+  content.append(element("h1", "", tr("Rangliste")));
   const rows = element("div", "display-listing-result-rows");
   [...(round.results || [])]
     .sort((a, b) => a.place - b.place || a.teamIndex - b.teamIndex)
@@ -125,7 +126,7 @@ export function listing(
       row.append(
         element("strong", "display-listing-place", `${result.place}.`),
         element("span", "display-listing-result-team", listingState.teams[result.teamIndex]),
-        element("span", "display-listing-count", `${result.acceptedCount} gültig`),
+        element("span", "display-listing-count", tr("{1} gültig", result.acceptedCount)),
         element("strong", "display-listing-points", `+${formatInteger(result.points)}`),
       );
       rows.append(row);

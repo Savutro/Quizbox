@@ -1,3 +1,4 @@
+import { serverError } from "../i18n.js";
 import type { PlayerCommand, ApiFailure } from "../generated/api";
 import { commandId } from "../core-command";
 export async function sendPlayerCommand(type: string, payload: PlayerCommand["payload"], fetchApi = fetch) {
@@ -10,7 +11,7 @@ export async function sendPlayerCommand(type: string, payload: PlayerCommand["pa
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
     const failure: Partial<ApiFailure> = result;
-    const error = new Error(failure.error || `HTTP ${response.status}`);
+    const error = new Error(serverError(failure.error) || `HTTP ${response.status}`);
     throw Object.assign(error, { payload: result, status: response.status });
   }
   return result;

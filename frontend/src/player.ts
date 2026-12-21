@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 import { haptic } from "./player/feedback";
 import type * as Api from "./contracts";
 import { playerModules } from "./player/modules.js";
@@ -46,9 +47,11 @@ function showNoGameWaiting() {
   clearTeamSelection();
   playerIdentity.teamSelection = null;
   waitingTeamRow.hidden = true;
-  waitingTitle.textContent = "Warten auf ein Spiel";
+  waitingTitle.textContent = tr("Warten auf ein Spiel");
   waitingStatus.hidden = false;
-  waitingStatus.textContent = "Die Spielleitung hat noch kein Spiel gestartet. Lasst diese Seite geöffnet.";
+  waitingStatus.textContent = tr(
+    "Die Spielleitung hat noch kein Spiel gestartet. Lasst diese Seite geöffnet.",
+  );
   waitingStep.hidden = false;
   teamStep.hidden = true;
   teamLobbyStep.hidden = true;
@@ -58,7 +61,7 @@ function showNoGameWaiting() {
 function showActivityWaiting() {
   waitingTeam.textContent = currentState.teams[selectedTeamIndex!];
   waitingTeamRow.hidden = false;
-  waitingTitle.textContent = "Warten auf das nächste Spiel";
+  waitingTitle.textContent = tr("Warten auf das nächste Spiel");
   waitingStatus.hidden = true;
   waitingStatus.textContent = "";
   waitingStep.hidden = false;
@@ -122,10 +125,10 @@ function renderTeamLobby() {
     name.textContent = team.name;
     card.append(name);
     const meta = document.createElement("span");
-    meta.textContent = `${team.memberCount} ${team.memberCount === 1 ? "Handy" : "Handys"}`;
+    meta.textContent = `${team.memberCount} ${team.memberCount === 1 ? tr("Handy") : tr("Handys")}`;
     const join = document.createElement("button");
     join.type = "button";
-    join.textContent = teamLobbyState.selectedTeamId === team.id ? "Beigetreten" : "Beitreten";
+    join.textContent = teamLobbyState.selectedTeamId === team.id ? tr("Beigetreten") : tr("Beitreten");
     join.disabled = teamLobbyState.selectedTeamId === team.id;
     join.addEventListener("click", () => teamLobbyAction("join", { teamId: team.id }));
     card.append(meta, join);
@@ -139,8 +142,8 @@ function renderTeamLobby() {
       trigger.type = "button";
       trigger.className = "team-lobby-color-trigger";
       trigger.style.setProperty("--choice-color", currentColor.value);
-      trigger.title = `Teamfarbe: ${currentColor.label}`;
-      trigger.setAttribute("aria-label", `Teamfarbe ändern. Aktuell ${currentColor.label}`);
+      trigger.title = tr("Teamfarbe: {1}", currentColor.label);
+      trigger.setAttribute("aria-label", tr("Teamfarbe ändern. Aktuell {1}", currentColor.label));
       trigger.setAttribute("aria-expanded", "false");
       const options = document.createElement("div");
       options.className = "team-lobby-color-options";
@@ -247,9 +250,9 @@ function setPlayerConnection(connected: boolean) {
   playerConnected = connected;
   connectionStatus.textContent = connected
     ? wasConnected
-      ? "Wieder verbunden"
-      : "Verbunden"
-    : "Verbindung wird wiederhergestellt…";
+      ? tr("Wieder verbunden")
+      : tr("Verbunden")
+    : tr("Verbindung wird wiederhergestellt…");
   connectionStatus.classList.toggle("connected", connected);
   document.body.classList.toggle("player-disconnected", !connected);
   if (connected) {
@@ -257,7 +260,7 @@ function setPlayerConnection(connected: boolean) {
       connectionStatus.classList.add("reconnected");
       setTimeout(() => {
         connectionStatus.classList.remove("reconnected");
-        connectionStatus.textContent = "Verbunden";
+        connectionStatus.textContent = tr("Verbunden");
       }, 1800);
     }
     wasConnected = true;

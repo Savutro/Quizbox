@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 export interface Picture {
   src: string;
   alt: string;
@@ -25,7 +26,7 @@ export function renderMedia(
     () => {
       const error = document.createElement("span");
       error.className = "image-error";
-      error.textContent = "Bild nicht verfügbar · " + image.alt;
+      error.textContent = tr("Bild nicht verfügbar · ") + image.alt;
       picture.replaceWith(error);
       refit();
     },
@@ -52,7 +53,7 @@ export async function inspectPictures(config: unknown): Promise<string[]> {
       const url = queue.shift()!;
       const file = url.split("/").pop();
       if (!/\.(png|jpe?g|webp|gif)$/i.test(url)) {
-        warnings.push(file + " – unbekanntes Bildformat");
+        warnings.push(file + tr(" – unbekanntes Bildformat"));
         continue;
       }
       const img = new Image();
@@ -61,10 +62,10 @@ export async function inspectPictures(config: unknown): Promise<string[]> {
         await img.decode();
         const { naturalWidth: w, naturalHeight: h } = img;
         if (w < 1280 || h < 720 || Math.abs(w / h - 16 / 9) > 0.2) {
-          warnings.push(file + " – " + w + " × " + h + " px, empfohlen 1600 × 900 px");
+          warnings.push(file + " – " + w + " × " + h + tr(" px, empfohlen 1600 × 900 px"));
         }
       } catch {
-        warnings.push(file + " – Bild konnte nicht geladen werden");
+        warnings.push(file + tr(" – Bild konnte nicht geladen werden"));
       }
     }
   }

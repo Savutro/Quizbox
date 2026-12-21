@@ -1,3 +1,4 @@
+import { tr } from "../i18n.js";
 import type { Example } from "../contracts";
 import { element } from "./dom";
 const examples = import.meta.glob<(example: Example) => HTMLElement>("../games/*/example.ts", {
@@ -6,7 +7,7 @@ const examples = import.meta.glob<(example: Example) => HTMLElement>("../games/*
 });
 export function renderExample(example: Example) {
   const render = examples["../games/" + example.gameId + "/example.ts"];
-  if (!render) throw new Error("Unbekanntes Spielbeispiel: " + example.gameId);
+  if (!render) throw new Error(tr("Unbekanntes Spielbeispiel: ") + example.gameId);
   return render(example);
 }
 export function rulesExampleShell(gameId: string, kicker: string, title: string, subtitle: string) {

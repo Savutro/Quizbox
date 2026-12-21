@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 import type { Team, ScoreEntry } from "./host/types";
 
 import { formatInteger } from "./format-number.js";
@@ -12,7 +13,7 @@ const SCORE_HISTORY_GAME_LABELS: Record<string, string> = {
   ordering: "Order Up",
   listing: "List It",
   sync: "Sync Up",
-  legacy: "Frühere Punkte",
+  legacy: tr("Frühere Punkte"),
 };
 
 function svgElement(tag: string, attributes = {}) {
@@ -34,7 +35,7 @@ export function createScoreHistoryChart(teams: Team[], history: ScoreEntry[]) {
   const section = document.createElement("section");
   section.className = "score-history-chart";
   const heading = document.createElement("h1");
-  heading.textContent = "Punkteverlauf";
+  heading.textContent = tr("Punkteverlauf");
 
   const svg = svgElement("svg", {
     viewBox: "0 0 1200 650",
@@ -42,10 +43,11 @@ export function createScoreHistoryChart(teams: Team[], history: ScoreEntry[]) {
     "aria-labelledby": "score-history-title score-history-description",
   });
   const title = svgElement("title", { id: "score-history-title" });
-  title.textContent = "Punkteverlauf aller Teams";
+  title.textContent = tr("Punkteverlauf aller Teams");
   const description = svgElement("desc", { id: "score-history-description" });
-  description.textContent =
-    "Jede Linie zeigt den Punktestand eines Teams nach jeder Punkteänderung, gruppiert nach Spiel.";
+  description.textContent = tr(
+    "Jede Linie zeigt den Punktestand eines Teams nach jeder Punkteänderung, gruppiert nach Spiel.",
+  );
   svg.append(title, description);
 
   const left = 105;
@@ -132,7 +134,7 @@ export function createScoreHistoryChart(teams: Team[], history: ScoreEntry[]) {
       y: bottom + 38,
       "text-anchor": "middle",
     });
-    label.textContent = index === 0 ? "Start" : String(index);
+    label.textContent = index === 0 ? tr("Start") : String(index);
     svg.append(label);
   });
 
@@ -167,8 +169,13 @@ export function createScoreHistoryChart(teams: Team[], history: ScoreEntry[]) {
       if (index > 0)
         point.style.setProperty("--score-history-point-duration", `${Math.max(40, stepDuration * 0.18)}ms`);
       const pointTitle = svgElement("title");
-      const gameLabel = index ? SCORE_HISTORY_GAME_LABELS[entry.game || "legacy"] : "Start";
-      pointTitle.textContent = `${team.name}: ${formatInteger(entry.scores[teamIndex])} Punkte · ${gameLabel}`;
+      const gameLabel = index ? SCORE_HISTORY_GAME_LABELS[entry.game || "legacy"] : tr("Start");
+      pointTitle.textContent = tr(
+        "{1}: {2} Punkte · {3}",
+        team.name,
+        formatInteger(entry.scores[teamIndex]),
+        gameLabel,
+      );
       point.append(pointTitle);
       svg.append(point);
     });

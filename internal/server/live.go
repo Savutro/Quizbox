@@ -34,6 +34,7 @@ func (a *App) context(v game.Viewer) game.Context {
 
 func (a *App) snapshot(v game.Viewer) game.View {
 	data := a.session.View(a.context(v), a.defs, a.lib.Logos)
+	data["language"] = a.language
 	data["presenceRevision"] = a.presence
 	return data
 }
@@ -68,9 +69,11 @@ func (a *App) presenceChanged() {
 // under the lock, then let each socket render its private fields independently.
 func (a *App) liveSnapshot(v game.Viewer) game.View {
 	a.mu.Lock()
+	language := a.language
 	s, logos, presence, ctx := a.session, a.lib.Logos, a.presence, a.context(v)
 	a.mu.Unlock()
 	data := s.View(ctx, a.defs, logos)
+	data["language"] = language
 	data["presenceRevision"] = presence
 	return data
 }

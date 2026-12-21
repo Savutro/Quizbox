@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 import { element } from "./display/dom";
 import type { QuizConfig } from "./host/types";
 import { gameDefinition } from "./game-catalog.js";
@@ -26,7 +27,7 @@ const modules = import.meta.glob<{ rules: (id: string, title: string, config: Qu
   { eager: true },
 );
 export function buildGameRules(gameId: string, config: QuizConfig | null) {
-  if (!config) throw new Error("Quiz fehlt.");
+  if (!config) throw new Error(tr("Quiz fehlt."));
   return modules["./games/" + gameId + "/rules.ts"].rules(gameId, gameDefinition(gameId)!.label, config);
 }
 
@@ -36,17 +37,17 @@ function renderGraphic(graphic: Graphic, onShowExample: Options["onShowExample"]
   const show = element(
     "button",
     `secondary-button rules-example-toggle rules-${graphic.kind}-example-toggle`,
-    "Beispiel auf Display zeigen",
+    tr("Beispiel auf Display zeigen"),
   );
   show.type = "button";
   show.addEventListener("click", async () => {
     show.disabled = true;
     try {
       await onShowExample?.();
-      show.textContent = "Beispiel wird angezeigt";
+      show.textContent = tr("Beispiel wird angezeigt");
     } catch (error) {
-      show.textContent = "Erneut versuchen";
-      console.error("Spielbeispiel konnte nicht angezeigt werden:", error);
+      show.textContent = tr("Erneut versuchen");
+      console.error(tr("Spielbeispiel konnte nicht angezeigt werden:"), error);
     } finally {
       show.disabled = false;
     }
@@ -58,7 +59,7 @@ function renderGraphic(graphic: Graphic, onShowExample: Options["onShowExample"]
 export function renderGameRules(model: Model, { actionLabel, onAction, onBack, onShowExample }: Options) {
   const screen = element("section", `game-rules-screen game-rules-${model.gameId}`);
   const panel = element("div", "game-rules-panel");
-  const eyebrow = element("p", "game-rules-eyebrow", "So wird gespielt");
+  const eyebrow = element("p", "game-rules-eyebrow", tr("So wird gespielt"));
   const title = element("h1", "", model.title);
   const summary = element("p", "game-rules-summary", model.summary);
   const steps = element("ol", "game-rules-steps");
@@ -67,7 +68,7 @@ export function renderGameRules(model: Model, { actionLabel, onAction, onBack, o
   if (actionLabel && onAction) {
     const actions = element("div", "game-rules-actions");
     if (onBack) {
-      const back = element("button", "secondary-button", "Zurück zur Spielauswahl");
+      const back = element("button", "secondary-button", tr("Zurück zur Spielauswahl"));
       back.type = "button";
       back.addEventListener("click", onBack);
       actions.append(back);

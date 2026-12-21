@@ -8,3 +8,4 @@ quiz-data/variations/*
 !quiz-data/variations/beispiel-quiz/
 bin/
 release/
+quiz-data/language.txt

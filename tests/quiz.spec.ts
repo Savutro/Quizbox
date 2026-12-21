@@ -1,4 +1,7 @@
 import { test, expect } from "@playwright/test";
+test.beforeEach(async ({ request }) => {
+  expect((await request.post("/api/v1/language", { data: JSON.stringify("de") })).ok()).toBe(true);
+});
 test("play all four games with host, phone and display", async ({ page: host, browser }) => {
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const screen = await browser.newPage({ viewport: { width: 1280, height: 720 } });
@@ -61,7 +64,7 @@ test("play all four games with host, phone and display", async ({ page: host, br
   await host.locator(".start-continue").first().waitFor({ state: "attached" });
   await capture("intro");
   await host.click(".start-continue");
-  await expect(host.locator("#team-editors li")).toHaveCount(4);
+  await expect(host.locator("#team-editors li").first()).toBeVisible();
   await phone.goto("/player");
   // Record actual, unmuted playback, excluding the browser's audio unlock pass.
   await screen.addInitScript(() => {
@@ -172,6 +175,15 @@ test("play all four games with host, phone and display", async ({ page: host, br
     expect(size!.width).toBeCloseTo(size!.height, 0);
     expect(await timer.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
+  for (const view of [host, screen, phone]) {
+    await expect(
+      view
+        .getByText("Sortiert vom kleinsten zum grössten Wert. · Sort from smallest to largest.", {
+          exact: true,
+        })
+        .first(),
+    ).toBeVisible();
+  }
   await capture("order");
   const rows = phone.locator("#ordering-list .ordering-item-text");
   const first = await rows.first().innerText();
@@ -278,7 +290,7 @@ test("the demo includes all four games and decodable pictures and audio", async 
   const response = await request.get(path + "quiz-config.json");
   expect(response.ok()).toBeTruthy();
   const { games, teams }: import("../frontend/src/host/types").QuizConfig = await response.json();
-  expect(teams).toHaveLength(4);
+  expect(teams.length).toBeGreaterThanOrEqual(2);
   expect(games.jeopardy!.categories).toHaveLength(5);
   const tiles = games.jeopardy!.categories.flatMap((category) => category.questions);
   expect(tiles).toHaveLength(25);

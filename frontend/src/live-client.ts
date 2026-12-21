@@ -1,3 +1,4 @@
+import { syncLanguage } from "./i18n.js";
 import type * as Api from "./contracts";
 import type { Role } from "./generated/api";
 export type { Role } from "./generated/api";
@@ -81,6 +82,7 @@ export function createLiveConnection<S extends Channels = Snapshot>({
         socket.close();
         return;
       }
+      syncLanguage(message.data.language);
       attempts = 0;
       if (!ready) onConnectionChange(true);
       ready = true;

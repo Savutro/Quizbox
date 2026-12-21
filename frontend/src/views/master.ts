@@ -1,3 +1,4 @@
+import { serverError, tr, language, syncLanguage } from "../i18n.js";
 import { confirmAction } from "../confirm-dialog.js";
 import { configuredGames } from "../game-catalog.js";
 import { setLibrary, setGameStarted, loadQuizConfig, loadQuizLibrary, saveState, state } from "../store.js";
@@ -18,7 +19,7 @@ async function control(
     body: JSON.stringify({ action, ...extra }),
   });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || `HTTP ${response.status}`);
+  if (!response.ok) throw new Error(serverError(payload.error) || `HTTP ${response.status}`);
   setLibrary(payload);
   return payload;
 }
@@ -26,8 +27,8 @@ async function control(
 function formatTime(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.valueOf())
-    ? "Unbekannt"
-    : new Intl.DateTimeFormat("de-CH", {
+    ? tr("Unbekannt")
+    : new Intl.DateTimeFormat(language, {
         dateStyle: "medium",
         timeStyle: "short",
       }).format(date);
@@ -46,6 +47,24 @@ export async function mount(root: HTMLElement) {
   const nameInput = root.querySelector<HTMLInputElement>("#master-slot-name")!;
   const configSelect = root.querySelector<HTMLSelectElement>("#master-config")!;
   const errorLine = root.querySelector<HTMLElement>("#master-new-error")!;
+  const picker = root.querySelector<HTMLSelectElement>("#ui-language")!;
+  picker.value = language;
+  picker.onchange = async () => {
+    picker.disabled = true;
+    try {
+      const response = await fetch("/api/v1/language", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(picker.value),
+      });
+      if (!response.ok) throw new Error();
+      syncLanguage(await response.json());
+    } catch {
+      picker.value = language;
+      picker.disabled = false;
+      errorLine.textContent = tr("Sprache konnte nicht gespeichert werden.");
+    }
+  };
   const initialError = state.library?.configError;
   let library = await loadQuizLibrary();
   const variations = new Map<
@@ -97,17 +116,18 @@ export async function mount(root: HTMLElement) {
   function renderConfigOptions() {
     configSelect.replaceChildren();
     [...variations.values()]
-      .sort((a, b) => a.title.localeCompare(b.title, "de-CH"))
+      .sort((a, b) => a.title.localeCompare(b.title, language))
       .forEach((config) => {
         const option = document.createElement("option");
         option.value = config.id;
-        option.textContent = config.valid ? config.title : `${config.title} (ungültig)`;
+        option.textContent = config.valid ? config.title : tr("{1} (ungültig)", config.title);
         option.disabled = !config.valid;
         configSelect.append(option);
       });
     const available = [...variations.values()].some(({ valid }) => valid);
     form.querySelector<HTMLButtonElement>("button")!.disabled = !available;
-    if (!available) errorLine.textContent = "Legt eine gültige Quiz-Variante unter quiz-data/variations ab.";
+    if (!available)
+      errorLine.textContent = tr("Legt eine gültige Quiz-Variante unter quiz-data/variations ab.");
   }
 
   function actionButton(text: string, className: string, action: () => Promise<void>) {
@@ -150,7 +170,7 @@ export async function mount(root: HTMLElement) {
     if (!library.instances.length) {
       const empty = document.createElement("p");
       empty.className = "master-empty panel";
-      empty.textContent = "Noch keine gespeicherten Spiele.";
+      empty.textContent = tr("Noch keine gespeicherten Spiele.");
       groups.append(empty);
       return;
     }
@@ -163,7 +183,7 @@ export async function mount(root: HTMLElement) {
       const section = document.createElement("section");
       section.className = "master-save-group";
       const heading = document.createElement("h3");
-      heading.textContent = variations.get(variationId)?.title || `${variationId} (Variante fehlt)`;
+      heading.textContent = variations.get(variationId)?.title || tr("{1} (Variante fehlt)", variationId);
       section.append(heading);
       const grid = document.createElement("div");
       grid.className = "master-save-grid";
@@ -174,25 +194,25 @@ export async function mount(root: HTMLElement) {
         title.textContent = instance.name;
         const detail = document.createElement("p");
         const status = instance.hasState
-          ? "Spiel begonnen"
+          ? tr("Spiel begonnen")
           : instance.hasResults
-            ? "Nur historische Ergebnisse"
-            : "Noch nicht begonnen";
+            ? tr("Nur historische Ergebnisse")
+            : tr("Noch nicht begonnen");
         const lastStarted = instance.lastStartedAt
-          ? ` · Zuletzt gestartet: ${formatTime(instance.lastStartedAt)}`
+          ? tr(" · Zuletzt gestartet: {1}", formatTime(instance.lastStartedAt))
           : "";
-        detail.textContent = `${status}${instance.hasResults ? " · Ergebnisse vorhanden" : ""}${lastStarted}`;
+        detail.textContent = `${status}${instance.hasResults ? tr(" · Ergebnisse vorhanden") : ""}${lastStarted}`;
         const actions = document.createElement("div");
         actions.className = "master-save-actions";
         actions.append(
-          actionButton("Fortsetzen", "primary-button", async () => {
+          actionButton(tr("Fortsetzen"), "primary-button", async () => {
             await switchSlot("activate", { name: instance.name }, instance.hasState ? "hub" : "setup");
           }),
         );
         (actions.lastElementChild as HTMLButtonElement).disabled =
           !instance.variationAvailable || !variations.get(variationId)?.valid;
         actions.append(
-          actionButton("Umbenennen", "secondary-button", async () => {
+          actionButton(tr("Umbenennen"), "secondary-button", async () => {
             const name = await renameGame(instance.name);
             if (name === null) return;
             library = await control("rename", { name: instance.name, newName: name });
@@ -200,15 +220,15 @@ export async function mount(root: HTMLElement) {
           }),
         );
         actions.append(
-          actionButton("Löschen", "danger-button", async () => {
+          actionButton(tr("Löschen"), "danger-button", async () => {
             const resultWarning = instance.hasResults
-              ? " Die bisherigen Ergebnisse werden mit der Instanz archiviert."
+              ? tr(" Die bisherigen Ergebnisse werden mit der Instanz archiviert.")
               : "";
             if (
               !(await confirmAction({
-                title: "Spiel löschen?",
-                message: `«${instance.name}» wird aus der Spielauswahl entfernt.${resultWarning}`,
-                confirmLabel: "Löschen",
+                title: tr("Spiel löschen?"),
+                message: tr("«{1}» wird aus der Spielauswahl entfernt.{2}", instance.name, resultWarning),
+                confirmLabel: tr("Löschen"),
               }))
             )
               return;
@@ -228,7 +248,7 @@ export async function mount(root: HTMLElement) {
         if (!instance.variationAvailable) {
           const warning = document.createElement("p");
           warning.className = "master-save-warning";
-          warning.textContent = "Die zugehörige Quiz-Variante fehlt.";
+          warning.textContent = tr("Die zugehörige Quiz-Variante fehlt.");
           card.append(title, detail, warning, actions);
         } else card.append(title, detail, actions);
         grid.append(card);
@@ -255,7 +275,7 @@ export async function mount(root: HTMLElement) {
     const strip = root.querySelector<HTMLElement>("#module-strip")!;
     const games = variations.get(configSelect.value)?.games ?? [];
     strip.hidden = games.length === 0;
-    strip.replaceChildren("Spielmodule");
+    strip.replaceChildren(tr("Spielmodule"));
     for (const game of games) {
       const entry = document.createElement("span");
       const image = new Image(36, 36);

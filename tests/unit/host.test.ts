@@ -65,7 +65,7 @@ it("drops a queued edit when a different instance becomes active", async () => {
   vi.stubGlobal("fetch", send);
   const pending = commitSession({ action: "manual", game: "", score: 10, teamIndex: 0 });
   setLibrary({ ...library, activeInstanceName: "replacement" });
-  await expect(pending).rejects.toThrow("gewechselt");
+  await expect(pending).rejects.toThrow("Game changed.");
   expect(send).not.toHaveBeenCalled();
 });
 it("keeps board snapshots independent and rejects missing questions", () => {

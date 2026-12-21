@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 import { state, commitSession } from "./store.js";
 import { formatInteger } from "./format-number.js";
 import { applyTeamColor } from "./team-colors.js";
@@ -25,7 +26,7 @@ export function initializeScoreboard(element: HTMLElement) {
     }
     const nextScore = scoreInput.valueAsNumber;
     if (!Number.isSafeInteger(nextScore)) {
-      scoreError.textContent = "Gebt eine gültige Ganzzahl ein.";
+      scoreError.textContent = tr("Gebt eine gültige Ganzzahl ein.");
       scoreError.hidden = false;
       scoreInput.focus();
       return;
@@ -49,7 +50,7 @@ export function renderScoreboard() {
     card.className = "team";
     card.dataset.teamIndex = String(index);
     applyTeamColor(card, team.color, index);
-    card.title = `Punktestand von ${team.name} mit Rechtsklick bearbeiten`;
+    card.title = tr("Punktestand von {1} mit Rechtsklick bearbeiten", team.name);
     card.addEventListener("contextmenu", (event) => {
       event.preventDefault();
       openScoreEditor(index);
@@ -59,15 +60,15 @@ export function renderScoreboard() {
     name.addEventListener("click", () => openScoreEditor(index));
     name.className = "team-name";
     name.textContent = team.name;
-    name.title = "Punktestand bearbeiten";
-    name.setAttribute("aria-label", team.name + " – Punktestand bearbeiten");
+    name.title = tr("Punktestand bearbeiten");
+    name.setAttribute("aria-label", team.name + tr(" – Punktestand bearbeiten"));
 
     const subtract = scoreButton("subtract", index, () => changeScore(index, -activeValue));
     const score = document.createElement("output");
     score.className = "score";
     score.id = `team-score-${index}`;
     score.textContent = formatInteger(team.score);
-    score.setAttribute("aria-label", `Punktestand von ${team.name}`);
+    score.setAttribute("aria-label", tr("Punktestand von {1}", team.name));
     const add = scoreButton("add", index, () => changeScore(index, activeValue));
 
     card.append(name, subtract, score, add);
@@ -91,7 +92,10 @@ function openScoreEditor(teamIndex: number) {
   const team = state.teams[teamIndex];
   if (!team) return;
   editedTeamIndex = teamIndex;
-  scoreDialog.querySelector("#score-editor-title")!.textContent = `Punktestand von ${team.name} bearbeiten`;
+  scoreDialog.querySelector("#score-editor-title")!.textContent = tr(
+    "Punktestand von {1} bearbeiten",
+    team.name,
+  );
   scoreInput.value = String(team.score);
   scoreError.hidden = true;
   scoreDialog.showModal();
@@ -155,8 +159,13 @@ function updateScoreControls() {
     button.setAttribute(
       "aria-label",
       active
-        ? `${formatInteger(activeValue)} Punkte bei ${team.name} ${isAdd ? "hinzufügen" : "abziehen"}`
-        : `Keine aktive Frage; Punktevergabe für ${team.name} nicht verfügbar`,
+        ? tr(
+            "{1} Punkte bei {2} {3}",
+            formatInteger(activeValue),
+            team.name,
+            isAdd ? tr("hinzufügen") : "abziehen",
+          )
+        : tr("Keine aktive Frage; Punktevergabe für {1} nicht verfügbar", team.name),
     );
   });
 }

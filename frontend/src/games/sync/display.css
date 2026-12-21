@@ -6,3 +6,4 @@
 .display-sync .sync-result-team { box-shadow: none; }
 .display-sync .sync-result-team.synced { background: #103d36; border-color: var(--mint); }
 .display-sync .sync-result-team:not(.synced) { background: #491e30; border-color: var(--danger); }
+.display-sync .sync-prompt-panel h2 { max-width: 34ch; text-wrap: balance; }

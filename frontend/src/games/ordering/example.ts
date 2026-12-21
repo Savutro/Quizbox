@@ -1,3 +1,4 @@
+import { tr } from "../../i18n.js";
 import type * as Api from "../../contracts";
 import { element } from "../../display/dom";
 import { formatInteger } from "../../format-number";
@@ -7,12 +8,14 @@ export default function orderingScoringExample(example: Api.Example) {
   const content = element("div", "display-ordering-example-card");
   const heading = element("header", "display-ordering-example-heading");
   heading.append(
-    element("span", "display-ordering-example-kicker", "ORDER UP · WERTUNGSBEISPIEL"),
-    element("h1", "", "Alter – älteste Person zuerst"),
+    element("span", "display-ordering-example-kicker", tr("ORDER UP · WERTUNGSBEISPIEL")),
+    element("h1", "", tr("Alter – älteste Person zuerst")),
     element(
       "p",
       "",
-      relative ? "Jedes Personenpaar wird miteinander verglichen." : "Nur die exakt richtige Position zählt.",
+      relative
+        ? tr("Jedes Personenpaar wird miteinander verglichen.")
+        : tr("Nur die exakt richtige Position zählt."),
     ),
   );
 
@@ -24,20 +27,20 @@ export default function orderingScoringExample(example: Api.Example) {
     values.forEach(({ name, age }, index) => {
       const card = element("div", "display-ordering-example-person");
       if (attempt && !relative) card.classList.add(index === 0 ? "match" : "miss");
-      card.append(element("strong", "", name), element("span", "", `${age} Jahre`));
+      card.append(element("strong", "", name), element("span", "", tr("{1} Jahre", age)));
       cards.append(card);
     });
     section.append(cards);
     return section;
   };
   rows.append(
-    row("Richtige Reihenfolge", [
+    row(tr("Richtige Reihenfolge"), [
       { name: "Anna", age: 40 },
       { name: "Ben", age: 30 },
       { name: "Clara", age: 20 },
     ]),
     row(
-      "Reihenfolge des Teams",
+      tr("Reihenfolge des Teams"),
       [
         { name: "Anna", age: 40 },
         { name: "Clara", age: 20 },
@@ -50,9 +53,9 @@ export default function orderingScoringExample(example: Api.Example) {
   const evaluation = element("div", "display-ordering-example-evaluation");
   if (relative) {
     [
-      ["Anna vor Ben", true],
-      ["Anna vor Clara", true],
-      ["Ben vor Clara", false],
+      [tr("Anna vor Ben"), true],
+      [tr("Anna vor Clara"), true],
+      [tr("Ben vor Clara"), false],
     ].forEach(([label, correct]) => {
       evaluation.append(
         element(
@@ -64,9 +67,9 @@ export default function orderingScoringExample(example: Api.Example) {
     });
   } else {
     evaluation.append(
-      element("span", "display-ordering-example-check correct", "✓ Anna: Position 1"),
-      element("span", "display-ordering-example-check wrong", "✕ Clara: Position 2"),
-      element("span", "display-ordering-example-check wrong", "✕ Ben: Position 3"),
+      element("span", "display-ordering-example-check correct", tr("✓ Anna: Position 1")),
+      element("span", "display-ordering-example-check wrong", tr("✕ Clara: Position 2")),
+      element("span", "display-ordering-example-check wrong", tr("✕ Ben: Position 3")),
     );
   }
   const correctCount = relative ? 2 : 1;
@@ -74,7 +77,14 @@ export default function orderingScoringExample(example: Api.Example) {
   const result = element(
     "strong",
     "display-ordering-example-result",
-    `${correctCount} von ${total} ${relative ? "Paaren" : "Positionen"} richtig  ×  ${formatInteger(example.pointsPerCorrect)}  =  ${formatInteger(correctCount * example.pointsPerCorrect)} Punkte`,
+    tr(
+      "{1} von {2} {3} richtig  ×  {4}  =  {5} Punkte",
+      correctCount,
+      total,
+      relative ? tr("Paaren") : tr("Positionen"),
+      formatInteger(example.pointsPerCorrect),
+      formatInteger(correctCount * example.pointsPerCorrect),
+    ),
   );
   content.append(heading, rows, evaluation, result);
   screen.append(content);

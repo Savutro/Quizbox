@@ -1,3 +1,4 @@
+import { tr } from "../../i18n.js";
 import { setCountdown } from "../../components/timer";
 import type * as Api from "../../contracts";
 import type { PlayerContext, PlayerView } from "../../player/modules";
@@ -68,12 +69,13 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"sync">): PlayerView
     syncName.disabled = closed || !selectedTeam;
     const registrationSubmit = syncRegisterForm.querySelector<HTMLButtonElement>("button[type=submit]")!;
     registrationSubmit.disabled = closed || !selectedTeam;
-    registrationSubmit.textContent = own?.syncTeamId === selectedSyncTeamId ? "Name speichern" : "Beitreten";
+    registrationSubmit.textContent =
+      own?.syncTeamId === selectedSyncTeamId ? tr("Name speichern") : tr("Beitreten");
     syncTeamSelection.hidden = syncRegistrationStage !== "teams";
     syncNameSelection.hidden = syncRegistrationStage !== "name" || !selectedTeam;
     syncRegisterForm.hidden = closed || !selectedTeam;
     syncTeamCreateForm.hidden = Boolean(syncState?.rosterLocked);
-    syncRegisterStatus.textContent = closed ? "Wähle dein bestehendes Spielerkonto." : "";
+    syncRegisterStatus.textContent = closed ? tr("Wähle dein bestehendes Spielerkonto.") : "";
     syncRegisterStep.hidden = false;
     syncStep.hidden = true;
     if (syncRegistrationStage === "name") queueMicrotask(() => syncName.focus({ preventScroll: true }));
@@ -108,19 +110,23 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"sync">): PlayerView
     });
     syncStep.classList.toggle("is-preview", !active);
     if (!syncState.rosterLocked) {
-      syncPrompt.textContent = "Warten auf alle Mitspielenden";
+      syncPrompt.textContent = tr("Warten auf alle Mitspielenden");
       setCountdown(syncCountdown, "");
       syncStatus.textContent = "";
       return;
     }
     if (!round) {
-      syncPrompt.textContent = "Warten auf den nächsten Prompt";
+      syncPrompt.textContent = tr("Warten auf den nächsten Prompt");
       setCountdown(syncCountdown, "");
       syncStatus.textContent = "";
       return;
     }
     syncPrompt.textContent =
-      round.phase === "prepared" ? "" : round.phase === "active" ? "Wähle eine Person" : "Ergebnis";
+      round.phase === "prepared"
+        ? ""
+        : round.phase === "active"
+          ? round.prompt || tr("Wähle eine Person")
+          : tr("Ergebnis");
     setCountdown(
       syncCountdown,
       active
@@ -143,7 +149,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"sync">): PlayerView
     } catch (error) {
       syncStatus.textContent =
         (error instanceof Error ? error.message : String(error)) ||
-        "Die Auswahl konnte nicht gespeichert werden.";
+        tr("Die Auswahl konnte nicht gespeichert werden.");
       haptic([80, 40, 80]);
     }
   }
@@ -175,7 +181,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"sync">): PlayerView
     event.preventDefault();
     const name = syncTeamName.value.trim();
     if (!name) return;
-    syncRegisterStatus.textContent = "Team wird erstellt …";
+    syncRegisterStatus.textContent = tr("Team wird erstellt …");
     try {
       const payload = await ctx.send({ action: "create", name });
       if (payload.state) syncState = payload.state;
@@ -185,7 +191,8 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"sync">): PlayerView
       showSyncRegistration();
     } catch (error) {
       syncRegisterStatus.textContent =
-        (error instanceof Error ? error.message : String(error)) || "Das Team konnte nicht erstellt werden.";
+        (error instanceof Error ? error.message : String(error)) ||
+        tr("Das Team konnte nicht erstellt werden.");
     }
   });
   syncTeamRenameForm.addEventListener("submit", async (event) => {
@@ -203,14 +210,15 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"sync">): PlayerView
       render();
     } catch (error) {
       syncStatus.textContent =
-        (error instanceof Error ? error.message : String(error)) || "Das Team konnte nicht umbenannt werden.";
+        (error instanceof Error ? error.message : String(error)) ||
+        tr("Das Team konnte nicht umbenannt werden.");
     }
   });
   syncRegisterForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const name = syncName.value.trim();
     if (!name || !selectedSyncTeamId || !syncState) return;
-    syncRegisterStatus.textContent = "Wird registriert …";
+    syncRegisterStatus.textContent = tr("Wird registriert …");
     try {
       const payload = await ctx.send({
         action: "register",
@@ -223,7 +231,8 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"sync">): PlayerView
       render();
     } catch (error) {
       syncRegisterStatus.textContent =
-        (error instanceof Error ? error.message : String(error)) || "Die Registrierung ist fehlgeschlagen.";
+        (error instanceof Error ? error.message : String(error)) ||
+        tr("Die Registrierung ist fehlgeschlagen.");
     }
   });
 

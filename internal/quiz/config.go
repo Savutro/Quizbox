@@ -52,6 +52,10 @@ func Load(path string) (Config, error) {
 	if err != nil {
 		return c, err
 	}
+	data, err = Playable(data)
+	if err != nil {
+		return c, err
+	}
 	if err = json.Unmarshal(data, &c); err != nil {
 		return c, err
 	}

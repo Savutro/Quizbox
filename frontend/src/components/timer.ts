@@ -1,7 +1,8 @@
+import { tr } from "../i18n.js";
 export function timerControl(seconds: number, game: string) {
   const label = document.createElement("label");
   label.className = game + "-time-control";
-  label.append("Zeit (Sekunden)");
+  label.append(tr("Zeit (Sekunden)"));
   const input = document.createElement("input");
   input.type = "number";
   input.min = "1";
@@ -16,7 +17,7 @@ export function timerSeconds(input: HTMLInputElement) {
   const seconds = input.valueAsNumber;
   if (!Number.isInteger(seconds) || seconds <= 0) {
     input.focus();
-    throw new Error("Die Zeit muss eine positive Ganzzahl sein.");
+    throw new Error(tr("Die Zeit muss eine positive Ganzzahl sein."));
   }
   return seconds;
 }

@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 const dialog = document.querySelector<HTMLDialogElement>("#confirmation-dialog")!;
 const titleElement = document.querySelector<HTMLElement>("#confirmation-dialog-title")!;
 const messageElement = document.querySelector<HTMLElement>("#confirmation-dialog-message")!;
@@ -8,7 +9,7 @@ export function confirmAction({
   title,
   message,
   confirmLabel,
-  cancelLabel = "Abbrechen",
+  cancelLabel = tr("Abbrechen"),
 }: {
   title: string;
   message: string;

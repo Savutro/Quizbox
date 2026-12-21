@@ -1,3 +1,4 @@
+import { tr, serverError } from "./i18n.js";
 import type { Team, ScoreEntry } from "./host/types";
 import { teamColor } from "./team-colors.js";
 import { formatInteger } from "./format-number.js";
@@ -11,7 +12,7 @@ const GAME_LABELS: Record<string, string> = {
   ordering: "Order Up",
   listing: "List It",
   sync: "Sync Up",
-  legacy: "Frühere Punkte",
+  legacy: tr("Frühere Punkte"),
 };
 
 function svgNode(tag: string, attributes = {}, text: string | number = "") {
@@ -97,7 +98,7 @@ function appendWrappedText(
 }
 
 function createPodiumSvg(teams: Team[]) {
-  const svg = baseSvg("Endstand");
+  const svg = baseSvg(tr("Endstand"));
   const ranked = rankedTeams(teams);
   const groups = new Map<number, typeof ranked>();
   ranked.forEach((team) => {
@@ -140,7 +141,7 @@ function createPodiumSvg(teams: Team[]) {
           "font-size": fontSize,
           "font-weight": 700,
         },
-        `Platz ${rank}: ${members.map(({ name }) => name).join(" & ")}`,
+        tr("Platz {1}: {2}", rank, members.map(({ name }) => name).join(" & ")),
       ),
     );
     svg.append(
@@ -155,7 +156,7 @@ function createPodiumSvg(teams: Team[]) {
           "font-weight": 800,
           "text-anchor": "end",
         },
-        `${formatInteger(members[0].score)} Punkte`,
+        tr("{1} Punkte", formatInteger(members[0].score)),
       ),
     );
   });
@@ -226,7 +227,7 @@ function createPodiumSvg(teams: Team[]) {
           "font-weight": 800,
           "text-anchor": "middle",
         },
-        `${formatInteger(members[0].score)} Punkte`,
+        tr("{1} Punkte", formatInteger(members[0].score)),
       ),
     );
     placeX += placeWidth + placeGap;
@@ -243,7 +244,7 @@ function niceStep(range: number, targetTicks = 5) {
 }
 
 function createHistorySvg(teams: Team[], history: ScoreEntry[]) {
-  const svg = baseSvg("Punkteverlauf");
+  const svg = baseSvg(tr("Punkteverlauf"));
   const left = 145;
   const right = 1840;
   const top = 205;
@@ -346,7 +347,7 @@ function createHistorySvg(teams: Team[], history: ScoreEntry[]) {
           "font-weight": 700,
           "text-anchor": "middle",
         },
-        index ? index : "Start",
+        index ? index : tr("Start"),
       ),
     );
   });
@@ -480,7 +481,7 @@ async function svgToPngBase64(svg: SVGElement) {
     canvas.getContext("2d")!.drawImage(image, 0, 0, WIDTH, HEIGHT);
     const blob = await new Promise<Blob>((resolve, reject) =>
       canvas.toBlob(
-        (result) => (result ? resolve(result) : reject(new Error("PNG konnte nicht erstellt werden."))),
+        (result) => (result ? resolve(result) : reject(new Error(tr("PNG konnte nicht erstellt werden.")))),
         "image/png",
       ),
     );
@@ -509,6 +510,6 @@ export async function exportFinalResults(teams: Team[], scoreHistory: ScoreEntry
     }),
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+  if (!response.ok) throw new Error(serverError(result.error) || `HTTP ${response.status}`);
   return result;
 }

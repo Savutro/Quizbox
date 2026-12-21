@@ -1,3 +1,4 @@
+import { tr } from "../../i18n.js";
 import type * as Api from "../../contracts";
 import { element } from "../../display/dom";
 import { formatInteger } from "../../format-number";
@@ -5,17 +6,23 @@ import { rulesExampleShell } from "../../display/examples";
 export default function jeopardyRulesExample(example: Api.Example) {
   const { screen, card } = rulesExampleShell(
     "jeopardy",
-    "JEOPARDY · BEISPIEL",
-    "Allgemeinwissen",
-    "So laufen Frage, Buzzer und Wertung ab.",
+    tr("JEOPARDY · BEISPIEL"),
+    tr("Allgemeinwissen"),
+    tr("So laufen Frage, Buzzer und Wertung ab."),
   );
   const flow = element("div", "display-rules-example-flow jeopardy");
   const tile = element("section", "display-rules-example-block tile");
-  tile.append(element("small", "", "Gewähltes Feld"), element("strong", "", formatInteger(example.value)));
+  tile.append(
+    element("small", "", tr("Gewähltes Feld")),
+    element("strong", "", formatInteger(example.value)),
+  );
   const question = element("section", "display-rules-example-block question");
-  question.append(element("small", "", "Frage"), element("strong", "", "Wie viele Minuten hat eine Stunde?"));
+  question.append(
+    element("small", "", tr("Frage")),
+    element("strong", "", tr("Wie viele Minuten hat eine Stunde?")),
+  );
   const answer = element("section", "display-rules-example-block answer");
-  answer.append(element("small", "", "BUZZ · Antwort"), element("strong", "", "60 Minuten"));
+  answer.append(element("small", "", tr("BUZZ · Antwort")), element("strong", "", tr("60 Minuten")));
   flow.append(
     tile,
     element("span", "display-rules-example-arrow", "→"),
@@ -25,8 +32,8 @@ export default function jeopardyRulesExample(example: Api.Example) {
   );
   const results = element("div", "display-rules-example-results");
   results.append(
-    element("strong", "correct", `Richtig: +${formatInteger(example.value)}`),
-    element("strong", "wrong", `Falsch: −${formatInteger(example.value)}`),
+    element("strong", "correct", tr("Richtig: +{1}", formatInteger(example.value))),
+    element("strong", "wrong", tr("Falsch: −{1}", formatInteger(example.value))),
   );
   card.append(flow, results);
   return screen;

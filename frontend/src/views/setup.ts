@@ -40,7 +40,7 @@ export async function mount(root: HTMLElement, { navigate }: { navigate: (name: 
   const nameErrors = new Map<string, string>();
   const pendingNameSaves = new Map<string, Promise<unknown>>();
 
-  title.textContent = "Quizzy";
+  title.textContent = state.library?.activeInstanceName || "Quizbox";
   const seed = (compatible ? saved.teams : state.config!.teams).map((team, index) => ({
     name: team.name,
     currentScore: "score" in team ? team.score : team.startingScore || 0,

@@ -17,7 +17,7 @@ type Game struct {
 }
 
 func Definition() game.Definition {
-	return game.Definition{Timed: true, Validate: validateConfig, Label: "List It", ID: "listing", Channel: "listing", Logo: "Logo_List_It.png", New: func() game.Module { return &Game{} }}
+	return game.Definition{Timed: true, Validate: validateConfig, Label: "List It", ID: "listing", Channel: "listing", Logo: "Logo_List_It.webp", New: func() game.Module { return &Game{} }}
 }
 
 func (g *Game) Expire(now int64) bool {

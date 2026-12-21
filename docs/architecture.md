@@ -30,3 +30,9 @@ Paths are relative to `/api/v1`. Only player commands and player or display WebS
 ## Frontend
 
 Vite discovers [game modules](games.md) at build time. Each page shares a single live connection. Screens own their DOM and cleanup. Keep plain TypeScript while those lifecycles stay simple. If several games start duplicating rendering or cleanup logic, evaluate a framework on one screen first.
+
+## Visual checks
+
+Run `QUIZBOX_VISUALS=1 make e2e` after installing Playwright. The playthrough saves host, projector and phone screenshots under `test-results/visuals/`. Review the main actions, picture framing and score visibility. The projector test also checks 12 teams at 1280 × 720, 1920 × 1080 and 1024 × 768 with reduced motion.
+
+The executable serves fonts and artwork locally from the Vite build. Original artwork lives in `frontend/artwork/` outside the build. See the [media guide](quizzes.md#media) for sizes and custom logos.

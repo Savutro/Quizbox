@@ -1,0 +1,30 @@
+.display-board-screen { display: grid; grid-template-rows: auto 1fr; background: #000; }
+.display-game-title { margin: 0; padding: 0.7rem 1rem; overflow: hidden; font-size: clamp(1.2rem, 2.7vw, 2rem); text-align: center; text-overflow: ellipsis; white-space: nowrap; color: var(--gold); background: var(--night); }
+.display-board { display: grid; min-height: 0; gap: var(--board-gap, 0.3rem); padding: var(--board-gap, 0.3rem); background: #000; }
+.display-category, .display-tile { display: grid; min-width: 0; place-items: center; padding: var(--cell-padding, 0.45rem); overflow: hidden; background: var(--blue); color: var(--yellow); font-weight: bold; line-height: 1.08; text-align: center; overflow-wrap: anywhere; }
+.display-category { font-size: var(--category-font-size, 1.05rem); background: #273e65; color: white; }
+.display-category.concealed, .display-tile.concealed { background: #111b62; color: #8492d9; }
+.display-category.newly-revealed, .display-tile.newly-revealed { animation: display-jeopardy-reveal 440ms ease-out var(--reveal-delay, 0ms) backwards; }
+.display-tile { font-size: var(--tile-font-size, 2rem); }
+.display-tile.used { color: transparent; }
+.display-tile.highlighted:not(.used) { box-shadow: inset 0 0 0 3px var(--yellow); }
+.display-question { position: relative; display: grid; grid-template-rows: 1fr auto; place-items: center; gap: 1rem; padding: clamp(1rem, 3vw, 2.5rem); background: var(--studio); text-align: center; }
+.display-question-content { display: grid; width: min(76rem, 100%); height: 100%; min-height: 0; max-height: 100%; gap: 1.2rem; place-items: center; overflow: hidden; }
+.display-question-value { padding: 0.5rem 1rem; border: 2px solid var(--yellow); border-radius: 999px; background: rgb(6 13 28 / 72%); color: var(--yellow); font-size: clamp(1rem, 2.2vw, 1.5rem); font-variant-numeric: tabular-nums; font-weight: 700; box-shadow: 0 0.4rem 1.1rem rgb(0 0 0 / 28%); }
+.display-media { display: grid; gap: 1rem; place-items: center; font-size: clamp(1.7rem, 4.8vw, 4.2rem); font-weight: bold; line-height: 1.18; white-space: pre-wrap; }
+.display-media .auto-fit-text { max-width: 100%; overflow-wrap: anywhere; }
+.display-media .long-text { padding: 0 0.5rem; font-size: clamp(1rem, 2vw, 1.7rem); font-weight: 600; line-height: 1.38; }
+.display-media.answer { padding-top: 1.2rem; border-top: 2px solid rgb(255 255 255 / 45%); color: var(--yellow); }
+.display-media.answer-only { padding-top: 0; border-top: 0; }
+.display-audio-label { padding: 0.55rem 0.85rem; border: 2px solid rgb(255 255 255 / 35%); border-radius: 999px; background: rgb(6 13 28 / 72%); color: #fff; font-size: clamp(0.85rem, 1.8vw, 1.25rem); }
+.display-media img { display: block; width: auto; max-width: min(88vw, 60rem); max-height: 40vh; border-radius: 0.6rem; object-fit: contain; box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 30%); }
+.display-buzz-order { display: grid; width: min(94rem, 100%); min-width: 0; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; align-items: center; padding: 0.55rem 0.7rem; border: 2px solid rgb(255 255 255 / 28%); border-radius: 0.75rem; background: rgb(6 13 28 / 72%); box-shadow: 0 0.5rem 1.2rem rgb(0 0 0 / 22%); }
+.display-buzz-label { color: var(--yellow); font-size: clamp(0.7rem, 1.25vw, 0.95rem); white-space: nowrap; }
+.display-buzz-list { display: grid; min-width: 0; grid-template-columns: repeat(var(--team-count, 1), minmax(0, 1fr)); gap: clamp(0.25rem, 0.7vw, 0.55rem); margin: 0; padding: 0; list-style: none; }
+.display-buzz-list li { min-width: 0; padding: 0.4rem 0.7rem; overflow: hidden; border: 2px solid rgb(255 255 255 / 20%); border-radius: 0.45rem; background: rgb(255 255 255 / 11%); font-size: clamp(0.65rem, 1.35vw, 1rem); font-weight: 800; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.display-buzz-list li::before { content: counter(list-item) ". "; color: #cbd2ff; }
+.display-buzz-list li.active { border-color: var(--yellow); background: #fff; color: var(--blue-dark); box-shadow: 0 0 0.8rem rgb(248 200 93 / 38%); }
+.display-buzz-list li.active::before { color: var(--blue-dark); }
+.display-buzz-list li.answered { opacity: 0.42; text-decoration: line-through; }
+@keyframes display-jeopardy-reveal { from { opacity: 0; } to { opacity: 1; } }
+.display-category,.display-tile { border-radius: 10px; background: linear-gradient(#1f3962,#122546); }

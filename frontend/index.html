@@ -1,13 +1,18 @@
 <!doctype html>
 <html lang="de-CH">
 <head>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="/assets/mark.svg">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Quizzy</title>
+  <meta name="theme-color" content="#070d1d">
+  <title>Quizbox</title>
   <link rel="stylesheet" href="styles/app.css">
 </head>
 <body>
+  <header class="console-bar">
+    <img src="/assets/Logos/quizbox.svg" alt="Quizbox" width="135">
+    <span class="role">Spielleitung</span>
+    <span id="stage-status" title="Verbindung zum Server und veröffentlichte Szene"></span>
   <nav id="host-controls" aria-label="Quizsteuerung" hidden>
     <button id="host-options-button" type="button" aria-label="Host-Optionen anzeigen" title="Host-Optionen" aria-expanded="false">
       <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -17,27 +22,29 @@
     <div class="host-option-items">
       <button id="intro-page-button" type="button" aria-label="Intro anzeigen" title="Intro">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 2 11h3v10h6v-6h2v6h6V11h3L12 3Zm0 2.56L17 9.56V19h-2v-6H9v6H7V9.56l5-4Z"/></svg>
-      </button>
+      <span>Intro</span></button>
       <button id="master-page-button" type="button" aria-label="Quiz-Auswahl öffnen" title="Quiz-Auswahl">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 3h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 2v4h16V5H4Zm0 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2Zm11 0h5a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-5v-8Z"/></svg>
-      </button>
+      <span>Auswahl</span></button>
       <button id="audience-display-button" type="button" aria-label="Publikumsansicht öffnen" title="Publikumsansicht öffnen">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-7v2h3v2H7v-2h3v-2H3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 2v11h18V6H3Z"/></svg>
-      </button>
+      <span>Anzeige ↗</span></button>
       <button id="buzzer-join-button" type="button" aria-label="QR-Code für Spielerhandys anzeigen" title="Spielerhandys">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h8v8H3V3Zm2 2v4h4V5H5Zm8-2h8v8h-8V3Zm2 2v4h4V5h-4ZM3 13h8v8H3v-8Zm2 2v4h4v-4H5Zm8-2h3v3h-3v-3Zm5 0h3v5h-2v3h-3v-5h-2v3h-2v-3h3v-3h2Zm1 6h2v2h-2v-2Z"/></svg>
-      </button>
+      <span>QR-Code</span></button>
       <button id="audio-settings-button" type="button" aria-label="Display-Audio einstellen" title="Display-Audio">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4v11.3A4 4 0 1 0 12 19V8h7V4h-9Zm-2 16a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z"/></svg>
-      </button>
+      <span>Audio</span></button>
       <button id="end-game-button" type="button" aria-label="Spiel beenden und Endstand anzeigen" title="Spiel beenden (Ctrl+Shift+V)">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h2v2h11l-2 4 2 4H7v10H5V2Zm2 4v4h7.76l-1-2 1-2H7Z"/></svg>
-      </button>
+      <span>Beenden</span></button>
       <button id="team-setup-button" type="button" aria-label="Teams einrichten" title="Teams einrichten">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5Z"/></svg>
-      </button>
+      <span>Teams</span></button>
     </div>
   </nav>
+    <a href="/display" target="_blank" rel="noopener">Publikumsansicht ↗</a>
+  </header>
   <main id="app" aria-live="polite">
     <section class="status-screen"><div class="panel"><h1>Quiz wird geladen…</h1></div></section>
   </main>
@@ -62,7 +69,7 @@
     <a id="buzzer-url" target="_blank" rel="noopener"></a>
     <a id="buzzer-local-url" target="_blank" rel="noopener">Auf diesem Laptop testen</a>
     <p id="buzzer-display-row" hidden>Publikumsanzeige für den separaten Laptop:<br><a id="buzzer-display-url" target="_blank" rel="noopener"></a></p>
-    <p id="buzzer-dialog-note" class="buzzer-dialog-note">Falls sich die Seite nicht öffnet, erlaubt Python den Zugriff durch die Windows-Firewall und prüft, ob das WLAN die Kommunikation zwischen Geräten zulässt.</p>
+    <p id="buzzer-dialog-note" class="buzzer-dialog-note">Falls sich die Seite nicht öffnet, erlaubt Quizbox den Zugriff durch die Windows-Firewall und prüft, ob das WLAN die Kommunikation zwischen Geräten zulässt.</p>
   </dialog>
   <dialog id="audio-settings-dialog" aria-labelledby="audio-settings-title">
     <form method="dialog"><button class="dialog-close" aria-label="Schliessen">&times;</button></form>

@@ -110,6 +110,12 @@ function renderLobby() {
     }
     teams.append(card);
   });
+  if (!teams.childElementCount) {
+    const hint = document.createElement("p");
+    hint.className = "sync-roster-empty";
+    hint.textContent = "Noch keine Gruppen. Mit der Standardverteilung übernehmt ihr die Quizteams.";
+    teams.append(hint);
+  }
   const actions = document.createElement("div");
   actions.className = "sync-actions";
   if (!syncState.rosterLocked) {
@@ -196,13 +202,10 @@ function renderOverview() {
       },
     );
     if (complete) {
-      card.title = "Bereits abgeschlossen · mit Rechtsklick erneut freischalten";
-      card.setAttribute("aria-disabled", "true");
-      card.setAttribute(
-        "aria-label",
-        `${question.prompt}, abgeschlossen. Mit Rechtsklick erneut freischalten.`,
-      );
-      card.addEventListener("contextmenu", async (event) => {
+      card.title = "Erneut freischalten";
+
+      card.setAttribute("aria-label", `${question.prompt}, abgeschlossen. Erneut freischalten.`);
+      const reopen = async (event: Event) => {
         event.preventDefault();
         try {
           syncState = await request("reopen-question", { questionId: question.id });
@@ -213,7 +216,9 @@ function renderOverview() {
           console.error(error);
           statusLine.textContent = error instanceof Error ? error.message : String(error);
         }
-      });
+      };
+      card.addEventListener("contextmenu", reopen);
+      card.addEventListener("click", reopen);
     }
     prompts.append(card);
   });

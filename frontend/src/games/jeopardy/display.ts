@@ -27,7 +27,7 @@ interface Question {
 }
 export function jeopardyBoard(presentation: { board: Board }, root: HTMLElement) {
   const screen = element("section", "display-screen display-board-screen");
-  screen.append(element("h1", "display-game-title", "Quizzy"));
+  screen.append(element("h1", "display-game-title", "Jeopardy"));
   const board = element("div", "display-board");
   const { categories, values, usedTiles, highlightedTile } = presentation.board;
   const revealedCount = presentation.board.revealedCategoryCount ?? categories.length;

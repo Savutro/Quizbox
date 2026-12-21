@@ -25,7 +25,7 @@ type Session struct {
 }
 
 func Fresh() Session {
-	return Session{Format: CurrentFormat, ID: game.ID(), Teams: []string{}, Versions: map[string]int{}, Games: map[string]json.RawMessage{}, Presentation: game.View{"screen": "standby", "teams": []string{}, "title": "Quizzy"}}
+	return Session{Format: CurrentFormat, ID: game.ID(), Teams: []string{}, Versions: map[string]int{}, Games: map[string]json.RawMessage{}, Presentation: game.View{"screen": "standby", "teams": []string{}, "title": "Quizbox"}}
 }
 
 // clone copies mutable collections. State, presentation and module JSON are

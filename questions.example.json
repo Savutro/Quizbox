@@ -1,5 +1,5 @@
 {
-  "title": "Quizzy",
+  "title": "Quizbox",
   "teams": [
     { "name": "Team 1", "startingScore": 0 },
     { "name": "Team 2", "startingScore": 0 }

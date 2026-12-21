@@ -184,8 +184,19 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"ordering">): Player
       label.className = "ordering-item-text";
       label.textContent = text.get(id) ?? "";
       row.append(label);
+      for (const direction of [-1, 1]) {
+        const button = document.createElement("button");
+        button.textContent = direction < 0 ? "↑" : "↓";
+        button.setAttribute("aria-label", label.textContent + (direction < 0 ? " nach oben" : " nach unten"));
+        const destination = index + direction;
+        button.disabled = destination < 0 || destination >= order.length;
+        button.addEventListener("click", () => submitOrder(moveOrder(order, index, destination)));
+        row.append(button);
+      }
       orderingList.append(row);
-      row.addEventListener("pointerdown", (event) => startPointerDrag(event, row, index, order));
+      row.addEventListener("pointerdown", (event) => {
+        if (!(event.target instanceof HTMLButtonElement)) startPointerDrag(event, row, index, order);
+      });
     });
   }
 

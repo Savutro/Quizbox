@@ -6,7 +6,7 @@ function reducedMotion() {
   return matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function countScore(output: Element, from: number, to: number, duration = 420) {
+function countScore(output: Element, from: number, to: number, duration = 340) {
   if (!output || reducedMotion()) {
     if (output) output.textContent = formatInteger(to);
     return Promise.resolve();
@@ -55,7 +55,7 @@ async function animateAward(root: HTMLElement, origin: DOMRect | null, award: Ap
           { transform: "translate(-50%, -50%) scale(1)", opacity: 1, offset: 0.52 },
           { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
         ],
-        { duration: 700, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" },
+        { duration: 460, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" },
       )
       .finished.catch(() => undefined);
     await badge
@@ -69,7 +69,7 @@ async function animateAward(root: HTMLElement, origin: DOMRect | null, award: Ap
           },
           { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.5)`, opacity: 0.2 },
         ],
-        { duration: 320, easing: "cubic-bezier(.35,.05,.7,.2)", fill: "forwards" },
+        { duration: 220, easing: "cubic-bezier(.35,.05,.7,.2)", fill: "forwards" },
       )
       .finished.catch(() => undefined);
     badge.remove();
@@ -95,5 +95,10 @@ export async function animateScoreDistribution({
     const output = root.querySelector(`.display-team[data-team-index="${teamIndex}"] .display-team-score`);
     if (output) output.textContent = formatInteger(oldScore);
   });
-  for (const award of awards) await animateAward(root, origins[award.teamIndex] || null, award);
+  await Promise.all(
+    awards.map(async (award, index) => {
+      if (index && !reducedMotion()) await new Promise<void>((resolve) => setTimeout(resolve, index * 135));
+      await animateAward(root, origins[award.teamIndex] || null, award);
+    }),
+  );
 }

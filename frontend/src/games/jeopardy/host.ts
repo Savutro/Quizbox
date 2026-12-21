@@ -43,7 +43,7 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
   rulesButton.addEventListener("click", () =>
     showRules().catch((error) => window.alert(error instanceof Error ? error.message : String(error))),
   );
-  root.querySelector<HTMLElement>("#jeopardy-title")!.textContent = "Quizzy";
+  root.querySelector<HTMLElement>("#jeopardy-title")!.textContent = "Jeopardy";
   const categoryCount = state.config!.games.jeopardy!.categories.length;
   const firstRevealVisit = await firstReveal("jeopardy");
   boardState.visibleCategories = firstRevealVisit && !boardState.activeQuestion ? 0 : categoryCount;
@@ -201,13 +201,10 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
 
   function setTileUsed(tile: HTMLElement, used: boolean) {
     tile.classList.toggle("used", used);
-    tile.setAttribute("aria-disabled", String(used));
+
     if (used) {
-      tile.title = "Mit Rechtsklick kann diese Frage wiederhergestellt werden";
-      tile.setAttribute(
-        "aria-label",
-        `${tile.dataset.availableLabel}, verwendet. Mit Rechtsklick wiederherstellen.`,
-      );
+      tile.title = "Frage wiederherstellen";
+      tile.setAttribute("aria-label", `${tile.dataset.availableLabel}, verwendet. Wiederherstellen.`);
     } else {
       tile.removeAttribute("title");
       tile.setAttribute("aria-label", tile.dataset.availableLabel ?? "");
@@ -244,16 +241,18 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
         tile.addEventListener("pointerleave", () => publishTileHighlight(false));
         tile.addEventListener("focus", () => publishTileHighlight(true));
         tile.addEventListener("blur", () => publishTileHighlight(false));
-        tile.addEventListener("click", () => {
-          if (!tile.classList.contains("used")) openQuestion(tile, categoryIndex, rowIndex);
-        });
-        tile.addEventListener("contextmenu", (event) => {
+        const restore = (event: Event) => {
           if (!tile.classList.contains("used")) return;
           event.preventDefault();
           boardState.usedTiles.delete(`${categoryIndex}:${rowIndex}`);
           setTileUsed(tile, false);
           saveState().catch(() => undefined);
           publishJeopardy().catch(() => undefined);
+        };
+        tile.addEventListener("contextmenu", restore);
+        tile.addEventListener("click", (event) => {
+          if (tile.classList.contains("used")) restore(event);
+          else openQuestion(tile, categoryIndex, rowIndex);
         });
         board.append(tile);
       }),

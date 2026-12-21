@@ -1,3 +1,4 @@
+import { subscribeHostState } from "./host/live-state.js";
 import type { Route } from "./host/types";
 import {
   clearConfig,
@@ -18,7 +19,7 @@ import * as master from "./views/master.js";
 import * as start from "./views/start.js";
 import * as hub from "./views/hub.js";
 import * as victory from "./views/victory.js";
-import { hasConfiguredGame } from "./game-catalog.js";
+import { gameDefinition, hasConfiguredGame } from "./game-catalog.js";
 import { setActiveInstanceName } from "./slot-api.js";
 import { buildGameRules, renderGameRules } from "./game-rules.js";
 import { createHostRoutes } from "./host/routes.js";
@@ -142,6 +143,7 @@ async function renderRoute() {
     }
     setScoreboard(route.scoreboard);
     document.body.classList.toggle("app-active", !["setup", "master"].includes(name));
+    document.body.dataset.route = name;
     hostControls.hidden = route.hostControls === "hidden";
     hostControls.classList.toggle("audio-only", route.hostControls === "audio");
     hostControls.classList.toggle("on-victory", name === "victory");
@@ -220,3 +222,31 @@ window.addEventListener("quiz-save-error", (event) => {
   if (event instanceof CustomEvent)
     window.alert("Spielstand konnte nicht gespeichert werden. " + event.detail);
 });
+
+const stageStatus = document.querySelector<HTMLElement>("#stage-status")!;
+const scenes: Record<string, string> = {
+  standby: "Bereit",
+  "jeopardy-board": "Jeopardy",
+  "jeopardy-question": "Frage",
+  hub: "Spielauswahl",
+  "team-lobby": "Teams",
+  "rules-example": "Regeln",
+  "score-history": "Punkteverlauf",
+  "team-awards": "Team-Awards",
+  "quiz-records": "Rekorde",
+  "game-breakdown": "Spielvergleich",
+  victory: "Finale",
+  intro: "Intro",
+  lobby: "Lobby",
+  statistics: "Statistik",
+};
+subscribeHostState(
+  "presentation",
+  (stage) => {
+    if (stage)
+      stageStatus.textContent = scenes[stage.screen] ?? gameDefinition(stage.screen)?.label ?? "Live";
+  },
+  (online) => {
+    stageStatus.dataset.online = String(online);
+  },
+);

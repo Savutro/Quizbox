@@ -33,9 +33,9 @@ function baseSvg(title: string) {
   const defs = svgNode("defs");
   const background = svgNode("radialGradient", { id: "background", cx: "50%", cy: "12%", r: "85%" });
   background.append(
-    svgNode("stop", { offset: "0%", "stop-color": "#4258d2" }),
-    svgNode("stop", { offset: "48%", "stop-color": "#17206a" }),
-    svgNode("stop", { offset: "100%", "stop-color": "#080d38" }),
+    svgNode("stop", { offset: "0%", "stop-color": "#234675" }),
+    svgNode("stop", { offset: "48%", "stop-color": "#101c34" }),
+    svgNode("stop", { offset: "100%", "stop-color": "#070d1d" }),
   );
   defs!.append(background);
   svg.append(defs, svgNode("rect", { width: WIDTH, height: HEIGHT, fill: "url(#background)" }));
@@ -45,7 +45,7 @@ function baseSvg(title: string) {
       {
         x: WIDTH / 2,
         y: 92,
-        fill: "#fff45c",
+        fill: "#f8c85d",
         "font-family": "Arial, sans-serif",
         "font-size": 66,
         "font-weight": 900,
@@ -124,7 +124,7 @@ function createPodiumSvg(teams: Team[]) {
         width: standingWidth,
         height: standingHeight,
         rx: 11,
-        fill: "#080f35",
+        fill: "#0a152a",
         "fill-opacity": 0.72,
         stroke: "#ffffff",
         "stroke-opacity": 0.3,
@@ -151,7 +151,7 @@ function createPodiumSvg(teams: Team[]) {
         {
           x: x + standingWidth - 18,
           y: y + standingHeight * 0.64,
-          fill: "#fff45c",
+          fill: "#f8c85d",
           "font-family": "Arial, sans-serif",
           "font-size": fontSize,
           "font-weight": 800,
@@ -193,7 +193,7 @@ function createPodiumSvg(teams: Team[]) {
         {
           x: placeX + placeWidth / 2,
           y: y + 112,
-          fill: "#10194f",
+          fill: "#070d1d",
           "font-family": "Arial, sans-serif",
           "font-size": 92,
           "font-weight": 900,
@@ -209,7 +209,7 @@ function createPodiumSvg(teams: Team[]) {
       y + 176,
       27,
       {
-        fill: "#10194f",
+        fill: "#070d1d",
         "font-family": "Arial, sans-serif",
         "font-size": 32,
         "font-weight": 900,
@@ -277,7 +277,7 @@ function createHistorySvg(teams: Team[], history: ScoreEntry[]) {
           x2: x,
           y1: top - 30,
           y2: bottom,
-          stroke: "#fff45c",
+          stroke: "#f8c85d",
           "stroke-opacity": 0.7,
           "stroke-width": 3,
           "stroke-dasharray": "12 10",
@@ -290,7 +290,7 @@ function createHistorySvg(teams: Team[], history: ScoreEntry[]) {
         {
           x: (xAt(run.start) + xAt(run.end)) / 2,
           y: top - 48,
-          fill: "#fff45c",
+          fill: "#f8c85d",
           "font-family": "Arial, sans-serif",
           "font-size": 28,
           "font-weight": 900,
@@ -371,7 +371,7 @@ function createHistorySvg(teams: Team[], history: ScoreEntry[]) {
           cy: yAt(entry.scores[teamIndex]),
           r: 7,
           fill: color,
-          stroke: "#10194f",
+          stroke: "#070d1d",
           "stroke-width": 3,
         }),
       ),
@@ -468,7 +468,7 @@ function createHighlightSlideSvg(slide: Api.Slide) {
         width: cardWidth,
         height: cardHeight,
         rx: 24,
-        fill: "#080f35",
+        fill: "#0a152a",
         "fill-opacity": 0.76,
         stroke: "#ffffff",
         "stroke-opacity": 0.3,
@@ -496,7 +496,7 @@ function createHighlightSlideSvg(slide: Api.Slide) {
         {
           x: x + cardWidth / 2,
           y: y + 157,
-          fill: "#fff45c",
+          fill: "#f8c85d",
           "font-family": "Arial, sans-serif",
           "font-size": 68,
           "font-weight": 900,
@@ -551,7 +551,7 @@ function createGameBreakdownSvg(teams: Team[], history: ScoreEntry[], gameIds: s
         width: panelWidth,
         height: panelHeight,
         rx: 20,
-        fill: "#080f35",
+        fill: "#0a152a",
         "fill-opacity": 0.76,
         stroke: "#ffffff",
         "stroke-opacity": 0.3,
@@ -564,7 +564,7 @@ function createGameBreakdownSvg(teams: Team[], history: ScoreEntry[], gameIds: s
         {
           x: x + panelWidth / 2,
           y: top + 34,
-          fill: "#fff45c",
+          fill: "#f8c85d",
           "font-family": "Arial, sans-serif",
           "font-size": Math.min(27, panelWidth / 7),
           "font-weight": 900,
@@ -685,7 +685,25 @@ function createGameBreakdownSvg(teams: Team[], history: ScoreEntry[], gameIds: s
   return svg;
 }
 
+// SVG images rendered through canvas cannot load external fonts.
+let exportFont: Promise<string> | undefined;
+async function readFont() {
+  const response = await fetch("/fonts/space-grotesk.woff2");
+  if (!response.ok) return "";
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
+}
 async function svgToPngBase64(svg: SVGElement) {
+  exportFont ??= readFont().catch(() => "");
+  const font = await exportFont;
+  if (font)
+    svg.prepend(
+      svgNode(
+        "style",
+        {},
+        `@font-face{font-family:Space;src:url(data:font/woff2;base64,${font}) format("woff2");font-weight:300 700}text{font-family:Space,Arial,sans-serif}`,
+      ),
+    );
   const source = new XMLSerializer().serializeToString(svg);
   const url = URL.createObjectURL(new Blob([source], { type: "image/svg+xml;charset=utf-8" }));
   try {

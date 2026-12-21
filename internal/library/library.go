@@ -99,6 +99,16 @@ func (l Library) LogoURLs(defs game.Registry) game.View {
 	v := game.View{}
 	for k, f := range files {
 		v[k] = "/assets/Logos/" + f
+		if k == "main" {
+			v[k] = "/assets/Logos/quizbox.svg"
+		}
+		// Existing quiz instances can still override the original PNG artwork.
+		if l.Active != "" && strings.HasSuffix(f, ".webp") {
+			legacy := strings.TrimSuffix(f, ".webp") + ".png"
+			if Regular(filepath.Join(l.Dir(l.Active), "logos", legacy)) {
+				v[k] = "/quiz-logos/" + l.Active + "/" + legacy
+			}
+		}
 		if l.Active != "" && Regular(filepath.Join(l.Dir(l.Active), "logos", f)) {
 			v[k] = "/quiz-logos/" + l.Active + "/" + f
 		}
@@ -109,8 +119,8 @@ func (l Library) LogoURLs(defs game.Registry) game.View {
 			return v
 		}
 	}
-	if v["main"] == "/assets/Logos/logo_Quiz.png" {
-		v["introVideo"] = "/assets/Logos/logo_Quiz.webm"
+	if v["main"] == "/assets/Logos/quizbox.svg" {
+		v["introVideo"] = "/assets/Logos/quizbox.webm"
 	}
 	return v
 }

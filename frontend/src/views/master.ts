@@ -1,3 +1,5 @@
+import { confirmAction } from "../confirm-dialog.js";
+import { configuredGames } from "../game-catalog.js";
 import { setLibrary, setGameStarted, loadQuizConfig, loadQuizLibrary, saveState, state } from "../store.js";
 import { publishStandby } from "../presentation-host.js";
 
@@ -48,7 +50,14 @@ export async function mount(root: HTMLElement) {
   let library = await loadQuizLibrary();
   const variations = new Map<
     string,
-    { id: string; url: string; title: string; valid: boolean; error?: string }
+    {
+      id: string;
+      url: string;
+      title: string;
+      valid: boolean;
+      games?: ReturnType<typeof configuredGames>;
+      error?: string;
+    }
   >();
   if (initialError) errorLine.textContent = initialError;
 
@@ -68,7 +77,12 @@ export async function mount(root: HTMLElement) {
     library.variations.map(async (item) => {
       try {
         const config = await loadQuizConfig(item.url);
-        variations.set(item.id, { ...item, title: config.title, valid: true });
+        variations.set(item.id, {
+          ...item,
+          title: config.title,
+          games: configuredGames(config),
+          valid: true,
+        });
       } catch (error) {
         variations.set(item.id, {
           ...item,
@@ -114,12 +128,29 @@ export async function mount(root: HTMLElement) {
     return button;
   }
 
+  function renameGame(current: string) {
+    const dialog = root.querySelector<HTMLDialogElement>("#rename-game")!;
+    const input = dialog.querySelector("input")!;
+    input.maxLength = nameInput.maxLength;
+    input.pattern = nameInput.pattern;
+    input.value = current;
+    dialog.returnValue = "";
+    dialog.showModal();
+    input.select();
+    return new Promise<string | null>((resolve) => {
+      dialog.addEventListener("close", () => resolve(dialog.returnValue === "save" ? input.value : null), {
+        once: true,
+      });
+    });
+  }
+
   function renderSlots() {
+    root.querySelector("#save-count")!.textContent = String(library.instances.length);
     groups.replaceChildren();
     if (!library.instances.length) {
       const empty = document.createElement("p");
       empty.className = "master-empty panel";
-      empty.textContent = "Noch keine Quiz-Instanzen vorhanden.";
+      empty.textContent = "Noch keine gespeicherten Spiele.";
       groups.append(empty);
       return;
     }
@@ -162,10 +193,7 @@ export async function mount(root: HTMLElement) {
           !instance.variationAvailable || !variations.get(variationId)?.valid;
         actions.append(
           actionButton("Umbenennen", "secondary-button", async () => {
-            const name = window.prompt(
-              "Neuer Instanzname (Kleinbuchstaben, Zahlen und Bindestriche)",
-              instance.name,
-            );
+            const name = await renameGame(instance.name);
             if (name === null) return;
             library = await control("rename", { name: instance.name, newName: name });
             renderSlots();
@@ -176,7 +204,14 @@ export async function mount(root: HTMLElement) {
             const resultWarning = instance.hasResults
               ? " Die bisherigen Ergebnisse werden mit der Instanz archiviert."
               : "";
-            if (!window.confirm(`Quiz-Instanz «${instance.name}» wirklich löschen?${resultWarning}`)) return;
+            if (
+              !(await confirmAction({
+                title: "Spiel löschen?",
+                message: `«${instance.name}» wird aus der Spielauswahl entfernt.${resultWarning}`,
+                confirmLabel: "Löschen",
+              }))
+            )
+              return;
             const wasActive = instance.name === library.activeInstanceName;
             const wasStarted = state.gameStarted;
             if (wasActive) setGameStarted(false);
@@ -216,6 +251,22 @@ export async function mount(root: HTMLElement) {
     }
   });
 
+  function renderModules() {
+    const strip = root.querySelector<HTMLElement>("#module-strip")!;
+    const games = variations.get(configSelect.value)?.games ?? [];
+    strip.hidden = games.length === 0;
+    strip.replaceChildren("Spielmodule");
+    for (const game of games) {
+      const entry = document.createElement("span");
+      const image = new Image(36, 36);
+      image.src = game.logo;
+      image.alt = "";
+      entry.append(image, game.label);
+      strip.append(entry);
+    }
+  }
   renderConfigOptions();
+  configSelect.addEventListener("change", renderModules);
+  renderModules();
   renderSlots();
 }

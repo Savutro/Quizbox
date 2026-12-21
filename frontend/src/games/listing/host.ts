@@ -126,13 +126,10 @@ function renderOverview() {
       },
     );
     if (complete) {
-      card.title = "Bereits abgeschlossen · mit Rechtsklick erneut freischalten";
-      card.setAttribute("aria-disabled", "true");
-      card.setAttribute(
-        "aria-label",
-        `${question.displayCategory}, abgeschlossen. Mit Rechtsklick erneut freischalten.`,
-      );
-      card.addEventListener("contextmenu", async (event) => {
+      card.title = "Erneut freischalten";
+
+      card.setAttribute("aria-label", `${question.displayCategory}, abgeschlossen. Erneut freischalten.`);
+      const reopen = async (event: Event) => {
         event.preventDefault();
         try {
           await request("reopen-question", { questionId: question.id });
@@ -141,7 +138,9 @@ function renderOverview() {
           console.error(error);
           setStatus(error instanceof Error ? error.message : String(error));
         }
-      });
+      };
+      card.addEventListener("contextmenu", reopen);
+      card.addEventListener("click", reopen);
     }
     if (!complete) {
       card.addEventListener("pointerenter", () => publishQuestionSelection(question.id));

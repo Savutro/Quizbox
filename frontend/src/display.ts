@@ -111,7 +111,6 @@ function standbyVideo(className: string, src: string) {
 
 function standby() {
   const screen = element("section", "display-screen display-standby");
-  const background = standbyVideo("display-standby-video", "/assets/standby-background.mp4");
   const content = element("div", "display-standby-content");
   const stage = element("div", "display-standby-logo-stage");
   if (presentation.logos.introVideo) {
@@ -119,7 +118,7 @@ function standby() {
   }
   stage.append(logoImage("display-standby-logo", presentation.logos.main));
   content.append(stage);
-  screen.append(background, content);
+  screen.append(content);
   return screen;
 }
 
@@ -175,7 +174,11 @@ function receiveTeamLobbyState(nextState: Api.Lobby) {
 
 function hub() {
   const screen = element("section", "display-screen display-hub");
-  screen.append(element("h1", "", "Quizzy"));
+  const heading = element("h1", "");
+  const logo = logoImage("display-wordmark", presentation.logos.main);
+  logo.alt = "Quizbox";
+  heading.append(logo);
+  screen.append(heading);
   const area = element("div", "display-hub-game-area");
   const games = element("div", "display-hub-games");
   const availableGames = presentation.games
@@ -467,7 +470,7 @@ function sceneKey() {
 
 function renderImmediately() {
   if (!presentation) return;
-  document.title = "Quizzy — Publikumsansicht";
+  document.title = "Quizbox — Publikumsansicht";
   document.body.classList.toggle(
     "with-scoreboard",
     !!displayModule(presentation.screen) || ["hub", "rules-example"].includes(presentation.screen),
@@ -651,7 +654,7 @@ function render() {
   const shouldAnimate = lastRenderedSceneKey !== null && nextSceneKey !== lastRenderedSceneKey;
   lastRenderedSceneKey = nextSceneKey;
 
-  if (!shouldAnimate) {
+  if (!shouldAnimate || standbyMotion.matches) {
     renderImmediately();
     return;
   }

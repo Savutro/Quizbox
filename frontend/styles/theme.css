@@ -1,93 +1,16 @@
-html:root {
-  --ink: #101d58;
-  --accent: #ffe568;
-  --control-radius: .75rem;
-  --card-radius: 1.25rem;
-  --panel-shadow: 0 14px 38px #03082e42, 0 2px 6px #03082e20;
-  --card-padding: clamp(1.25rem, 2.8vw, 2.5rem);
-  font-family: "Segoe UI", system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
-}
-:where(h1, h2, h3) { text-wrap: balance; letter-spacing: -.025em; }
-:where(p) { text-wrap: pretty; }
-:where(a, button, input, select):focus-visible {
-  outline: 3px solid #51dfff;
-  outline-offset: 3px;
-}
-button, input, select { font-family: inherit; }
+@font-face {font-family: Inter; src:url("/fonts/inter.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face {font-family: Space; src:url("/fonts/space-grotesk.woff2") format("woff2");font-weight:300 700;font-display:swap}
+html:root { color-scheme: dark; --night: #070d1d; --panel: #101c34; --raised: #192c4c; --line: #304362; --text: #f5f8ff; --muted: #abbcd6; --gold: #f8c85d; --mint: #64e4b2; --danger: #ff939b; --blue: var(--panel); --blue-dark: var(--night); --yellow: var(--gold); --shadow: 0 14px 32px #02061245; --studio: var(--night) url('/assets/studio.svg') center / cover; font-family: Inter,system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+:where(h1,h2,h3,h4,.score,.display-team-score) { font-family: Space,Inter,sans-serif; letter-spacing: -.035em; font-weight: 700; text-wrap: balance; }
+button,input,select { font-family: inherit; }
 button { touch-action: manipulation; }
-.primary-button, .secondary-button, .danger-button, .game-rules-button,
-.master-new :is(input, select), .player-card :is(input, button):not(.buzz-button) {
-  min-height: 44px;
-  border-radius: var(--control-radius);
-}
-.primary-button, .secondary-button, .danger-button {
-  font-weight: 700;
-  line-height: 1.25;
-  transition: background .16s, box-shadow .16s, transform .16s;
-}
-.primary-button:not(:disabled) { box-shadow: 0 3px 8px #09154f29; }
 button:disabled { cursor: default; }
-@media (hover: hover) {
-  :is(.primary-button,.secondary-button,.danger-button):enabled:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 5px 12px #09154f38;
-  }
-}
-.master-screen { padding-block: clamp(1.75rem, 6vh, 4rem); }
-.master-screen > header { margin-bottom: clamp(1.5rem, 4vh, 3rem); }
-.master-screen h1 { font-size: clamp(2.3rem, 5vw, 4.2rem); line-height: 1.1; }
-.master-eyebrow { font-size: .85rem; color: #c7d8ff; margin-bottom: .75rem; }
-.master-screen > header > p:last-child { color: #e7ecff; line-height: 1.5; }
-.master-screen .panel {
-  padding: var(--card-padding);
-  color: var(--ink);
-  border-radius: var(--card-radius);
-  box-shadow: var(--panel-shadow);
-}
-.master-new :is(input,select) { border: 1px solid #adb9e0; background: #f8faff; font-weight: 500; }
-.master-new form { gap: 1.25rem; }
-.master-new .primary-button { min-height: 2.8rem; }
-.master-save-card h4 { overflow-wrap: anywhere; }
-.master-save-card p { line-height: 1.5; color: #485781; }
-.master-save-card.active { outline-color: var(--accent); }
-.player-app .player-card { border-radius: var(--card-radius); box-shadow: var(--panel-shadow); }
-.player-app .player-card input { font-size: max(1rem, 16px); }
-.player-app .connection-status { padding: .45rem .8rem; }
-html .game-card img, html .display-hub-game img, html .start-logo, html .player-waiting-logo {
-  aspect-ratio: 1;
-  object-fit: contain;
-  border-radius: var(--card-radius);
-  box-shadow: var(--panel-shadow);
-}
-html .display-standby-logo-stage { aspect-ratio: 1; }
-html .display-standby-logo-stage video { width: 100%; height: 100%; object-fit: contain; }
-.media-block, .display-media {
-  min-height: 0;
-  min-width: 0;
-  max-height: 100%;
-  width: 100%;
-  grid-auto-rows: auto;
-  gap: clamp(.35rem, 1.3vh, 1rem);
-}
-.media-block:has(img), .display-media:has(img) {
-  height: 100%;
-  grid-template-rows: minmax(0, 1fr);
-}
-:is(.media-block,.display-media):has(.auto-fit-text + img) {
-  grid-template-rows: auto minmax(0, 1fr);
-}
-.media-block img.quiz-picture, .display-media img.quiz-picture {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  max-width: min(100%, 80rem);
-  max-height: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: contain;
-  border-radius: 0;
-  box-shadow: none;
-}
+:focus-visible { outline: 3px solid #80cbff; outline-offset: 3px; }
+:is(.game-card,.display-hub-game) img { aspect-ratio: 1; object-fit: contain; }
+.media-block, .display-media { min-height: 0; min-width: 0; max-height: 100%; width: 100%; grid-auto-rows: auto; gap: clamp(.35rem, 1.3vh, 1rem); }
+.media-block:has(img), .display-media:has(img) { height: 100%; grid-template-rows: minmax(0, 1fr); }
+:is(.media-block,.display-media):has(.auto-fit-text + img) { grid-template-rows: auto minmax(0, 1fr); }
+.media-block img.quiz-picture, .display-media img.quiz-picture { width: 100%; height: 100%; min-height: 0; max-width: min(100%, 80rem); max-height: 100%; aspect-ratio: 16 / 9; object-fit: contain; border-radius: 0; box-shadow: none; }
 .display-ordering-map img { max-width: 100%; object-fit: contain; }
 .image-error { font-size: 1rem; color: #ffe7c3; }
 @media (prefers-reduced-motion: reduce) {
@@ -95,7 +18,10 @@ html .display-standby-logo-stage video { width: 100%; height: 100%; object-fit: 
 }
 #media-notes { font-size: .85rem; line-height: 1.5; max-width: 100%; cursor: pointer; }
 #media-notes p { max-height: 8rem; overflow: auto; white-space: pre-line; overflow-wrap: anywhere; }
-#scoreboard .score-button { width: min(100%, 44px); height: 44px; font-size: 1.125rem; }
-#scoreboard .score-button:active { transform: scale(.95); }
-#scoreboard .score { font-size: clamp(1rem, 2.45vw, 2.5rem); }
-.team-lobby-join { overflow: auto; align-content: safe center; color: var(--ink); }
+:is(.team,.display-team) { border: 1px solid var(--line); border-top: 4px solid var(--team-color); background: linear-gradient(180deg,color-mix(in srgb,var(--team-color) 13%,var(--panel)),var(--panel)); }
+body:has(:is(#scoreboard,.display-scoreboard)>:nth-child(7)) { --scoreboard-height: clamp(140px,21vh,190px); }
+body :is(#scoreboard,.display-scoreboard):has(>:nth-child(7)) { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2,minmax(0,1fr)); grid-auto-columns: minmax(0,1fr); gap: 5px; padding: 6px; }
+:is(#scoreboard,.display-scoreboard):has(>:nth-child(7)) > section { grid-template-rows: 1fr 1.45fr; gap: 0; padding: 2px 6px; min-height: 0; }
+:is(#scoreboard,.display-scoreboard):has(>:nth-child(7)) :is(.score,.display-team-score) { font-size: clamp(16px,3.2vh,28px); }
+:is(#standing-reveals,.display-standing-reveals):has(>:nth-child(4)) { grid-template-columns: repeat(3,minmax(0,1fr)); width: 100%; gap: 6px; }
+:is(#standing-reveals,.display-standing-reveals):has(>:nth-child(4)) > div { font-size: clamp(12px,2.2vh,24px); padding: 6px; overflow-wrap: anywhere; }

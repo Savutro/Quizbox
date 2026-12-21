@@ -47,7 +47,7 @@ func (g Game) CloneModule() game.Module {
 func fresh() *Game { return &Game{Teams: []Team{}, Members: []Member{}, Devices: map[string]string{}} }
 
 func Definition() game.Definition {
-	return game.Definition{Timed: true, Validate: validateConfig, Label: "Sync Up", ID: "sync", Channel: "sync", Logo: "Logo_Sync_Up.png", New: func() game.Module { return fresh() }}
+	return game.Definition{Timed: true, Validate: validateConfig, Label: "Sync Up", ID: "sync", Channel: "sync", Logo: "Logo_Sync_Up.webp", New: func() game.Module { return fresh() }}
 }
 
 func (g *Game) Expire(now int64) bool {

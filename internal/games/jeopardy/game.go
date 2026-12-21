@@ -22,7 +22,7 @@ type Game struct {
 }
 
 func Definition() game.Definition {
-	return game.Definition{Validate: validateConfig, Label: "Jeopardy", ID: "jeopardy", Channel: "buzzer", Logo: "Logo_Jeopardy.png", New: func() game.Module { return &Game{} }}
+	return game.Definition{Validate: validateConfig, Label: "Jeopardy", ID: "jeopardy", Channel: "buzzer", Logo: "Logo_Jeopardy.webp", New: func() game.Module { return &Game{} }}
 }
 
 func (g *Game) Expire(int64) bool { return false }

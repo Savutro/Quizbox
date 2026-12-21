@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+ <defs>
+  <radialGradient id="wash"><stop stop-color="#1b4077"/><stop offset=".62" stop-color="#0c2046"/><stop offset="1" stop-color="#070d1d"/></radialGradient>
+  <linearGradient id="light" x2=".2" y2="1"><stop stop-color="#5596ff" stop-opacity=".34"/><stop offset="1" stop-color="#5596ff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="rim"><stop stop-color="#497ee2" stop-opacity=".05"/><stop offset=".5" stop-color="#6fafff"/><stop offset="1" stop-color="#497ee2" stop-opacity=".05"/></linearGradient>
+  <filter id="blur"><feGaussianBlur stdDeviation="19"/></filter>
+  <pattern id="led" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="1.2" fill="#8aabeb" opacity=".13"/></pattern>
+  <g id="side">
+   <path d="M55 -80H165L870 600 260 550Z M320 -50h40l320 660H490Z" fill="url(#light)" filter="url(#blur)"/>
+   <path d="M-120 34Q480 550 90 1000 M-120 60Q460 560 60 1000 M-120 115Q418 565 24 1000" stroke="#5997fb" opacity=".18" fill="none"/>
+  </g>
+ </defs>
+ <ellipse cx="800" cy="390" rx="1220" ry="755" fill="url(#wash)"/>
+ <path fill="url(#led)" d="M0 0h1600v900H0z"/>
+ <use href="#side"/><use href="#side" transform="translate(1600) scale(-1 1)"/>
+ <g stroke="url(#rim)" fill="none"><ellipse cx="800" cy="878" rx="970" ry="192"/><ellipse cx="800" cy="880" rx="945" ry="177" stroke-width="6" filter="url(#blur)"/><ellipse cx="800" cy="880" rx="830" ry="145" opacity=".4"/></g>
+</svg>

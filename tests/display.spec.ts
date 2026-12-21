@@ -16,7 +16,7 @@ test("rapid display changes can interrupt a pending view transition", async ({ p
               screen,
               version,
               serverSessionId: "test",
-              logos: { main: "/assets/Logos/logo_Quiz.png" },
+              logos: { main: "/assets/Logos/quizbox.svg" },
               teams: [],
               games: version === 3 ? ["listing"] : [],
             },
@@ -28,4 +28,82 @@ test("rapid display changes can interrupt a pending view transition", async ({ p
   await page.goto("/display");
   await expect(page.locator('.display-hub-game[data-game="listing"]')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("twelve teams fit on the projector with motion reduced", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const teams = Array.from({ length: 12 }, (_, i) => ({
+    name: "Quizteam " + (i + 1),
+    score: (12 - i) * 125,
+    memberCount: 4,
+  }));
+  let publish: (screen: string) => void;
+  await page.routeWebSocket("**/api/v1/live?role=display", (socket) => {
+    let version = 0;
+    publish = (screen) =>
+      socket.send(
+        JSON.stringify({
+          type: "snapshot",
+          data: {
+            roster: { teams: teams.map((t) => t.name) },
+            teamLobby: { teams },
+            presentation: {
+              screen,
+              version: ++version,
+              serverSessionId: "projector",
+              logos: { main: "/assets/Logos/quizbox.svg" },
+              teams,
+              games: ["jeopardy", "listing", "ordering", "sync"],
+              joinUrl: "http://192.168.1.42:8000",
+              steps: teams
+                .map((team, i) => ({
+                  kind: i < 3 ? "podium" : "standing",
+                  names: team.name,
+                  score: team.score,
+                  rank: i + 1,
+                }))
+                .reverse(),
+              revealedCount: 12,
+            },
+          },
+        }),
+      );
+    publish("team-lobby");
+  });
+  await page.goto("/display");
+  for (const [scene, selector] of [
+    ["team-lobby", ".display-team-lobby-team"],
+    ["hub", ".display-team"],
+    ["victory", ".display-standing,.display-podium-place"],
+  ]) {
+    if (scene !== "team-lobby") publish!(scene);
+    const cards = page.locator(selector);
+    await expect(cards).toHaveCount(12);
+    for (const [width, height] of [
+      [1280, 720],
+      [1920, 1080],
+      [1024, 768],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(() =>
+          cards.evaluateAll((items) =>
+            items.every((item) => {
+              const box = item.getBoundingClientRect();
+              return (
+                box.width > 0 &&
+                box.height > 0 &&
+                box.top >= 0 &&
+                box.bottom <= innerHeight + 1 &&
+                box.left >= 0 &&
+                box.right <= innerWidth + 1
+              );
+            }),
+          ),
+        )
+        .toBe(true);
+      if (process.env.QUIZBOX_VISUALS && width === 1280)
+        await page.screenshot({ path: "test-results/visuals/dozen-" + scene + ".png" });
+    }
+  }
 });

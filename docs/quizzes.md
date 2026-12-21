@@ -11,7 +11,7 @@ The German demo has four teams and 47 questions. Join **Team Rot** in the [phone
 | Game | Questions | Try this |
 | --- | ---: | --- |
 | Jeopardy | 25 | Open the buzzer for **Augen auf** at 100. Try **Klang & Musik** at 500 with display audio enabled. |
-| Order Up | 6 | Drag the values in **Zahlenfolge**, lock answers and reveal each position. **Am Rhein** includes a solution image. |
+| Order Up | 6 | Drag the values or move them with the arrows in **Zahlenfolge**, lock answers and reveal each position. **Am Rhein** includes a solution image. |
 | List It | 6 | Submit colours for **Farben des Regenbogens**, end the timer and review answers. |
 | Sync Up | 10 | Select **Standardverteilung**, **Testspieler hinzufügen** and **Teilnehmerliste sperren**. Start a prompt and press **Testspieler abstimmen lassen** before time runs out. |
 
@@ -21,11 +21,11 @@ Images preserve their proportions. Decorative backgrounds may crop. The lobby fl
 
 | Use | Recommended pixels | Format |
 | --- | --- | --- |
-| Logos | 1024 × 1024 | PNG |
+| Game logos | 1024 × 1024 | WebP or PNG |
+| Custom main logo | Up to 1024 × 1024 | PNG with transparency |
 | Questions and answers | 1600 × 900 | JPEG, WebP or PNG |
 | Maps and solutions | 1920 × 1080 | PNG or WebP |
 | Intro loop | 1024 × 1024 | WebM or MP4 |
-| Standby background | 1920 × 1080 | JPEG or MP4 |
 
 ```json
 {
@@ -34,7 +34,7 @@ Images preserve their proportions. Decorative backgrounds may crop. The lobby fl
 }
 ```
 
-Order Up supports `itemMaps` and `solutionImage`. To override a logo, copy it into the instance's `logos/` folder using the [original filename and case](../frontend/public/assets/Logos). The intro prefers `logo_Quiz.webm`, then `logo_Quiz.mp4`, then `logo_Quiz.png`.
+Order Up supports `itemMaps` and `solutionImage`. To override a logo, copy it into the instance's `logos/` folder using the [original filename and case](../frontend/public/assets/Logos). Game logos also accept the original PNG names, with WebP taking priority. For the main logo use `logo_Quiz.png`. The intro prefers `logo_Quiz.webm`, then `logo_Quiz.mp4`, then `logo_Quiz.png`.
 
 ## Saved games
 

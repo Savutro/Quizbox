@@ -55,10 +55,12 @@ export function renderScoreboard() {
       openScoreEditor(index);
     });
 
-    const name = document.createElement("div");
+    const name = document.createElement("button");
+    name.addEventListener("click", () => openScoreEditor(index));
     name.className = "team-name";
     name.textContent = team.name;
-    name.title = team.name;
+    name.title = "Punktestand bearbeiten";
+    name.setAttribute("aria-label", team.name + " – Punktestand bearbeiten");
 
     const subtract = scoreButton("subtract", index, () => changeScore(index, -activeValue));
     const score = document.createElement("output");

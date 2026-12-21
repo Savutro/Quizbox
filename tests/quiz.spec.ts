@@ -2,6 +2,28 @@ import { test, expect } from "@playwright/test";
 test("play all four games with host, phone and display", async ({ page: host, browser }) => {
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const screen = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const capture = async (scene: string) => {
+    if (!process.env.QUIZBOX_VISUALS) return;
+    const pages = ["master", "intro"].includes(scene) ? { host } : { host, screen, phone };
+    await Promise.all(
+      Object.entries(pages).map(async ([role, page]) => {
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+          await Promise.allSettled([...document.images].map((image) => image.decode()));
+          await Promise.allSettled(
+            document
+              .getAnimations()
+              .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+              .map((animation) => animation.finished),
+          );
+        });
+        await page.screenshot({
+          path: "test-results/visuals/" + scene + "-" + role + ".png",
+          animations: "disabled",
+        });
+      }),
+    );
+  };
   const errors: string[] = [];
   for (const page of [host, phone, screen]) {
     page.on("pageerror", (e) => {
@@ -32,17 +54,28 @@ test("play all four games with host, phone and display", async ({ page: host, br
     await expect(screen.locator(".display-hub-game")).toHaveCount(4, { timeout: 15000 });
   };
   await host.goto("/");
+  await host.locator("#master-config option").first().waitFor({ state: "attached" });
+  await capture("master");
   await host.fill("#master-slot-name", "night");
   await click("Spiel erstellen");
+  await host.locator(".start-continue").first().waitFor({ state: "attached" });
+  await capture("intro");
   await host.click(".start-continue");
   await expect(host.locator("#team-editors li")).toHaveCount(4);
   await phone.goto("/player");
   await screen.goto("/display");
   await phone.getByText("Beitreten", { exact: true }).first().click();
   await expect(phone.getByText("Beigetreten")).toBeVisible();
+  await capture("lobby");
   await host.click("#start-button");
   await expect(screen.locator(".display-hub-game")).toHaveCount(4);
+  await host.locator(".team-name").first().click();
+  await expect(host.locator("#score-editor-dialog")).toBeVisible();
+  await host.click("#score-editor-cancel");
+  await capture("hub");
   await enter("jeopardy");
+  await host.locator(".tile").first().waitFor({ state: "attached" });
+  await capture("board");
   await host.locator(".tile").first().click();
   await host.click("#buzzer-control-button");
   for (const page of [screen, host]) {
@@ -54,6 +87,7 @@ test("play all four games with host, phone and display", async ({ page: host, br
     await expect(page.locator(".jeopardy-transition-overlay")).toHaveCount(0);
     await page.screenshot({ path: "test-results/" + (page === host ? "host" : "display") + ".png" });
   }
+  await capture("buzz");
   await phone.click("#buzz-button");
   await expect(host.locator("#buzzer-active-team")).toHaveText("Team Rot");
   await host.locator(".score-button.add").first().click();
@@ -63,11 +97,22 @@ test("play all four games with host, phone and display", async ({ page: host, br
   await host.click("#continue-button");
   await hub();
   await enter("ordering");
+  await host.locator(".ordering-question-card").first().waitFor({ state: "attached" });
+  await capture("ordering");
   await host.locator(".ordering-question-card").first().click();
   await click("Starten");
   await expect(phone.locator("#ordering-list li")).toHaveCount(5);
+  await capture("order");
+  const rows = phone.locator("#ordering-list .ordering-item-text");
+  const first = await rows.first().innerText();
+  await phone
+    .getByRole("button", { name: /nach unten$/ })
+    .first()
+    .click();
+  await expect(rows.nth(1)).toHaveText(first);
   await click("Antworten sperren");
   for (let i = 0; i < 5; i++) await host.locator(".solution-cell:not(.revealed)").first().click();
+  await capture("solution");
   await click("Punkte anzeigen");
   await click("Punkte verteilen");
   await click("Zurück zu den Fragen");
@@ -78,6 +123,7 @@ test("play all four games with host, phone and display", async ({ page: host, br
   await phone.fill("#listing-entry", "Rot");
   await phone.press("#listing-entry", "Enter");
   await expect(phone.locator("#listing-items")).toContainText("Rot");
+  await capture("list");
   await click("Jetzt auswerten");
   await host.click(".listing-accept");
   await click("Prüfung abschliessen");
@@ -85,14 +131,19 @@ test("play all four games with host, phone and display", async ({ page: host, br
   await click("Zurück zu den Aufgaben");
   await hub();
   await enter("sync");
+  await host.locator(".sync-actions").first().waitFor({ state: "attached" });
+  await capture("register");
   await click("Standardverteilung");
   await click("Testspieler hinzufügen");
   await click("Teilnehmerliste sperren");
   await host.locator(".sync-question-card").first().click();
+  await host.locator(".sync-time-control").first().waitFor({ state: "attached" });
+  await capture("sync");
   await click("Timer starten");
   await click("Testspieler abstimmen lassen");
   await expect(host.getByText("Punkte verteilen", { exact: true })).toBeVisible({ timeout: 12000 });
   await click("Punkte verteilen");
+  await capture("sync-result");
   await click("Weiter");
   await host.reload();
   await expect(host.locator(".sync-question-card.completed")).toBeVisible();
@@ -105,6 +156,7 @@ test("play all four games with host, phone and display", async ({ page: host, br
   for (let i = 0; i < placements; i++) await host.keyboard.press("ArrowRight");
   await expect(winner).toHaveClass(/is-revealed/);
   await expect(host.locator("#final-export-status")).toContainText("Export gespeichert", { timeout: 12000 });
+  await capture("final");
   expect(errors).toEqual([]);
 });
 
@@ -331,4 +383,23 @@ test("50 connected devices submit distinct Sync Up votes and reconnect", async (
   expect(snapshot.sync.round.submittedCount).toBe(50);
   expect((await request.patch(instance + "/burst", { data: { newName: "archived" } })).ok()).toBe(true);
   expect((await request.delete(instance + "/archived")).ok()).toBe(true);
+});
+
+test("manage a saved quiz with the host dialogs", async ({ page }) => {
+  await page.goto("/#/master");
+  await expect(page.locator("#module-strip img")).toHaveCount(4);
+  await page.fill("#master-slot-name", "management-test");
+  await page.getByRole("button", { name: "Spiel erstellen" }).click();
+  await page.locator(".start-master").click();
+  const saved = page.locator(".master-save-card").filter({ hasText: "management-test" });
+  await saved.getByRole("button", { name: "Umbenennen" }).click();
+  await page.locator("#rename-game input").fill("management-test-new");
+  await page.locator("#rename-game .primary-button").click();
+  await expect(saved.locator("h4")).toHaveText("management-test-new");
+  await saved.getByRole("button", { name: "Löschen" }).click();
+  await page.locator("#confirmation-dialog-cancel").click();
+  await expect(saved).toBeVisible();
+  await saved.getByRole("button", { name: "Löschen" }).click();
+  await page.locator("#confirmation-dialog-confirm").click();
+  await expect(saved).toHaveCount(0);
 });

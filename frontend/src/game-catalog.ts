@@ -11,7 +11,7 @@ export interface GameDefinition {
 const modules = import.meta.glob<GameDefinition>("./games/*/index.ts", { eager: true, import: "default" });
 export const GAME_CATALOG = Object.values(modules).sort((a, b) => a.order - b.order);
 export const DEFAULT_LOGOS = Object.freeze({
-  main: "assets/Logos/logo_Quiz.png",
+  main: "assets/Logos/quizbox.svg",
   ...Object.fromEntries(GAME_CATALOG.map((game) => [game.id, game.logo])),
 });
 

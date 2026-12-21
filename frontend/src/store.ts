@@ -220,7 +220,7 @@ export async function loadQuizLibrary(): Promise<Library> {
 export async function loadApplicationData(configUrl: string) {
   runtime.config = await loadQuizConfig(configUrl);
   runtime.savedState = await loadSavedState();
-  document.title = "Quizzy";
+  document.title = "Quizbox";
 }
 
 // Serialize host edits against the last acknowledged ledger revision.

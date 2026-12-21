@@ -40,7 +40,7 @@ type Game struct {
 func Definition() game.Definition {
     return game.Definition{
         ID: "trivia", Channel: "trivia", Label: "Trivia",
-        Logo: "Logo_Trivia.png", Timed: true,
+        Logo: "Logo_Trivia.webp", Timed: true,
         New: func() game.Module { return &Game{} },
         Validate: func(raw json.RawMessage) error {
             _, err := quiz.ReadTimed(raw)
@@ -76,6 +76,8 @@ Create `frontend/src/games/trivia/`. Vite discovers these files at build time.
 | [display.ts](../frontend/src/games/ordering/display.ts) | Export `scenes` keyed by screen name. Each renderer receives presentation, root and channel state. See [optional display hooks](../frontend/src/display/modules.ts). |
 
 Place the host template in `frontend/public/views/trivia.html` and the logo in `frontend/public/assets/Logos/`. Add the channel to the relevant [live snapshot types](../frontend/src/live-client.ts). If the screen name differs from the channel, declare the mapping in the display and player modules.
+
+Keep role-specific styles with the module in `host.css`, `display.css` and `player.css`. Import them from the matching entry points in [styles](../frontend/styles) (`app.css` for the host). Reuse the colours, fonts, media sizing and reduced motion rules in [theme.css](../frontend/styles/theme.css). Scope game selectors to the module so another game can use the same layout.
 
 ## 4. Trace an answer and test it
 

@@ -41,7 +41,7 @@ function teams() {
 export function base(screen: string) {
   return {
     screen,
-    title: "Quizzy",
+    title: "Quizbox",
     teams: teams(),
     logos: state.library?.activeLogoUrls,
     joinOverlay,

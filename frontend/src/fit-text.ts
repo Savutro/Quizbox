@@ -51,7 +51,7 @@ export function fitTextToContainer(
 
   const applyScale = (scale: number) =>
     textElements.forEach((element, index) => {
-      element.style.fontSize = `${Math.max(1, naturalSizes[index] * scale).toFixed(3)}px`;
+      element.style.fontSize = `${Math.max(Math.min(12, naturalSizes[index]), naturalSizes[index] * scale).toFixed(3)}px`;
     });
 
   let lower = 0;

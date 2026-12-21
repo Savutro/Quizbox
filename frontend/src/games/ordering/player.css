@@ -1,0 +1,17 @@
+.ordering-phone { align-self: start; background: var(--panel); }
+.ordering-phone h2 { margin-bottom: .35rem; color: #f1c8ff; }
+#ordering-prompt { margin: 0 0 .6rem; text-align: center; line-height: 1.35; }
+#ordering-countdown { display: block; width: 3.7rem; margin: .35rem auto .7rem; padding: .4rem; border: 2px solid var(--gold); border-radius: 999px; color: var(--gold); font-size: 1.35rem; font-weight: bold; text-align: center; }
+.ordering-phone-list { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; counter-reset: order; }
+.ordering-phone-item { display: grid; min-height: 3.25rem; align-items: center; border: 2px solid #ffffff40; border-radius: .65rem; counter-increment: order; cursor: grab; touch-action: none; box-shadow: 0 .25rem .6rem #0004; transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease; grid-template-columns: 1.5rem 1fr auto auto; gap: 4px; padding: 4px; background: var(--raised); color: var(--text); border-color: var(--line); }
+.ordering-phone-item::before { content: counter(order); font-weight: bold; text-align: center; color: var(--gold); }
+.ordering-phone-item:hover { border-color: #d9aaff; }
+.ordering-phone-item.drag-placeholder { border: 2px dashed var(--gold); background: #ffffff18; box-shadow: inset 0 0 0 .15rem #ffe16d22; }
+.ordering-phone-item.drag-placeholder > *, .ordering-phone-item.drag-placeholder::before { visibility: hidden; }
+.ordering-phone-item.drag-ghost { position: fixed; z-index: 1000; margin: 0; border-color: var(--gold); cursor: grabbing; pointer-events: none; box-shadow: 0 1rem 2rem #0008; transform: scale(1.025) rotate(.5deg); transition: none; }
+.ordering-phone-list.saving, .ordering-phone-list.locked-pending { pointer-events: none; opacity: .72; }
+.ordering-phone-item.preview-placeholder:hover { border-color: #ffffff40; }
+.ordering-is-dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.ordering-item-text { font-weight: bold; }
+.ordering-phone-item button { width: 40px; background: #294568; color: white; font-size: 22px; }
+.ordering-phone-item button:disabled { opacity: .35; }

@@ -23,5 +23,6 @@ test("the host controls the interface language on all connected views", async ({
     await expect(player).toHaveTitle("Quizbox – " + phone);
     await expect(screen).toHaveTitle("Quizbox – " + tv);
     await expect(picker).toHaveValue(lang);
+    await expect(picker).toBeInViewport({ ratio: 1 });
   }
 });

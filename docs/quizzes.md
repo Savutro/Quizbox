@@ -1,19 +1,29 @@
 # Create a quiz
 
-Copy the [demo variation](../quiz-data/variations/beispiel-quiz) to `quiz-data/variations/my-quiz/`. Edit `quiz-config.json` and put pictures and audio in `assets/`. The [alternative template](../questions.example.json) references an Earth picture you supply yourself.
+Copy the [TEMPLATE folder](../quiz-data/variations/template) to `quiz-data/variations/my-quiz/`. Its [quiz-config.json](../quiz-data/variations/template/quiz-config.json) shows all supported fields with placeholders and working media. Replace the sample text and files, remove unused fields and keep only the games you want. For a complete game, open [DEMO](../quiz-data/variations/beispiel-quiz/quiz-config.json).
 
-Use lowercase letters, digits and hyphens for variation and instance names. Set the title and starting teams, then keep only the games you want under `games`. Create a new instance for each playthrough. Leave the variation unchanged during play.
+Use lowercase letters, digits and hyphens for folder and instance names. Create a new instance for each playthrough. Leave the variation unchanged during play.
+
+## Field guide
+
+- **Quiz** — Set `title`, at least one entry in `teams` and at least one module in `games`. Each team has a `name` and integer `startingScore`. Optional `color` IDs must be unique. Choose from `sun`, `cyan`, `rose`, `green`, `violet`, `orange`, `blue`, `pink`, `lime`, `coral`, `mint` and `lavender`.
+- **Jeopardy** — Each category has a `name` and one question per entry in `values`, in matching order. Both question and answer require text, an image, audio or a combination. Set `reviewQuestionAfterAnswer` to allow a second look at the clue.
+- **Order Up** — Set `pointsPerCorrect` and choose `relative` for correctly ordered pairs or `exact` for correct positions. Provide 3 to 7 distinct `items` in solution order. Both `itemMaps` and `solutionImage` are optional.
+- **List It** — Use `displayCategory` for the hint players see before the question opens.
+- **Sync Up** — Set `pointsPerSync` and `timeLimitSeconds` once for the module. Each question needs only an `id` and `prompt`.
+
+Use unique question IDs within each timed module. Order Up and List It also require a `title`, `prompt` and `timeLimitSeconds` per question. Use positive whole numbers for timers, point awards and board values. All `translation` objects are optional.
 
 ## Try the demo
 
-The German demo has 47 questions. Join **Team Rot** in the [phone view](http://localhost:8000/player) and return to the hub between games.
+DEMO has 50 bilingual German–English questions and prompts. Its folder keeps the original `beispiel-quiz` ID for saved games. Join **Team Rot** in the [phone view](http://localhost:8000/player) and return to the hub between games.
 
 | Game | Questions | Try this |
 | --- | ---: | --- |
 | Jeopardy | 25 | Open the buzzer for **Augen auf** at 100. Try **Klang & Musik** at 500 with display audio enabled. |
-| Order Up | 6 | Drag the values or move them with the arrows in **Zahlenfolge**, lock answers and reveal each position. **Am Rhein** includes a solution image. |
-| List It | 6 | Submit colours for **Farben des Regenbogens**, end the timer and review answers. |
-| Sync Up | 10 | Select **Default setup**, **Add test players** and **Lock roster**. Start a prompt and press **Simulate votes** before time runs out. |
+| Order Up | 7 | Drag the values or move them with the arrows in **Zahlenfolge**, lock answers and reveal each position. **Am Rhein** includes a solution image. |
+| List It | 7 | Submit colours for **Farben des Regenbogens**, end the timer and review answers. |
+| Sync Up | 11 | Select **Default setup**, **Add test players** and **Lock roster**. Start a prompt and press **Simulate votes** before time runs out. |
 
 ## Bilingual questions
 
@@ -36,7 +46,7 @@ Everyone sees both texts in that order, separated by **·**. You can use any two
 | List It | `title`, `displayCategory`, `prompt` |
 | Sync Up | `prompt` |
 
-See [examples for all four games](../questions.example.json). Keep IDs, scoring, media and time limits on the original question.
+See [examples for all four games](../quiz-data/variations/template/quiz-config.json). Keep IDs, scoring, media and time limits on the original question.
 
 ## Media
 

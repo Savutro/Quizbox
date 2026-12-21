@@ -58,10 +58,15 @@ test("play all four games with host, phone and display", async ({ page: host, br
   };
   await host.goto("/");
   await host.locator("#master-config option").first().waitFor({ state: "attached" });
+  await expect(host.locator("#master-config option:enabled")).toHaveText([
+    "DEMO — Quiznacht · Quiz Night",
+    "TEMPLATE — All fields",
+  ]);
   await capture("master");
   await host.fill("#master-slot-name", "night");
   await click("Spiel erstellen");
   await host.locator(".start-continue").first().waitFor({ state: "attached" });
+  await expect(host.locator("#ui-language")).toBeVisible();
   await capture("intro");
   await host.click(".start-continue");
   await expect(host.locator("#team-editors li").first()).toBeVisible();
@@ -221,6 +226,7 @@ test("play all four games with host, phone and display", async ({ page: host, br
   await host.locator(".sync-question-card").first().click();
   await host.locator(".sync-time-control").first().waitFor({ state: "attached" });
   await capture("sync");
+  await host.locator(".sync-time-control input").fill("4");
   await click("Timer starten");
   await click("Testspieler abstimmen lassen");
   await expect(host.getByText("Punkte verteilen", { exact: true })).toBeVisible({ timeout: 12000 });
@@ -234,9 +240,14 @@ test("play all four games with host, phone and display", async ({ page: host, br
   // The template loads before the save completes. Tied teams share a reveal.
   const winner = host.locator("#podium .rank-1");
   await expect(winner).toBeAttached();
+  // Wait for the projector to enter the finale before advancing through the standings.
+  await expect(screen.locator("html")).toHaveAttribute("data-played", /drumroll-loop\.mp3/, {
+    timeout: 15000,
+  });
   const placements = await host.locator("#standing-reveals .standing-reveal, #podium .podium-place").count();
   for (let i = 0; i < placements; i++) await host.keyboard.press("ArrowRight");
   await expect(winner).toHaveClass(/is-revealed/);
+  await expect(screen.locator("html")).toHaveAttribute("data-played", /winner\.mp3/);
   await expect(host.locator("#final-export-status")).toContainText("Export gespeichert", { timeout: 12000 });
   await capture("final");
   await host.locator('#final-navigation [data-direction="next"]').click();
@@ -479,8 +490,14 @@ test("50 connected devices submit distinct Sync Up votes and reconnect", async (
 test("manage a saved quiz with the host dialogs", async ({ page }) => {
   await page.goto("/#/master");
   await expect(page.locator("#module-strip img")).toHaveCount(4);
+  await page.selectOption("#master-config", "template");
   await page.fill("#master-slot-name", "management-test");
   await page.getByRole("button", { name: "Spiel erstellen" }).click();
+  await expect(page.locator(".start-master")).toBeVisible();
+  await page.selectOption("#ui-language", "fr");
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  await page.selectOption("#ui-language", "de");
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
   await page.locator(".start-master").click();
   const saved = page.locator(".master-save-card").filter({ hasText: "management-test" });
   await saved.getByRole("button", { name: "Umbenennen" }).click();

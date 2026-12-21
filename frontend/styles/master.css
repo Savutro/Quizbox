@@ -35,9 +35,4 @@
 #rename-game form { display: grid; gap: 14px; text-align: left; }
 #rename-game input { display: block; margin-top: 8px; width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--night); color: var(--text); }
 #rename-game small { color: var(--muted); }
-.language-picker { display: grid; gap: 6px; margin: 14px 25% 14px auto; padding-left: 20px; color: var(--muted); font-size: 14px; }
-#ui-language { background: #091328; border: 1px solid #394e70; border-radius: 9px; color: white; padding: 10px 16px; font: inherit; }
-@media(max-width:900px){
- .master-screen > header { flex-wrap: wrap; padding-block: 24px; }
- .language-picker { margin: 14px 0; padding: 0; }
-}
+@media(max-width:900px){ .master-screen > header { padding-block: 24px; } }

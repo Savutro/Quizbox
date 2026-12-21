@@ -6,6 +6,7 @@ quiz-data/instances/
 quiz-data/*.json
 quiz-data/variations/*
 !quiz-data/variations/beispiel-quiz/
+!quiz-data/variations/template/
 bin/
 release/
 quiz-data/language.txt

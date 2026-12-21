@@ -59,8 +59,8 @@ jobs:
           mkdir -p "$out"
           stage=$(mktemp -d)
           trap 'rm -rf "$stage"' EXIT
-          # Only ship committed demo files. Local quizzes and results stay on the host.
-          git archive HEAD quiz-data/variations/beispiel-quiz LICENSE frontend/src/vendor/qrcode-LICENSE.txt |
+          # Only ship committed demo and template files. Local quizzes and results stay on the host.
+          git archive HEAD quiz-data/variations/beispiel-quiz quiz-data/variations/template LICENSE frontend/src/vendor/qrcode-LICENSE.txt |
             tar -x -C "$stage"
           mv "$stage/frontend/src/vendor/qrcode-LICENSE.txt" "$stage/"
           cp VERSION "$stage/"

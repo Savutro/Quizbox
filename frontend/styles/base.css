@@ -35,7 +35,14 @@ dialog::backdrop { background: #030918cf; backdrop-filter: blur(6px); }
 #stage-status::before { content: ''; height: 8px; width: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 4px #64e4b214; }
 #stage-status[data-online="false"] { font-size: 0; color: var(--danger); }
 #stage-status[data-online="false"]::after { content: var(--label-offline); font-size: 14px; }
-#host-controls,.console-bar a { margin-left: auto; }
+.language-picker { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; color: var(--muted); }
+.language-picker svg { width: 18px; height: 18px; color: var(--gold); }
+#ui-language { background: #091328; border: 1px solid #394e70; border-radius: 9px; color: white; padding: 8px; font: inherit; cursor: pointer; }
+#ui-language:hover { border-color: var(--gold); }
+@media(max-width:1600px){ .language-picker span { display: none; } }
+@media(max-width:1240px){ .language-picker span { display: inline; } }
+@media(max-width:820px){ .language-picker span { display: none; } }
+@media(max-width:510px){ .console-bar { gap: 6px; padding-inline: 8px; } .console-bar a { max-width: 28vw; overflow-wrap: anywhere; } .language-picker svg { display: none; } }
 .console-bar a,#host-controls button { display: flex; align-items: center; gap: 7px; padding: 10px 12px; border-radius: 8px; background: transparent; color: #d7e3fa; font-size: 14px; font-weight: 600; }
 .console-bar a { border: 1px solid var(--line); }
 .console-bar a:hover,#host-controls button:hover { background: var(--raised); }
@@ -45,8 +52,8 @@ dialog::backdrop { background: #030918cf; backdrop-filter: blur(6px); }
 #host-controls #end-game-button { order: 1; color: var(--danger); background: #391e31; margin-left: 8px; }
 #host-controls.audio-only .host-option-items > button:not(#audio-settings-button),#host-controls.on-victory #end-game-button { display: none; }
 #host-controls #audio-settings-button:is(.muted,.partially-muted) { color: var(--gold); }
-@media(max-width:1250px){.role { display: none; }.console-bar { gap: 12px; padding-inline: 16px; }#host-controls button { padding-inline: 8px; }}
-@media(max-width:1030px){
+@media(max-width:1540px){.role { display: none; }.console-bar { gap: 12px; padding-inline: 16px; }#host-controls button { padding-inline: 8px; }}
+@media(max-width:1240px){
  #host-controls #host-options-button { display: flex; }
  .host-option-items { display: none; position: absolute; right: 10px; top: 90%; padding: 10px; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; box-shadow: var(--shadow); }
  #host-controls.is-open .host-option-items { display: grid; }

@@ -1,4 +1,4 @@
-import { tr } from "./i18n.js";
+import { tr, language, syncLanguage } from "./i18n.js";
 import { saveState } from "./store.js";
 import qrcode from "./vendor/qrcode.js";
 import { getDisplayAudioSettings, setDisplayAudioSettings, setJoinOverlay } from "./presentation-host.js";
@@ -11,6 +11,25 @@ export function initializeHostControls({
   navigate: (name: string) => void;
   requestEndGame: () => void;
 }) {
+  const picker = document.querySelector<HTMLSelectElement>("#ui-language")!;
+  picker.value = language;
+  picker.onchange = async () => {
+    picker.disabled = true;
+    try {
+      const response = await fetch("/api/v1/language", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(picker.value),
+      });
+      if (!response.ok) throw new Error();
+      syncLanguage(await response.json());
+    } catch {
+      picker.value = language;
+      picker.disabled = false;
+      window.alert(tr("Sprache konnte nicht gespeichert werden."));
+    }
+  };
+
   const controls = document.querySelector<HTMLElement>("#host-controls")!;
   const optionsButton = document.querySelector<HTMLButtonElement>("#host-options-button")!;
   const optionItems = document.querySelector<HTMLElement>(".host-option-items")!;

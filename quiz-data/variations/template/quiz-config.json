@@ -1,0 +1,79 @@
+{
+  "title": "TEMPLATE — All fields",
+  "teams": [
+    { "name": "Team A", "startingScore": 0, "color": "sun" },
+    { "name": "Team B", "startingScore": 0, "color": "cyan" }
+  ],
+  "games": {
+    "jeopardy": {
+      "values": [100],
+      "categories": [
+        {
+          "name": "Category name",
+          "translation": { "name": "Kategoriename" },
+          "reviewQuestionAfterAnswer": true,
+          "questions": [
+            {
+              "question": "Question text",
+              "questionImage": { "src": "assets/formen.png", "alt": "Three coloured shapes" },
+              "questionAudio": { "src": "assets/signal.wav", "label": "Question clip" },
+              "answer": "Answer text",
+              "answerImage": { "src": "assets/paare.png", "alt": "Four connected dots" },
+              "answerAudio": { "src": "assets/oktave.wav", "label": "Answer clip" },
+              "translation": { "question": "Fragetext", "answer": "Antworttext" }
+            }
+          ]
+        }
+      ]
+    },
+    "ordering": {
+      "scoringMode": "relative",
+      "pointsPerCorrect": 50,
+      "questions": [
+        {
+          "id": "order-1",
+          "title": "Round title",
+          "prompt": "Put these items in order.",
+          "timeLimitSeconds": 45,
+          "items": ["First", "Second", "Third"],
+          "itemMaps": {
+            "First": { "src": "assets/formen.png", "alt": "Illustration for the first item" }
+          },
+          "solutionImage": { "src": "assets/paare.png", "alt": "Solution diagram" },
+          "translation": {
+            "title": "Rundentitel",
+            "prompt": "Bringt die Begriffe in die richtige Reihenfolge.",
+            "items": ["Erstens", "Zweitens", "Drittens"]
+          }
+        }
+      ]
+    },
+    "listing": {
+      "questions": [
+        {
+          "id": "list-1",
+          "title": "Round title",
+          "displayCategory": "Category hint",
+          "prompt": "List items in this category.",
+          "timeLimitSeconds": 60,
+          "translation": {
+            "title": "Rundentitel",
+            "displayCategory": "Hinweis",
+            "prompt": "Nennt Begriffe aus dieser Kategorie."
+          }
+        }
+      ]
+    },
+    "sync": {
+      "timeLimitSeconds": 15,
+      "pointsPerSync": 200,
+      "questions": [
+        {
+          "id": "sync-1",
+          "prompt": "Who best fits this description?",
+          "translation": { "prompt": "Auf wen trifft diese Beschreibung am besten zu?" }
+        }
+      ]
+    }
+  }
+}

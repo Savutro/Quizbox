@@ -1,4 +1,4 @@
-import { serverError, tr, language, syncLanguage } from "../i18n.js";
+import { serverError, tr, language } from "../i18n.js";
 import { confirmAction } from "../confirm-dialog.js";
 import { configuredGames } from "../game-catalog.js";
 import { setLibrary, setGameStarted, loadQuizConfig, loadQuizLibrary, saveState, state } from "../store.js";
@@ -47,24 +47,6 @@ export async function mount(root: HTMLElement) {
   const nameInput = root.querySelector<HTMLInputElement>("#master-slot-name")!;
   const configSelect = root.querySelector<HTMLSelectElement>("#master-config")!;
   const errorLine = root.querySelector<HTMLElement>("#master-new-error")!;
-  const picker = root.querySelector<HTMLSelectElement>("#ui-language")!;
-  picker.value = language;
-  picker.onchange = async () => {
-    picker.disabled = true;
-    try {
-      const response = await fetch("/api/v1/language", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(picker.value),
-      });
-      if (!response.ok) throw new Error();
-      syncLanguage(await response.json());
-    } catch {
-      picker.value = language;
-      picker.disabled = false;
-      errorLine.textContent = tr("Sprache konnte nicht gespeichert werden.");
-    }
-  };
   const initialError = state.library?.configError;
   let library = await loadQuizLibrary();
   const variations = new Map<

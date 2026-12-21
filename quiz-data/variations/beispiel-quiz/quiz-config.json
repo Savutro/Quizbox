@@ -1,5 +1,5 @@
 {
-  "title": "Quizbox – Der grosse Quizabend",
+  "title": "DEMO — Quiznacht · Quiz Night",
   "teams": [
     {
       "name": "Team Rot",
@@ -31,19 +31,35 @@
               "questionImage": {
                 "src": "assets/formen.png",
                 "alt": "Drei farbige Figuren nebeneinander"
+              },
+              "translation": {
+                "question": "How many sides does the yellow shape have?",
+                "answer": "Six. It’s a hexagon."
               }
             },
             {
               "question": "Wie heisst ein Dreieck mit drei gleich langen Seiten?",
-              "answer": "Gleichseitiges Dreieck"
+              "answer": "Gleichseitiges Dreieck",
+              "translation": {
+                "question": "What do you call a triangle with three equal sides?",
+                "answer": "An equilateral triangle"
+              }
             },
             {
               "question": "Wie viele Kanten hat ein Würfel?",
-              "answer": "Zwölf"
+              "answer": "Zwölf",
+              "translation": {
+                "question": "How many edges does a cube have?",
+                "answer": "Twelve"
+              }
             },
             {
               "question": "Wie viele Grad misst der kleinere Winkel zwischen den Uhrzeigern um 3.30 Uhr?",
-              "answer": "75 Grad. Der Stundenzeiger steht schon zwischen 3 und 4."
+              "answer": "75 Grad. Der Stundenzeiger steht schon zwischen 3 und 4.",
+              "translation": {
+                "question": "What is the smaller angle between the hands at 3:30?",
+                "answer": "75°. The hour hand is halfway between 3 and 4."
+              }
             },
             {
               "question": "Vier Personen stossen paarweise genau einmal an. Wie oft klirrt es?",
@@ -51,35 +67,65 @@
               "answerImage": {
                 "src": "assets/paare.png",
                 "alt": "Vier Punkte, die paarweise verbunden sind"
+              },
+              "translation": {
+                "question": "Four people each clink glasses once with everyone else. How many clinks?",
+                "answer": "Six. Each line represents a pair."
               }
             }
           ],
-          "reviewQuestionAfterAnswer": true
+          "reviewQuestionAfterAnswer": true,
+          "translation": {
+            "name": "Look closely"
+          }
         },
         {
           "name": "Schweiz",
           "questions": [
             {
               "question": "Wie heisst die Schweizer Währung?",
-              "answer": "Schweizer Franken"
+              "answer": "Schweizer Franken",
+              "translation": {
+                "question": "What is Switzerland’s currency?",
+                "answer": "Swiss franc"
+              }
             },
             {
               "question": "An welchem See liegen Lausanne und Montreux?",
-              "answer": "Am Genfersee"
+              "answer": "Am Genfersee",
+              "translation": {
+                "question": "Which lake do Lausanne and Montreux share?",
+                "answer": "Lake Geneva"
+              }
             },
             {
               "question": "Welcher Fluss fliesst durch Bern und bildet dort eine Schleife?",
-              "answer": "Die Aare"
+              "answer": "Die Aare",
+              "translation": {
+                "question": "Which river loops around Bern’s old town?",
+                "answer": "The Aare"
+              }
             },
             {
               "question": "Welche zwei Kantone verbindet der Gotthard-Strassentunnel?",
-              "answer": "Uri und Tessin"
+              "answer": "Uri und Tessin",
+              "translation": {
+                "question": "Which cantons does the Gotthard road tunnel connect?",
+                "answer": "Uri and Ticino"
+              }
             },
             {
               "question": "Welcher Kanton ist flächenmässig der grösste der Schweiz?",
-              "answer": "Graubünden"
+              "answer": "Graubünden",
+              "translation": {
+                "question": "Which Swiss canton is largest by area?",
+                "answer": "Grisons"
+              }
             }
-          ]
+          ],
+          "translation": {
+            "name": "Switzerland"
+          }
         },
         {
           "name": "Klang & Musik",
@@ -90,19 +136,35 @@
               "questionAudio": {
                 "src": "assets/signal.wav",
                 "label": "Tonfolge"
+              },
+              "translation": {
+                "question": "How many notes do you hear?",
+                "answer": "Four"
               }
             },
             {
               "question": "Wie heisst die Person, die ein Orchester mit einem Taktstock leitet?",
-              "answer": "Dirigentin oder Dirigent"
+              "answer": "Dirigentin oder Dirigent",
+              "translation": {
+                "question": "Who leads an orchestra with a baton?",
+                "answer": "The conductor"
+              }
             },
             {
               "question": "Welches Streichinstrument ist grösser als die Geige, aber kleiner als das Cello?",
-              "answer": "Die Bratsche (Viola)"
+              "answer": "Die Bratsche (Viola)",
+              "translation": {
+                "question": "Which string instrument is bigger than a violin but smaller than a cello?",
+                "answer": "Viola"
+              }
             },
             {
               "question": "Wie viele weisse Tasten hat eine Oktave von C bis zum nächsten C, wenn das letzte C nicht mitzählt?",
-              "answer": "Sieben"
+              "answer": "Sieben",
+              "translation": {
+                "question": "How many white keys are there from C up to but excluding the next C?",
+                "answer": "Seven"
+              }
             },
             {
               "question": "Wie heisst das Intervall zwischen einem Ton mit 220 Hz und einem mit 440 Hz?",
@@ -110,59 +172,112 @@
               "answerAudio": {
                 "src": "assets/oktave.wav",
                 "label": "Eine Oktave aufwärts"
+              },
+              "translation": {
+                "question": "What interval separates 220 Hz from 440 Hz?",
+                "answer": "One octave"
               }
             }
-          ]
+          ],
+          "translation": {
+            "name": "Music"
+          }
         },
         {
           "name": "Natur & All",
           "questions": [
             {
               "question": "Welcher Planet wird auch der rote Planet genannt?",
-              "answer": "Mars"
+              "answer": "Mars",
+              "translation": {
+                "question": "Which planet is called the Red Planet?",
+                "answer": "Mars"
+              }
             },
             {
               "question": "Welches Gas nehmen Pflanzen bei der Fotosynthese aus der Luft auf?",
-              "answer": "Kohlenstoffdioxid (CO₂)"
+              "answer": "Kohlenstoffdioxid (CO₂)",
+              "translation": {
+                "question": "Which gas do plants absorb during photosynthesis?",
+                "answer": "Carbon dioxide (CO₂)"
+              }
             },
             {
               "question": "Wie nennt man den Übergang von Eis direkt zu Wasserdampf?",
-              "answer": "Sublimation"
+              "answer": "Sublimation",
+              "translation": {
+                "question": "What is the direct change from ice to water vapour called?",
+                "answer": "Sublimation"
+              }
             },
             {
               "question": "Welche zwei Planeten unseres Sonnensystems haben keinen Mond?",
-              "answer": "Merkur und Venus"
+              "answer": "Merkur und Venus",
+              "translation": {
+                "question": "Which two planets in our solar system have no moons?",
+                "answer": "Mercury and Venus"
+              }
             },
             {
               "question": "Was dauert auf der Venus länger – eine Drehung um die eigene Achse oder ein Umlauf um die Sonne?",
-              "answer": "Eine Achsendrehung dauert länger."
+              "answer": "Eine Achsendrehung dauert länger.",
+              "translation": {
+                "question": "Which takes longer on Venus, one rotation or one orbit around the Sun?",
+                "answer": "One rotation"
+              }
             }
-          ]
+          ],
+          "translation": {
+            "name": "Science"
+          }
         },
         {
-          "name": "Kopfnüsse",
+          "name": "Nachtschicht",
           "questions": [
             {
-              "question": "Wie viele Minuten sind zweieinhalb Stunden?",
-              "answer": "150 Minuten"
+              "question": "Der letzte Bus fährt um 00:10 Uhr. Es ist 23:45 Uhr. Wie viele Minuten bleiben?",
+              "answer": "25 Minuten",
+              "translation": {
+                "question": "It’s 23:45. The last bus leaves at 00:10. How many minutes are left?",
+                "answer": "25 minutes"
+              }
             },
             {
-              "question": "Ihr überholt beim Rennen die Person auf Platz zwei. Auf welchem Platz seid ihr jetzt?",
-              "answer": "Auf Platz zwei"
+              "question": "Im Kino sitzt ihr in Reihe H. Die Reihen beginnen bei A. Wie viele Reihen liegen vor euch?",
+              "answer": "Sieben",
+              "translation": {
+                "question": "Your cinema seat is in row H. Rows start at A. How many rows are ahead of you?",
+                "answer": "Seven"
+              }
             },
             {
-              "question": "Ein Pulli kostet nach 20 % Rabatt noch 64 Franken. Wie viel kostete er vorher?",
-              "answer": "80 Franken"
+              "question": "Drei Pizzen mit je acht Stücken werden auf sechs Personen verteilt. Wie viele Stücke bekommt jeder?",
+              "answer": "Vier Stücke",
+              "translation": {
+                "question": "Six people share three pizzas cut into eight slices each. How many slices per person?",
+                "answer": "Four slices"
+              }
             },
             {
-              "question": "Ein Vater ist 40, seine Tochter 10. In wie vielen Jahren ist er doppelt so alt wie sie?",
-              "answer": "In 20 Jahren – dann sind sie 60 und 30."
+              "question": "Die Band beginnt um 22:40 Uhr. Sie spielt zweimal 50 Minuten mit 15 Minuten Pause. Wann endet das Konzert?",
+              "answer": "Um 00:35 Uhr",
+              "translation": {
+                "question": "The band starts at 22:40 and plays two 50-minute sets with a 15-minute break. When does it finish?",
+                "answer": "00:35"
+              }
             },
             {
-              "question": "Ein Schloss hat drei Ziffern von 0 bis 9. Keine Ziffer darf doppelt vorkommen. Wie viele Codes sind möglich?",
-              "answer": "720 Codes (10 × 9 × 8)"
+              "question": "Vier Freunde sitzen um einen runden Tisch. Drehungen zählen als dieselbe Sitzordnung. Wie viele Anordnungen gibt es?",
+              "answer": "Sechs. Eine Person sitzt fest, die übrigen haben 3 × 2 × 1 Möglichkeiten.",
+              "translation": {
+                "question": "Four friends sit around a circular table. How many seating orders are there if rotations count as the same?",
+                "answer": "Six. Fix one seat and arrange the other three in 3 × 2 × 1 ways."
+              }
             }
-          ]
+          ],
+          "translation": {
+            "name": "Night shift"
+          }
         }
       ]
     },
@@ -181,7 +296,18 @@
             "Zwei Drittel",
             "0,8",
             "Drei Halbe"
-          ]
+          ],
+          "translation": {
+            "title": "Numbers",
+            "prompt": "Sort from smallest to largest.",
+            "items": [
+              "A quarter",
+              "40 %",
+              "Two thirds",
+              "0.8",
+              "Three halves"
+            ]
+          }
         },
         {
           "id": "planeten",
@@ -196,7 +322,20 @@
             "Jupiter",
             "Saturn",
             "Neptun"
-          ]
+          ],
+          "translation": {
+            "title": "Space",
+            "prompt": "Start closest to the Sun.",
+            "items": [
+              "Mercury",
+              "Venus",
+              "Earth",
+              "Mars",
+              "Jupiter",
+              "Saturn",
+              "Neptune"
+            ]
+          }
         },
         {
           "id": "rhein",
@@ -214,6 +353,10 @@
           "solutionImage": {
             "src": "assets/rhein.png",
             "alt": "Stationen am Rhein von Basel bis Düsseldorf"
+          },
+          "translation": {
+            "title": "The Rhine",
+            "prompt": "Follow the river downstream to the North Sea."
           }
         },
         {
@@ -226,7 +369,17 @@
             "Eröffnung des Kolosseums",
             "Erste Mondlandung",
             "Fall der Berliner Mauer"
-          ]
+          ],
+          "translation": {
+            "title": "Time travel",
+            "prompt": "Start with the earliest event.",
+            "items": [
+              "Giza pyramids built",
+              "Colosseum opens",
+              "First Moon landing",
+              "Berlin Wall falls"
+            ]
+          }
         },
         {
           "id": "sport",
@@ -239,7 +392,18 @@
             "5000-Meter-Lauf",
             "Halbmarathon",
             "Marathon"
-          ]
+          ],
+          "translation": {
+            "title": "On track",
+            "prompt": "Start with the shortest race.",
+            "items": [
+              "400 m",
+              "One mile",
+              "5000 m",
+              "Half marathon",
+              "Marathon"
+            ]
+          }
         },
         {
           "id": "uhr",
@@ -250,7 +414,33 @@
             "90 Sekunden",
             "Eine zwanzigstel Stunde",
             "Vier Minuten"
-          ]
+          ],
+          "translation": {
+            "title": "Beat the clock",
+            "prompt": "Start with the shortest duration.",
+            "items": [
+              "90 seconds",
+              "1/20 of an hour",
+              "Four minutes"
+            ]
+          }
+        },
+        {
+          "id": "nachtbus",
+          "title": "Nachtbus",
+          "prompt": "Abfahrt ab 22 Uhr. Sortiert bis zum nächsten Morgen.",
+          "timeLimitSeconds": 30,
+          "items": [
+            "22:07",
+            "23:42",
+            "00:03",
+            "01:30",
+            "05:45"
+          ],
+          "translation": {
+            "title": "Night bus",
+            "prompt": "Order departures from 10 pm until the next morning."
+          }
         }
       ]
     },
@@ -261,88 +451,167 @@
           "title": "Farben des Regenbogens",
           "displayCategory": "Farben",
           "prompt": "Nennt die sieben klassischen Regenbogenfarben. Pro Farbton zählt nur ein Begriff.",
-          "timeLimitSeconds": 30
+          "timeLimitSeconds": 30,
+          "translation": {
+            "title": "Rainbow",
+            "displayCategory": "Colours",
+            "prompt": "Name the seven traditional rainbow colours. One term per colour."
+          }
         },
         {
           "id": "kantone",
           "title": "Quer durchs Land",
           "displayCategory": "Schweiz",
           "prompt": "Nennt Schweizer Kantone. Schreibt den ganzen Namen oder das amtliche Kürzel.",
-          "timeLimitSeconds": 60
+          "timeLimitSeconds": 60,
+          "translation": {
+            "title": "Across the country",
+            "displayCategory": "Switzerland",
+            "prompt": "Name Swiss cantons. Names or official abbreviations count."
+          }
         },
         {
           "id": "kueche",
           "title": "Im Gewürzregal",
           "displayCategory": "Essen & Trinken",
           "prompt": "Welche Küchenkräuter und Gewürze kennt ihr? Mischungen zählen nicht.",
-          "timeLimitSeconds": 45
+          "timeLimitSeconds": 45,
+          "translation": {
+            "title": "Spice rack",
+            "displayCategory": "Food",
+            "prompt": "List kitchen herbs and spices. No blends."
+          }
         },
         {
           "id": "stadt",
           "title": "Hauptstädte Europas",
           "displayCategory": "Geografie",
           "prompt": "Nennt Hauptstädte europäischer Staaten. Ein Eintrag pro Stadt.",
-          "timeLimitSeconds": 60
+          "timeLimitSeconds": 60,
+          "translation": {
+            "title": "European capitals",
+            "displayCategory": "Geography",
+            "prompt": "Name the capitals of European countries. One entry per city."
+          }
         },
         {
           "id": "sport",
           "title": "Mit Ball",
           "displayCategory": "Sport",
           "prompt": "Nennt Sportarten, die mit einem Ball gespielt werden. Varianten derselben Sportart zählen einmal.",
-          "timeLimitSeconds": 40
+          "timeLimitSeconds": 40,
+          "translation": {
+            "title": "Ball games",
+            "displayCategory": "Sport",
+            "prompt": "List sports played with a ball. Variants count once."
+          }
         },
         {
           "id": "wort",
           "title": "Doppelt gemoppelt",
           "displayCategory": "Sprache",
           "prompt": "Findet deutsche Nomen mit einem Doppelbuchstaben, zum Beispiel «Koffer». Das Beispiel zählt nicht.",
-          "timeLimitSeconds": 45
+          "timeLimitSeconds": 45,
+          "translation": {
+            "title": "Seeing double",
+            "displayCategory": "Language",
+            "prompt": "List German nouns with double letters. The example “Koffer” does not count."
+          }
+        },
+        {
+          "id": "nachtzug",
+          "title": "Nachtzug",
+          "displayCategory": "Reisen",
+          "prompt": "Nennt Gegenstände, die in einen Reisepass oder eine Brieftasche passen. Keine Marken.",
+          "timeLimitSeconds": 45,
+          "translation": {
+            "title": "Night train",
+            "displayCategory": "Travel",
+            "prompt": "Name things that fit in a passport or wallet. No brands."
+          }
         }
       ]
     },
     "sync": {
-      "timeLimitSeconds": 8,
+      "timeLimitSeconds": 15,
       "pointsPerSync": 100,
       "questions": [
         {
           "id": "quizabend-planen",
-          "prompt": "Wer würde am ehesten spontan einen Quizabend organisieren?"
+          "prompt": "Wer würde am ehesten spontan einen Quizabend organisieren?",
+          "translation": {
+            "prompt": "Who would organise a quiz night on the spot?"
+          }
         },
         {
           "id": "zug",
-          "prompt": "Wer würde am ehesten im Zug die eigene Haltestelle verpassen?"
+          "prompt": "Wer würde am ehesten im Zug die eigene Haltestelle verpassen?",
+          "translation": {
+            "prompt": "Who would miss their train stop?"
+          }
         },
         {
           "id": "karaoke",
-          "prompt": "Wer würde am ehesten beim Karaoke das erste Lied singen?"
+          "prompt": "Wer würde am ehesten beim Karaoke das erste Lied singen?",
+          "translation": {
+            "prompt": "Who would sing first at karaoke?"
+          }
         },
         {
           "id": "berg",
-          "prompt": "Wer würde am ehesten vor Sonnenaufgang auf einen Berg steigen?"
+          "prompt": "Wer würde am ehesten vor Sonnenaufgang auf einen Berg steigen?",
+          "translation": {
+            "prompt": "Who would climb a mountain before sunrise?"
+          }
         },
         {
           "id": "rezept",
-          "prompt": "Wer würde am ehesten ohne Rezept ein Festessen zaubern?"
+          "prompt": "Wer würde am ehesten ohne Rezept ein Festessen zaubern?",
+          "translation": {
+            "prompt": "Who would cook a feast without a recipe?"
+          }
         },
         {
           "id": "insel",
-          "prompt": "Wer würde am ehesten auf einer einsamen Insel ein Haus bauen?"
+          "prompt": "Wer würde am ehesten auf einer einsamen Insel ein Haus bauen?",
+          "translation": {
+            "prompt": "Who would build a house on a desert island?"
+          }
         },
         {
           "id": "wortwitz",
-          "prompt": "Wer würde am ehesten mitten im Streit einen Wortwitz machen?"
+          "prompt": "Wer würde am ehesten mitten im Streit einen Wortwitz machen?",
+          "translation": {
+            "prompt": "Who would make a pun during an argument?"
+          }
         },
         {
           "id": "pflanzen",
-          "prompt": "Wer würde am ehesten allen Zimmerpflanzen Namen geben?"
+          "prompt": "Wer würde am ehesten allen Zimmerpflanzen Namen geben?",
+          "translation": {
+            "prompt": "Who would name every houseplant?"
+          }
         },
         {
           "id": "reise",
-          "prompt": "Wer würde am ehesten am Flughafen erst das Reiseziel auswählen?"
+          "prompt": "Wer würde am ehesten am Flughafen erst das Reiseziel auswählen?",
+          "translation": {
+            "prompt": "Who would pick a destination at the airport?"
+          }
         },
         {
           "id": "joker",
-          "prompt": "Wer würde am ehesten die letzte Frage für das Team entscheiden?"
+          "prompt": "Wer würde am ehesten die letzte Frage für das Team entscheiden?",
+          "translation": {
+            "prompt": "Who would win the final question for the team?"
+          }
+        },
+        {
+          "id": "nachtlicht",
+          "prompt": "Wer würde nach der Party noch die ganze Küche aufräumen?",
+          "translation": {
+            "prompt": "Who would clean the entire kitchen after the party?"
+          }
         }
       ]
     }

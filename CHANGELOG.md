@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 - 2026-12-21
+
+### Feature
+
+- update dependencies and improve translation features (`9fd8772`)
+- add translations for ui and questions and rework some of the sounds (`8dcea47`)
+
 ## 0.2.0 - 2026-12-21
 
 ### Feature

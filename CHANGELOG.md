@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 - 2026-12-21
+
+### Feature
+
+- **audio:** new audio snippets and smoother transtions (`3b3bd5f`)
+- **UI/UX:** complete design overhaul (`bd4c398`)
+
 ## 0.1.2 - 2026-12-18
 
 ### Tests

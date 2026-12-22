@@ -282,8 +282,8 @@ func (g *Game) Snapshot(ctx game.Context) game.View {
 			item["voters"] = voters
 			item["authors"] = o.Authors
 			item["truth"] = o.True
-			if o.True && g.Question.AnswerTranslation != "" {
-				item["text"] = o.Text + " · " + g.Question.AnswerTranslation
+			if o.True && g.Question.AnswerTranslation != "" && g.Question.AnswerTranslation != o.Text {
+				item["text"] = o.Text + quiz.TranslationBreak + g.Question.AnswerTranslation
 			}
 		}
 		options = append(options, item)

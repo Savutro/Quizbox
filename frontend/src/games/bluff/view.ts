@@ -9,7 +9,7 @@ export function view(area: HTMLElement, s: Bluff, vote?: (id: string) => void) {
     return;
   }
   const phase = r.phase as "writing" | "review" | "reveal" | "voting";
-  heading(area, r, r.title + " · " + (r.points ? word("done") : word(phase)), r.prompt);
+  heading(area, r, r.points ? word("done") : word(phase), r.prompt);
   if (r.phase === "writing" || r.phase === "voting") {
     area.append(
       el(

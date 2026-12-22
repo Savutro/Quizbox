@@ -43,14 +43,10 @@ export function tableHost<K extends "bluff" | "riskit">(
       rules.hidden = !!r;
       const area = el("div", "table-content");
       if (!r && !("cashed" in s && s.cashed)) {
-        const grid = el("div", "table-grid");
+        const grid = el("div", "table-grid question-picker");
         const questions = state.config!.games[id]!.questions;
-        for (const [i, q] of questions.entries()) {
-          const b = button(
-            i + 1 + " · " + q.title,
-            () => send("start", { question: { id: q.id } }),
-            "table-tile",
-          );
+        for (const q of questions) {
+          const b = button(q.title, () => send("start", { question: { id: q.id } }), "table-tile");
           b.disabled = s.completedQuestionIds.includes(q.id) || (id === "bluff" && s.teams.length < 2);
           grid.append(b);
         }

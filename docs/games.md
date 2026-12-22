@@ -91,6 +91,8 @@ Keep role-specific styles with the module in `host.css`, `display.css` and `play
 
 ### Module styling
 
+Render authored text with `element()` from [display/dom.ts](../frontend/src/display/dom.ts) or `setQuizText(node, text)` from [quiz-text.ts](../frontend/src/quiz-text.ts). They show the second language below the first using the line separator from the playable quiz. Keep the original string for lookups such as Order Up image maps. Avoid combining an interface label and a translated field in one string.
+
 Use [table.css](../frontend/styles/table.css) for the shared game appearance. Add `module-surface trivia` to the host and display roots and `trivia` to the phone card. Set `--accent` for headings and card edges and `--wash` for the background glow on those roots. For the chooser, use a square SVG with a 512 × 512 viewBox, a rounded gold frame, a central symbol and the game title below it. See [Bluff](../frontend/public/assets/Logos/Logo_Bluff.svg) for proportions. Reserve Quizbox gold for primary actions, selected answers, points and clocks. Reuse `table-grid`, `table-tile` and `table-clock` where possible. Keep changes inside the module so the lobby, toolbar and scoreboard stay consistent.
 
 ## 4. Trace an answer and test it

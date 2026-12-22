@@ -24,10 +24,10 @@ func TestBilingualContent(t *testing.T) {
 		t.Fatal(err)
 	}
 	for id, want := range map[string][]string{
-		"jeopardy": {"Food · Essen", `"question":"Fruit? · Obst?"`, `"answer":"Apple · Apfel"`},
-		"ordering": {`"items":["One · Eins","Two · Zwei","Three · Drei"]`, `"Two · Zwei":{"src":"assets/two.jpg"}`, `"id":"age"`},
-		"listing":  {"Pets · Haustiere", "Animals · Tiere", "List pets · Nennt Haustiere"},
-		"sync":     {"Who? · Wer?", `"prompt":"Original"`, `"id":"who"`},
+		"jeopardy": {`Food\u2028Essen`, `"question":"Fruit?\u2028Obst?"`, `"answer":"Apple\u2028Apfel"`},
+		"ordering": {`"items":["One\u2028Eins","Two\u2028Zwei","Three\u2028Drei"]`, `"Two\u2028Zwei":{"src":"assets/two.jpg"}`, `"id":"age"`},
+		"listing":  {`Pets\u2028Haustiere`, `Animals\u2028Tiere`, `List pets\u2028Nennt Haustiere`},
+		"sync":     {`Who?\u2028Wer?`, `"prompt":"Original"`, `"id":"who"`},
 	} {
 		for _, part := range want {
 			if !strings.Contains(string(config.Games[id]), part) {

@@ -12,7 +12,3 @@
  .listing-live h2 { grid-row: 1; grid-column: 1; }
  .listing-team-statuses { grid-column: 1; grid-row: 2 / -1; align-self: start; font-size: 16px; }
 }
-@media (min-width:960px) {
- :is(.ordering-question-grid,.listing-question-grid):has(>:nth-child(6):last-child) { grid-template-columns: repeat(3,minmax(0,1fr)); }
- .sync-question-grid:has(>:nth-child(10):last-child) { grid-template-columns: repeat(5,minmax(0,1fr)); }
-}

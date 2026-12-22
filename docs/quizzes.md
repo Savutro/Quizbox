@@ -53,7 +53,7 @@ Write the main text in the usual fields. To show a second language alongside it,
 }
 ```
 
-Everyone sees both texts in that order, separated by **·**. You can use any two languages, regardless of the interface setting. Supply your own translations and keep them short enough to read on a phone. Each translated field needs a nonempty original. Omit fields you want to show only once.
+The main text appears first. The translation appears beneath it in a smaller, softer shade. Identical text appears once. You can use any two languages, regardless of the interface setting. Supply your own translations and keep them short enough to read on a phone. Each translated field needs a nonempty original. Omit fields you want to show only once.
 
 | Module | Fields you can translate |
 | --- | --- |

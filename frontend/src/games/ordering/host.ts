@@ -1,3 +1,4 @@
+import { setQuizText } from "../../quiz-text";
 import { word } from "../words";
 import { tr } from "../../i18n.js";
 import { setCountdown, timerControl, timerSeconds } from "../../components/timer";
@@ -32,7 +33,7 @@ let privateSolutionPreview = false;
 const request = moduleCommands("ordering", render);
 
 function setStatus(message = "") {
-  statusLine.textContent = message;
+  setQuizText(statusLine, message);
 }
 
 function button(
@@ -44,7 +45,7 @@ function button(
   const element = document.createElement("button");
   element.type = "button";
   element.className = className;
-  element.textContent = label;
+  setQuizText(element, label);
   element.disabled = disabled;
   element.addEventListener("click", async () => {
     element.disabled = true;
@@ -189,7 +190,7 @@ function renderOverview() {
     ),
   );
   const grid = document.createElement("div");
-  grid.className = "ordering-question-grid";
+  grid.className = "ordering-question-grid question-picker";
   state.config!.games.ordering!.questions.forEach((question) => {
     const complete = orderingState.completedQuestionIds.includes(question.id);
     const card = button(
@@ -245,16 +246,16 @@ function renderPreview() {
   const preview = document.createElement("section");
   preview.className = "ordering-preview";
   const title = document.createElement("h2");
-  title.textContent = question.title;
+  setQuizText(title, question.title);
   const prompt = document.createElement("p");
-  prompt.textContent = question.prompt;
+  setQuizText(prompt, question.prompt);
   const details = document.createElement("p");
   details.textContent = word("max") + " · " + tr("{1} Punkte", formatInteger(maximum));
   const timer = timerControl(question.timeLimitSeconds, "ordering");
   const list = document.createElement("ol");
   question.items.forEach((text) => {
     const item = document.createElement("li");
-    item.textContent = text;
+    setQuizText(item, text);
     list.append(item);
   });
   preview.append(title, prompt, details, timer.label, list);
@@ -297,7 +298,7 @@ function renderActive(round: Api.OrderRound) {
     const list = document.createElement("ol");
     round.teamOrders[teamIndex].forEach((id) => {
       const item = document.createElement("li");
-      item.textContent = itemText(id, round);
+      setQuizText(item, itemText(id, round));
       list.append(item);
     });
     column.append(heading, list);
@@ -334,7 +335,7 @@ function teamColumn(round: Api.OrderRound, teamIndex: number) {
     if (revealed && round.scoringMode === "relative") cell.classList.add("relative-revealed");
     const label = document.createElement("span");
     label.className = "ordering-cell-text";
-    label.textContent = itemText(id, round);
+    setQuizText(label, itemText(id, round));
     cell.append(label);
     if (revealed && round.scoringMode === "relative" && round.pointsRevealed) {
       const points = document.createElement("strong");
@@ -368,13 +369,13 @@ function renderResults(round: Api.OrderRound) {
   const title = document.createElement("h2");
   if (privateSolutionPreview) {
     const label = document.createElement("span");
-    label.textContent = tr("Richtige Reihenfolge");
+    setQuizText(label, tr("Richtige Reihenfolge"));
     const privateLabel = document.createElement("strong");
     privateLabel.textContent = tr("Nur Spielleitung");
     title.append(label, privateLabel);
     solution.classList.add("private-preview");
   } else {
-    title.textContent = tr("Richtige Reihenfolge");
+    setQuizText(title, tr("Richtige Reihenfolge"));
   }
   solution.append(title);
   round.correctItems.forEach((item, slot) => {
@@ -388,7 +389,7 @@ function renderResults(round: Api.OrderRound) {
     );
     const label = document.createElement("span");
     label.className = "ordering-cell-text";
-    label.textContent = revealed || privatelyVisible ? item.text : tr("Position {1} aufdecken", slot + 1);
+    setQuizText(label, revealed || privatelyVisible ? item.text : tr("Position {1} aufdecken", slot + 1));
     control.append(label);
     solution.append(control);
   });
@@ -491,7 +492,7 @@ function render(snapshot: Api.Ordering) {
     privateSolutionPreview = false;
   }
   if (round && round.revealed.length === round.correctItems.length) privateSolutionPreview = false;
-  headingTitle.textContent = round?.title || "Order Up";
+  setQuizText(headingTitle, round?.title || "Order Up");
   rulesButton.hidden = Boolean(round);
   if (!round && selectedQuestion) renderPreview();
   else if (!round) renderOverview();

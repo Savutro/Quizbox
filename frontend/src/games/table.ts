@@ -24,7 +24,9 @@ export function tick(root: HTMLElement) {
 export function heading(area: HTMLElement, r: TimedRound, caption: string, text: string) {
   const head = el("header", "table-head");
   const title = el("div");
-  title.append(el("small", "", caption), el("h2", "", text));
+  const meta = el("div", "table-meta");
+  meta.append(el("small", "", r.title), el("small", "", caption));
+  title.append(meta, el("h2", "", text));
   head.append(title);
   if (r.deadlineAt) {
     const clock = el("output", "table-clock");

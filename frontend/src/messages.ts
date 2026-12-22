@@ -1,6 +1,7 @@
 // German source text maps to English, French and Italian, in that order.
 // prettier-ignore
 export const messages = {
+  "doppelt": ["duplicate", "doublon", "duplicato"],
   " Die bisherigen Ergebnisse werden mit der Instanz archiviert.": [" Previous results will be archived with this game.", " Les résultats seront archivés avec cette partie.", " I risultati saranno archiviati con la partita."],
   " Punkte": [" points", " points", " punti"],
   " in der Buzzer-Reihenfolge.": [" in the buzzer queue.", " dans l’ordre des buzzers.", " in coda al buzzer."],

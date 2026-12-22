@@ -1,3 +1,4 @@
+import { scheduleTextFit } from "./fit-text";
 import { tr } from "./i18n.js";
 import { setCountdown } from "./components/timer";
 import type { Team } from "./host/types";
@@ -516,6 +517,27 @@ function sceneKey() {
   );
 }
 
+// Jeopardy media and Order Up result cells have their own fitting rules.
+function fitModuleScene(view: Element | null) {
+  if (!view?.matches(".module-surface")) return;
+  scheduleTextFit(
+    view,
+    [
+      ".table-head h2",
+      ".table-stage h3",
+      ".table-stage p",
+      ".table-stage .table-tile",
+      ".display-listing-prompt",
+      ".display-ordering-prompt",
+      ".sync-prompt-panel h2",
+      ".sync-result-prompt",
+      ".display-listing-question-preview p",
+      ".display-ordering-question-preview p",
+      ".question-picker > *",
+    ].join(","),
+  );
+}
+
 function renderImmediately() {
   if (!presentation) return;
   document.body.classList.toggle(
@@ -537,6 +559,7 @@ function renderImmediately() {
     ? gameScene(presentation, root, liveSnapshot[module?.channel ?? presentation.screen])
     : (renderers[presentation.screen] ?? standby)();
   root.replaceChildren(view);
+  fitModuleScene(view);
   if (presentation.screen === "standby") syncStandbyPlayback();
   if (document.body.classList.contains("with-scoreboard")) root.append(scoreboard(presentation.teams));
   if (presentation.joinOverlay?.joinUrl) {
@@ -860,6 +883,7 @@ window.setInterval(() => {
 }, 200);
 
 window.addEventListener("resize", () => {
+  fitModuleScene(root.querySelector(".display-screen"));
   if (presentation) displayModule(presentation.screen)?.module.resize?.(root, presentation);
 });
 window.addEventListener("pagehide", () => liveConnection.close());

@@ -1,3 +1,4 @@
+import { setQuizText } from "../../quiz-text";
 import { tr } from "../../i18n.js";
 import { setCountdown, timerControl, timerSeconds } from "../../components/timer";
 import type * as Api from "../../contracts";
@@ -47,7 +48,7 @@ function publishQuestionSelection(highlightedQuestionId: string | null) {
 const request = moduleCommands("listing", render);
 
 function setStatus(message = "") {
-  statusLine.textContent = message;
+  setQuizText(statusLine, message);
 }
 
 function button(
@@ -59,7 +60,7 @@ function button(
   const element = document.createElement("button");
   element.type = "button";
   element.className = className;
-  element.textContent = label;
+  setQuizText(element, label);
   element.disabled = disabled;
   element.addEventListener("click", async () => {
     element.disabled = true;
@@ -109,7 +110,7 @@ function renderOverview() {
     ),
   );
   const grid = document.createElement("div");
-  grid.className = "listing-question-grid";
+  grid.className = "listing-question-grid question-picker";
   state.config!.games.listing!.questions.forEach((question) => {
     const complete = listingState.completedQuestionIds.includes(question.id);
     const card = button(
@@ -163,10 +164,10 @@ function renderPreview() {
   const preview = document.createElement("section");
   preview.className = "listing-preview";
   const title = document.createElement("h2");
-  title.textContent = question.title;
+  setQuizText(title, question.title);
   const prompt = document.createElement("p");
   prompt.className = "listing-preview-prompt";
-  prompt.textContent = question.prompt;
+  setQuizText(prompt, question.prompt);
   const details = document.createElement("p");
   details.textContent = tr(
     "Platzierungspunkte {1}",
@@ -207,7 +208,7 @@ function renderActive(round: Api.ListRound) {
   const panel = document.createElement("section");
   panel.className = "listing-live";
   const title = document.createElement("h2");
-  title.textContent = round.prompt;
+  setQuizText(title, round.prompt);
   const teams = document.createElement("div");
   teams.className = "listing-team-statuses";
   listingState.teams.forEach((name, index) => {
@@ -385,7 +386,7 @@ function renderRanking(round: Api.ListRound) {
   const panel = document.createElement("section");
   panel.className = "listing-result-panel";
   const title = document.createElement("h2");
-  title.textContent = tr("Rangliste");
+  setQuizText(title, tr("Rangliste"));
   const actions = document.createElement("div");
   actions.className = "listing-actions";
   if (round.phase === "distributed") {
@@ -415,6 +416,7 @@ async function distribute() {
 function render(snapshot: Api.Listing) {
   listingState = snapshot;
   const round = snapshot.round;
+  setQuizText(root.querySelector<HTMLElement>(".listing-heading h1")!, round?.title || "List It");
   rulesButton.hidden = Boolean(round);
   if (!round && selectedQuestion) renderPreview();
   else if (!round) renderOverview();

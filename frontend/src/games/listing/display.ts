@@ -34,7 +34,7 @@ export function listing(
       content.append(preview);
       screen.append(content);
     } else if (selection?.questions?.length) {
-      const grid = element("div", "display-listing-question-grid");
+      const grid = element("div", "display-listing-question-grid question-picker");
       const revealedCount = selection.revealedQuestionCount ?? selection.questions.length;
       const previousCount =
         root

@@ -1,3 +1,4 @@
+import { setQuizText } from "../../quiz-text";
 import { word } from "../words";
 import { tr } from "../../i18n.js";
 import { setCountdown, timerControl, timerSeconds } from "../../components/timer";
@@ -30,7 +31,7 @@ function button(
   const item = document.createElement("button");
   item.type = "button";
   item.className = className;
-  item.textContent = label;
+  setQuizText(item, label);
   item.disabled = disabled;
   item.addEventListener("click", async () => {
     item.disabled = true;
@@ -126,7 +127,7 @@ function renderOverview() {
   const layout = document.createElement("div");
   layout.className = "sync-overview";
   const prompts = document.createElement("div");
-  prompts.className = "sync-question-grid";
+  prompts.className = "sync-question-grid question-picker";
   state.config!.games.sync!.questions.forEach((question) => {
     const complete = syncState.completedQuestionIds.includes(question.id);
     const card = button(
@@ -177,7 +178,7 @@ function renderPrepared(round: Api.SyncRound) {
   const panel = document.createElement("section");
   panel.className = "sync-prompt-panel";
   const prompt = document.createElement("h2");
-  prompt.textContent = round.prompt;
+  setQuizText(prompt, round.prompt);
   const timer = timerControl(round.timeLimitSeconds, "sync");
   const actions = document.createElement("div");
   actions.className = "sync-actions";
@@ -205,7 +206,7 @@ function renderActive(round: Api.SyncRound) {
   const panel = document.createElement("section");
   panel.className = "sync-prompt-panel";
   const prompt = document.createElement("h2");
-  prompt.textContent = round.prompt;
+  setQuizText(prompt, round.prompt);
   const timer = document.createElement("output");
   timer.className = "sync-host-timer";
   timer.dataset.deadline = String(round.deadlineAt);
@@ -251,7 +252,7 @@ function renderResults(round: Api.SyncRound) {
   statusLine.textContent = "";
   const heading = document.createElement("h2");
   heading.className = "sync-result-prompt";
-  heading.textContent = round.prompt;
+  setQuizText(heading, round.prompt);
   const actions = document.createElement("div");
   actions.className = "sync-actions";
   if (round.phase === "distributed") {

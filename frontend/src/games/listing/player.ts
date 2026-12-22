@@ -1,3 +1,4 @@
+import { setQuizText } from "../../quiz-text";
 import { tr } from "../../i18n.js";
 import { setCountdown } from "../../components/timer";
 import type * as Api from "../../contracts";
@@ -102,8 +103,8 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"listing">): PlayerV
       listingLocalItems = [...(round.teamItems || listingLocalItems)];
     }
     listingTeam.textContent = listingState.teams[selectedTeamIndex!] || "";
-    listingTitle.textContent = round.title;
-    listingPrompt.textContent = round.prompt;
+    setQuizText(listingTitle, round.title);
+    setQuizText(listingPrompt, round.prompt);
     setCountdown(
       listingCountdown,
       active ? String(Math.max(0, Math.ceil((round.deadlineAt - Date.now()) / 1000))) : "0",
@@ -155,8 +156,8 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"listing">): PlayerV
   function renderListingPreview() {
     listingStep.classList.add("is-preview");
     listingTeam.textContent = currentState.teams[selectedTeamIndex!] || "";
-    listingTitle.textContent = "List It";
-    listingPrompt.textContent = tr("Die Aufgabe wird gleich eingeblendet.");
+    setQuizText(listingTitle, "List It");
+    setQuizText(listingPrompt, tr("Die Aufgabe wird gleich eingeblendet."));
     setCountdown(listingCountdown, "–");
     listingCountdown.removeAttribute("data-deadline");
     listingItemCount.textContent = tr("0 Einträge");

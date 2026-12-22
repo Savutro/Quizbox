@@ -5,6 +5,7 @@ test.beforeEach(async ({ request }) => {
 test("play all six games with host, phone and display", async ({ page: host, browser }) => {
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const screen = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  if (process.env.QUIZBOX_VISUALS) await screen.emulateMedia({ reducedMotion: "reduce" });
   const capture = async (scene: string) => {
     if (!process.env.QUIZBOX_VISUALS) return;
     const pages = ["master", "intro"].includes(scene) ? { host } : { host, screen, phone };
@@ -50,6 +51,7 @@ test("play all six games with host, phone and display", async ({ page: host, bro
     await host.locator(".rules-example-toggle").click();
     const example = id === "ordering" ? ".display-ordering-example" : ".display-rules-example-" + id;
     await expect(screen.locator(example)).toBeVisible();
+    await capture("tutorial-" + id);
     await host.locator(".game-rules-actions .primary-button").click();
   };
   const hub = async () => {
@@ -195,13 +197,11 @@ test("play all six games with host, phone and display", async ({ page: host, bro
     expect(await timer.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
   for (const view of [host, screen, phone]) {
-    await expect(
-      view
-        .getByText("Sortiert vom kleinsten zum grössten Wert. · Sort from smallest to largest.", {
-          exact: true,
-        })
-        .first(),
-    ).toBeVisible();
+    const translation = view.getByText("Sort from smallest to largest.", { exact: true }).first();
+    await expect(translation).toBeVisible();
+    await expect(translation).toHaveClass("quiz-translation");
+    await expect(translation.locator("..")).toContainText("Sortiert vom kleinsten zum grössten Wert.");
+    await expect(translation).toHaveCSS("display", "block");
   }
   await capture("order");
   const rows = phone.locator("#ordering-list .ordering-item-text");
@@ -219,6 +219,8 @@ test("play all six games with host, phone and display", async ({ page: host, bro
   await click("Zurück zu den Fragen");
   await hub();
   await enter("listing");
+  await host.locator(".listing-question-card").first().waitFor();
+  await capture("pick-listing");
   await host.locator(".listing-question-card").first().click();
   await click("Starten");
   await phone.fill("#listing-entry", "Rot");
@@ -232,6 +234,8 @@ test("play all six games with host, phone and display", async ({ page: host, bro
   await click("Zurück zu den Aufgaben");
   await hub();
   await enter("bluff");
+  await host.locator(".bluff main .table-tile").first().waitFor();
+  await capture("pick-bluff");
   await host.locator(".bluff main .table-tile").first().click();
   await phone.locator(".bluff input").fill("A fake answer");
   await phone.getByRole("button", { name: "Abgeben", exact: true }).click();
@@ -249,11 +253,15 @@ test("play all six games with host, phone and display", async ({ page: host, bro
   await click("Weiter");
   await hub();
   await enter("riskit");
+  await host.locator(".riskit main .table-tile").first().waitFor();
+  await capture("pick-riskit");
   await host.locator(".riskit main .table-tile").first().click();
   await phone.getByRole("button", { name: "Bieten 300" }).click();
   await expect(screen.locator(".top-bid")).toContainText("300");
   await capture("auction");
   await expect(host.getByRole("button", { name: "Richtig", exact: true })).toBeVisible({ timeout: 10000 });
+  await expect(host.getByRole("button", { name: "Richtig", exact: true })).toBeInViewport({ ratio: 1 });
+  await capture("risk-answer");
   await click("Richtig");
   await expect(phone.locator(".riskit")).toContainText("800");
   host.once("dialog", (dialog) => dialog.accept());
@@ -266,6 +274,8 @@ test("play all six games with host, phone and display", async ({ page: host, bro
 
   await click("Testspieler hinzufügen");
   await click("Teilnehmerliste sperren");
+  await host.locator(".sync-question-card").first().waitFor();
+  await capture("pick-sync");
   await host.locator(".sync-question-card").first().click();
   await host.locator(".sync-time-control").first().waitFor({ state: "attached" });
   await capture("sync");

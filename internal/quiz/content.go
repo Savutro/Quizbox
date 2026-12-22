@@ -65,6 +65,10 @@ func expandGroup(group map[string]any) error {
 	return nil
 }
 
+// TranslationBreak separates the language variants in the playable text.
+// Plain-text consumers see a line break. Browsers style the second line.
+const TranslationBreak = "\u2028"
+
 func bilingual(main, second any) (string, error) {
 	a, _ := main.(string)
 	b, _ := second.(string)
@@ -74,7 +78,7 @@ func bilingual(main, second any) (string, error) {
 	if a == b {
 		return a, nil
 	}
-	return a + " · " + b, nil
+	return a + TranslationBreak + b, nil
 }
 
 func expandText(obj map[string]any) error {

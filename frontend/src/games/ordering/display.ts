@@ -45,7 +45,7 @@ export function ordering(presentation: Presentation, root: HTMLElement, ordering
       content.append(preview);
       screen.append(content);
     } else if (selection?.questions?.length) {
-      const grid = element("div", "display-ordering-question-grid");
+      const grid = element("div", "display-ordering-question-grid question-picker");
       const revealedCount = selection.revealedQuestionCount ?? selection.questions.length;
       const previousCount =
         root

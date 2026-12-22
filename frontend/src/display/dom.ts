@@ -1,3 +1,4 @@
+import { setQuizText } from "../quiz-text";
 export function element<T extends keyof HTMLElementTagNameMap>(
   tag: T,
   className = "",
@@ -6,7 +7,7 @@ export function element<T extends keyof HTMLElementTagNameMap>(
 ) {
   const node = documentApi.createElement(tag);
   if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
+  if (text !== undefined) setQuizText(node, text);
   return node;
 }
 

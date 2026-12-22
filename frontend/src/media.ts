@@ -1,3 +1,4 @@
+import { setQuizText } from "./quiz-text";
 import { tr } from "./i18n.js";
 export interface Picture {
   src: string;
@@ -12,7 +13,7 @@ export function renderMedia(
   container.replaceChildren();
   if (text?.trim()) {
     const label = document.createElement("div");
-    label.textContent = text;
+    setQuizText(label, text);
     label.className = text.length > 280 ? "auto-fit-text long-text" : "auto-fit-text";
     container.append(label);
   }

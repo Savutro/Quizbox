@@ -7,7 +7,7 @@ export function view(area: HTMLElement, s: Risk) {
   if (r) {
     const auction = r.phase === "auction";
     const label = r.result ? word("done") : word(r.phase as "answer" | "auction" | "judge");
-    heading(area, r, r.title + " · " + label, auction ? r.clue : r.prompt);
+    heading(area, r, label, auction ? r.clue : r.prompt);
     const top = r.bids
       ?.filter((b) => b.amount === r.top)
       .map((b) => s.teams[b.team])
@@ -24,7 +24,7 @@ export function view(area: HTMLElement, s: Risk) {
     if (r.answer) area.append(el("h3", "", r.answer));
     if (r.explanation) area.append(el("p", "", r.explanation));
     if (auction && r.rest >= 0) area.append(el("p", "", word("rest") + " · " + s.teams[r.rest]));
-  } else area.append(el("h2", "", "Risk It"));
+  } else if (!s.balances) area.append(el("h2", "", "Risk It"));
   if (s.balances) {
     area.append(el("small", "", s.cashed ? word("done") : word("wallet")));
     teamCards(area, s.teams, s.balances, r?.winner ?? -1);

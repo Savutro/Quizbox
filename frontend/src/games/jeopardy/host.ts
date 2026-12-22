@@ -1,3 +1,5 @@
+import { fitBoard as sizeBoard } from "./board";
+import { setQuizText } from "../../quiz-text";
 import { tr } from "../../i18n.js";
 import { board as boardState } from "./progress";
 import type * as Api from "../../contracts";
@@ -235,7 +237,7 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
     categories.forEach((category) => {
       const heading = document.createElement("div");
       heading.className = "category";
-      heading.textContent = category.name;
+      setQuizText(heading, category.name);
       board.append(heading);
     });
     values.forEach((value, rowIndex) =>
@@ -276,27 +278,9 @@ export async function mount(root: HTMLElement, { showRules }: { showRules: () =>
   }
 
   function fitBoard() {
-    const width = board.clientWidth;
-    const height = board.clientHeight;
-    if (!width || !height) return;
-    const columnWidth = width / state.config!.games.jeopardy!.categories.length;
-    const rowHeight = height / (state.config!.games.jeopardy!.values.length + 1.1);
-    board.style.setProperty(
-      "--category-font-size",
-      `${Math.max(6, Math.min(21, columnWidth * 0.15, rowHeight * 0.32))}px`,
-    );
-    board.style.setProperty(
-      "--tile-font-size",
-      `${Math.max(8, Math.min(35, columnWidth * 0.27, rowHeight * 0.48))}px`,
-    );
-    board.style.setProperty(
-      "--board-gap",
-      `${Math.max(1, Math.min(5, columnWidth * 0.02, rowHeight * 0.04))}px`,
-    );
-    board.style.setProperty(
-      "--cell-padding",
-      `${Math.max(1, Math.min(12, columnWidth * 0.05, rowHeight * 0.1))}px`,
-    );
+    if (!board.clientWidth || !board.clientHeight) return;
+    const { categories, values } = state.config!.games.jeopardy!;
+    sizeBoard(board, categories.length, values.length);
   }
 
   function fitQuestionText() {

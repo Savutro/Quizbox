@@ -3,7 +3,6 @@
 .display-ordering h1 { margin: 0; font-size: clamp(2.5rem, 8vw, 6rem); }
 .display-ordering p { font-size: clamp(1.1rem, 2.7vw, 1.8rem); }
 .display-ordering-selection { display: grid; width: min(72rem, 92vw); gap: clamp(1rem, 3vh, 2rem); }
-.display-ordering-question-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: clamp(.7rem, 1.8vw, 1.25rem); }
 .display-ordering-question-preview { display: grid; width: min(62rem, 100%); justify-self: center; gap: clamp(.8rem, 2vh, 1.5rem); padding: clamp(1.2rem, 3vw, 2.5rem); }
 .display-ordering-question-preview h2 { margin: 0; color: var(--gold); font-size: clamp(1.7rem, 4vw, 3.2rem); }
 .display-ordering-question-preview p { max-width: 58rem; margin: 0 auto; font-size: clamp(1.25rem, 3vw, 2.2rem); font-weight: 700; line-height: 1.3; }

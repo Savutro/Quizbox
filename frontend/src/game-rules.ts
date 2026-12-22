@@ -52,12 +52,16 @@ function renderGraphic(graphic: Graphic, onShowExample: Options["onShowExample"]
       show.disabled = false;
     }
   });
-  area.append(show);
-  return area;
+  const example = element("div", "rules-example");
+  example.append(area, show);
+  return example;
 }
 
 export function renderGameRules(model: Model, { actionLabel, onAction, onBack, onShowExample }: Options) {
-  const screen = element("section", `game-rules-screen game-rules-${model.gameId}`);
+  const screen = element(
+    "section",
+    `game-rules-screen module-surface ${model.gameId} game-rules-${model.gameId}`,
+  );
   const panel = element("div", "game-rules-panel");
   const eyebrow = element("p", "game-rules-eyebrow", tr("So wird gespielt"));
   const title = element("h1", "", model.title);

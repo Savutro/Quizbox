@@ -1,3 +1,4 @@
+import { setQuizText } from "../../quiz-text";
 import { tr } from "../../i18n.js";
 import { setCountdown } from "../../components/timer";
 import type * as Api from "../../contracts";
@@ -158,8 +159,8 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"ordering">): Player
     const round = orderingState.round!;
     orderingStep.classList.remove("is-preview");
     orderingTeam.textContent = orderingState.teams[selectedTeamIndex!] || "";
-    orderingTitle.textContent = round.title;
-    orderingPrompt.textContent = round.phase === "active" ? round.prompt : "";
+    setQuizText(orderingTitle, round.title);
+    setQuizText(orderingPrompt, round.phase === "active" ? round.prompt : "");
     const active = round.phase === "active";
     orderingCountdown.hidden = !active;
     orderingList.hidden = !active;
@@ -184,7 +185,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"ordering">): Player
       row.setAttribute("aria-label", tr("{1}. Zum Umsortieren ziehen.", text.get(id)));
       const label = document.createElement("span");
       label.className = "ordering-item-text";
-      label.textContent = text.get(id) ?? "";
+      setQuizText(label, text.get(id) ?? "");
       row.append(label);
       for (const direction of [-1, 1]) {
         const button = document.createElement("button");
@@ -209,8 +210,8 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"ordering">): Player
     if (activeDrag) cancelDrag(false);
     orderingStep.classList.add("is-preview");
     orderingTeam.textContent = currentState.teams[selectedTeamIndex!] || "";
-    orderingTitle.textContent = "Order Up";
-    orderingPrompt.textContent = "";
+    setQuizText(orderingTitle, "Order Up");
+    setQuizText(orderingPrompt, "");
     orderingCountdown.hidden = false;
     orderingCountdown.removeAttribute("data-deadline");
     setCountdown(orderingCountdown, "–");

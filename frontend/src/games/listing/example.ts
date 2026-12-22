@@ -14,7 +14,7 @@ export default function listingRulesExample(example: Api.Example) {
   [
     [tr("Apfel"), "correct", tr("gültig")],
     [tr("Birne"), "correct", tr("gültig")],
-    [tr("Apfel"), "duplicate", "doppelt"],
+    [tr("Apfel"), "duplicate", tr("doppelt")],
     [tr("Auto"), "wrong", tr("ungültig")],
   ].forEach(([answer, status, label]) => {
     const item = element("div", `display-rules-example-answer ${status}`);

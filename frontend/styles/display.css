@@ -169,4 +169,21 @@ body { margin: 0; overflow: hidden; background: var(--studio); color: #fff; }
 .display-team-lobby-roster:not(:has(>:nth-child(7))) { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .display-team-lobby-roster:has(>:nth-child(7)) { grid-template-columns: repeat(3,minmax(0,1fr)); grid-auto-rows: minmax(0,1fr); }
 .display-team-lobby-roster:has(>:nth-child(7)) strong { font-size: clamp(14px,1.5vw,30px); }
-:is(.display-ordering-question-grid,.display-listing-question-grid):has(>:nth-child(6):last-child) { grid-template-columns: repeat(3,minmax(0,1fr)); }
+
+/* Tutorial scenes share the same hierarchy as the live questions. */
+.module-surface :is(.display-rules-example-heading,.display-ordering-example-heading) {
+  gap:clamp(.4rem,1.2vh,.9rem);
+}
+.module-surface :is(.display-rules-example-heading,.display-ordering-example-heading) h1 {
+  margin:0; font-size:clamp(1.7rem,5vh,4.5rem); line-height:1.12;
+}
+.module-surface :is(.display-rules-example-heading,.display-ordering-example-heading) p {
+  margin:0; color:var(--muted); font-size:clamp(1rem,2.6vh,2rem); font-weight:500;
+}
+.module-surface :is(.display-rules-example-kicker,.display-ordering-example-kicker) {
+  font-size:clamp(.9rem,2vh,1.5rem); font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+}
+.module-surface :is(.display-rules-example-vote,.display-rules-example-block,.display-ordering-example-person) {
+  border:1px solid var(--line); border-top:3px solid var(--accent); border-radius:14px;
+  background:var(--night); color:var(--text);
+}

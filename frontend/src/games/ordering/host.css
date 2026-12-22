@@ -5,7 +5,6 @@
 #ordering-content { display: grid; min-height: 0; align-content: center; justify-items: center; gap: .7rem; overflow: hidden; }
 #ordering-content:has(.ordering-results-layout) { display: block; }
 #ordering-content:has(.ordering-preview) { grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; }
-.ordering-question-grid { display: grid; width: min(62rem, 92%); grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
 .ordering-reveal-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem .7rem; }
 .ordering-reveal-actions span { font-size: .8rem; font-weight: 800; }
 .ordering-preview { width: min(38rem, 90%); align-self: center; padding: 1rem 1.4rem; transform: scale(var(--ordering-preview-scale, 1)); transform-origin: center; }

@@ -11,7 +11,6 @@
 .display-listing-selection { display: grid; width: min(72rem, 92vw); gap: clamp(1rem, 3vh, 2rem); }
 .display-listing:has(.display-listing-selection) { padding: 2rem; overflow: visible; }
 .display-listing > .display-listing-selection { overflow: visible; }
-.display-listing-question-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: clamp(.7rem, 1.8vw, 1.25rem); }
 .display-listing-question-preview { display: grid; width: min(62rem, 92vw); justify-self: center; gap: clamp(.75rem, 2vh, 1.35rem); padding: clamp(1.2rem, 3vw, 2.5rem); }
 .display-listing-question-preview h2 { margin: 0; color: var(--gold); font-size: clamp(1.7rem, 4vw, 3.2rem); }
 .display-listing-question-preview p { max-width: 58rem; margin: 0 auto; font-size: clamp(1.25rem, 3vw, 2.2rem); font-weight: 800; line-height: 1.3; }

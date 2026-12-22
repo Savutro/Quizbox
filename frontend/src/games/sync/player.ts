@@ -1,3 +1,4 @@
+import { setQuizText } from "../../quiz-text";
 import { word } from "../words";
 import { tr } from "../../i18n";
 import { setCountdown } from "../../components/timer";
@@ -40,7 +41,7 @@ export function mount(root: HTMLElement, ctx: PlayerContext<"sync">): PlayerView
       const r = s.round;
       choices.replaceChildren();
       tick();
-      prompt.textContent = r?.prompt ?? (own ? word("wait") : "");
+      setQuizText(prompt, r?.prompt ?? (own ? word("wait") : ""));
       status.textContent = own ? "" : word("minimum");
       if (!r) return;
       const active = r.activeIds[ctx.teamIndex] ?? [];

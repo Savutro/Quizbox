@@ -85,7 +85,7 @@ Images preserve their proportions. Decorative backgrounds may crop. The lobby fl
 }
 ```
 
-Order Up supports `itemMaps` and `solutionImage`. To override a logo, copy it into the instance's `logos/` folder using the [original filename and case](../frontend/public/assets/Logos). For Bluff and Risk It use `Logo_Bluff.png` and `Logo_Risk_It.png`. Other game logos accept PNG or WebP, with WebP taking priority. For the main logo use `logo_Quiz.png`. The intro prefers `logo_Quiz.webm`, then `logo_Quiz.mp4`, then `logo_Quiz.png`.
+Order Up supports `itemMaps` and `solutionImage`. To override a game logo, use the [bundled base filename and case](../frontend/public/assets/Logos) with a WebP or PNG extension in the instance's `logos/` folder. For example, `Logo_Order_Up.webp` takes priority over `Logo_Order_Up.png`. For the main logo use `logo_Quiz.png`. The intro prefers `logo_Quiz.webm`, then `logo_Quiz.mp4`, then `logo_Quiz.png`.
 
 ## Saved games
 

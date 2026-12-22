@@ -120,6 +120,19 @@ test("play all six games with host, phone and display", async ({ page: host, bro
   await capture("lobby");
   await host.click("#start-button");
   await expect(screen.locator(".display-hub-game")).toHaveCount(6);
+  for (const logos of [host.locator(".game-card img"), screen.locator(".display-hub-game img")]) {
+    await expect(logos).toHaveCount(6);
+    const sources = await logos.evaluateAll(async (images: HTMLImageElement[]) =>
+      Promise.all(
+        images.map(async (image) => {
+          await image.decode();
+          return image.naturalWidth === image.naturalHeight ? image.src : "";
+        }),
+      ),
+    );
+    expect(new Set(sources).size).toBe(6);
+    for (const src of sources) expect(src).toMatch(/\/assets\/Logos\/Logo_\w+\.svg$/);
+  }
   await host.locator(".team-name").first().click();
   await expect(host.locator("#score-editor-dialog")).toBeVisible();
   await host.click("#score-editor-cancel");

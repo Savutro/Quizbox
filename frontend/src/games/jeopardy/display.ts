@@ -27,7 +27,7 @@ interface Question {
   answerAudio: { label: string } | null;
 }
 export function jeopardyBoard(presentation: { board: Board }, root: HTMLElement) {
-  const screen = element("section", "display-screen display-board-screen");
+  const screen = element("section", "display-screen module-surface jeopardy display-board-screen");
   screen.append(element("h1", "display-game-title", "Jeopardy"));
   const board = element("div", "display-board");
   const { categories, values, usedTiles, highlightedTile } = presentation.board;
@@ -88,7 +88,7 @@ export function fitBoard(board: HTMLElement, columns: number, rows: number) {
 }
 
 export function jeopardyQuestion(presentation: { question: Question }) {
-  const screen = element("section", "display-screen display-question");
+  const screen = element("section", "display-screen module-surface jeopardy display-question");
   const content = element("div", "display-question-content");
   content.append(
     element("div", "display-question-value", tr("±{1} Punkte", formatInteger(presentation.question.value))),

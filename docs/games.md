@@ -40,7 +40,7 @@ type Game struct {
 func Definition() game.Definition {
     return game.Definition{
         ID: "trivia", Channel: "trivia", Label: "Trivia",
-        Logo: "Logo_Trivia.webp", Timed: true,
+        Logo: "Logo_Trivia.svg", Timed: true,
         New: func() game.Module { return &Game{} },
         Validate: func(raw json.RawMessage) error {
             _, err := quiz.ReadTimed(raw)
@@ -88,6 +88,10 @@ Place the host template in `frontend/public/views/trivia.html` and the logo in `
 To add a game soundtrack, put a looping stereo `music.mp3` beside `display.ts`. Vite bundles it automatically. The audience hears it during the rules example and gameplay. Without a track, Quizbox continues the selection loop. The optional `music` hook can return `"silent"` or `"tension"` for individual scenes.
 
 Keep role-specific styles with the module in `host.css`, `display.css` and `player.css`. Import them from the matching entry points in [styles](../frontend/styles) (`app.css` for the host). Reuse the colours, fonts, media sizing and reduced motion rules in [theme.css](../frontend/styles/theme.css). Scope game selectors to the module so another game can use the same layout.
+
+### Module styling
+
+Use [table.css](../frontend/styles/table.css) for the shared game appearance. Add `module-surface trivia` to the host and display roots and `trivia` to the phone card. Set `--accent` for headings and card edges and `--wash` for the background glow on those roots. For the chooser, use a square SVG with a 512 × 512 viewBox, a rounded gold frame, a central symbol and the game title below it. See [Bluff](../frontend/public/assets/Logos/Logo_Bluff.svg) for proportions. Reserve Quizbox gold for primary actions, selected answers, points and clocks. Reuse `table-grid`, `table-tile` and `table-clock` where possible. Keep changes inside the module so the lobby, toolbar and scoreboard stay consistent.
 
 ## 4. Trace an answer and test it
 

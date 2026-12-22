@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+ <title>Order Up</title>
+ <defs>
+ <radialGradient id="stage" cy=".38" r=".7"><stop stop-color="#68def5"/><stop offset=".63" stop-color="#058ea9"/><stop offset="1" stop-color="#022f53"/></radialGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fffbbb"/><stop offset=".45" stop-color="#ffd145"/><stop offset=".55" stop-color="#ff9e14"/><stop offset="1" stop-color="#ffdb56"/></linearGradient>
+ <path id="star" d="M0-26L6-6L26 0L6 6L0 26L-6 6L-26 0L-6-6Z" fill="#fffbc1"/>
+ </defs>
+ <rect x="8" y="8" width="496" height="496" rx="85" stroke="#341b24" stroke-width="10" fill="url(#gold)"/>
+ <rect x="24" y="24" width="464" height="464" rx="70" stroke="#022f53" stroke-width="9" fill="url(#stage)"/>
+ <rect x="33" y="33" width="446" height="446" rx="60" stroke="#68def5" stroke-width="4" fill="none"/>
+ <g stroke="#100d27" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+
+  <g transform="translate(0 -6)">
+   <rect x="78" y="198" width="110" height="106" rx="17" fill="#c1faff"/>
+   <rect x="201" y="154" width="110" height="150" rx="17" fill="#83e8ff"/>
+   <rect x="324" y="110" width="110" height="194" rx="17" fill="#36c4ed"/>
+   <path d="M116 241L138 226V278M117 278H157M235 219C232 187 286 185 278 218C275 231 233 246 233 264H281M356 173C385 151 425 183 373 202C427 201 400 253 354 227" fill="none" stroke-width="15"/>
+  </g>
+  <path d="M90 162Q210 137 264 69L235 57L340 48L305 144L292 111Q206 174 90 162Z" fill="url(#gold)"/>
+
+ </g>
+ <use href="#star" x="74" y="116"/><use href="#star" x="427" y="72"/><use href="#star" x="255" y="450"/>
+ <g font-family="Arial Black,DejaVu Sans,sans-serif" font-size="103" font-weight="1000" text-anchor="middle" stroke-linejoin="round" paint-order="stroke">
+ <text x="256" y="414" fill="#100d27" stroke="#100d27" stroke-width="27" textLength="403" lengthAdjust="spacingAndGlyphs">ORDER UP</text>
+ <text x="256" y="401" fill="url(#gold)" stroke="#fff2a5" stroke-width="6" textLength="403" lengthAdjust="spacingAndGlyphs">ORDER UP</text>
+ </g></svg>

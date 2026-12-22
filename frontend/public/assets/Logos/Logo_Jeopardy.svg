@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+ <title>Jeopardy</title>
+ <defs>
+ <radialGradient id="stage" cy=".38" r=".7"><stop stop-color="#8db7ff"/><stop offset=".63" stop-color="#204cd1"/><stop offset="1" stop-color="#0a1954"/></radialGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fffbbb"/><stop offset=".45" stop-color="#ffd145"/><stop offset=".55" stop-color="#ff9e14"/><stop offset="1" stop-color="#ffdb56"/></linearGradient>
+ <path id="star" d="M0-26L6-6L26 0L6 6L0 26L-6 6L-26 0L-6-6Z" fill="#fffbc1"/>
+ </defs>
+ <rect x="8" y="8" width="496" height="496" rx="85" stroke="#341b24" stroke-width="10" fill="url(#gold)"/>
+ <rect x="24" y="24" width="464" height="464" rx="70" stroke="#0a1954" stroke-width="9" fill="url(#stage)"/>
+ <rect x="33" y="33" width="446" height="446" rx="60" stroke="#8db7ff" stroke-width="4" fill="none"/>
+ <g stroke="#100d27" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+
+  <rect x="99" y="63" width="314" height="193" rx="26" fill="url(#gold)"/>
+  <rect x="114" y="79" width="284" height="162" rx="14" fill="#0b1a55" stroke-width="5"/>
+  <g transform="translate(121 86)">
+    <rect width="86" height="70" rx="8" fill="#2164de" stroke="none"/>
+    <path d="M26 23C26 3 63 4 60 23C58 34 43 31 43 42M43 56v1" fill="none" stroke="white" stroke-width="11"/>
+  </g>
+  <g transform="translate(213 86)">
+    <rect width="86" height="70" rx="8" fill="url(#gold)" stroke="none"/>
+    <path d="M26 23C26 3 63 4 60 23C58 34 43 31 43 42M43 56v1" fill="none" stroke="#112451" stroke-width="11"/>
+  </g>
+  <g transform="translate(305 86)">
+    <rect width="86" height="70" rx="8" fill="#2164de" stroke="none"/>
+    <path d="M26 23C26 3 63 4 60 23C58 34 43 31 43 42M43 56v1" fill="none" stroke="white" stroke-width="11"/>
+  </g>
+  <g transform="translate(121 164)">
+    <rect width="86" height="70" rx="8" fill="#2164de" stroke="none"/>
+    <path d="M26 23C26 3 63 4 60 23C58 34 43 31 43 42M43 56v1" fill="none" stroke="white" stroke-width="11"/>
+  </g>
+  <g transform="translate(213 164)">
+    <rect width="86" height="70" rx="8" fill="#2164de" stroke="none"/>
+    <path d="M26 23C26 3 63 4 60 23C58 34 43 31 43 42M43 56v1" fill="none" stroke="white" stroke-width="11"/>
+  </g>
+  <g transform="translate(305 164)">
+    <rect width="86" height="70" rx="8" fill="#2164de" stroke="none"/>
+    <path d="M26 23C26 3 63 4 60 23C58 34 43 31 43 42M43 56v1" fill="none" stroke="white" stroke-width="11"/>
+  </g>
+  <path d="M164 266Q256 220 348 266V290Q256 326 164 290Z" fill="#6c89ce"/>
+  <ellipse cx="256" cy="266" rx="92" ry="21" fill="white"/>
+  <path d="M185 263C185 175 327 175 327 263Q256 291 185 263Z" fill="#f33150"/>
+  <path d="M211 238Q221 222 246 221" fill="none" stroke="#ffc7b1" stroke-width="10"/>
+
+ </g>
+ <use href="#star" x="74" y="116"/><use href="#star" x="427" y="72"/><use href="#star" x="255" y="450"/>
+ <g font-family="Arial Black,DejaVu Sans,sans-serif" font-size="103" font-weight="1000" text-anchor="middle" stroke-linejoin="round" paint-order="stroke">
+ <text x="256" y="414" fill="#100d27" stroke="#100d27" stroke-width="27" textLength="403" lengthAdjust="spacingAndGlyphs">JEOPARDY</text>
+ <text x="256" y="401" fill="url(#gold)" stroke="#fff2a5" stroke-width="6" textLength="403" lengthAdjust="spacingAndGlyphs">JEOPARDY</text>
+ </g></svg>

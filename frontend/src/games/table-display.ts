@@ -6,7 +6,7 @@ export function stage<K extends "bluff" | "riskit">(
   view: (area: HTMLElement, s: DisplaySnapshot[K]) => void,
 ) {
   return (_p: unknown, _root: HTMLElement, s: DisplaySnapshot[K]) => {
-    const area = el("section", "display-screen table-stage " + id);
+    const area = el("section", "display-screen module-surface table-stage " + id);
     view(area, s);
     return area;
   };

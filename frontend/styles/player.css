@@ -1,9 +1,9 @@
-@import "./table.css";
 @import "./theme.css";
 @import "../src/games/jeopardy/player.css";
 @import "../src/games/ordering/player.css";
 @import "../src/games/listing/player.css";
 @import "../src/games/sync/player.css";
+@import "./table.css";
 :root { color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }

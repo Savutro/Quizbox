@@ -21,7 +21,7 @@ interface SyncState extends GameState<Round> {
   participants: { id: string; name: string; syncTeamId: string }[];
 }
 export function sync(syncState: SyncState) {
-  const screen = element("section", "display-screen display-sync");
+  const screen = element("section", "display-screen module-surface sync display-sync");
   const round = syncState?.round;
   const shell = element("div", "sync-shell");
   const heading = element("header", "sync-heading");

@@ -1,9 +1,7 @@
-.display-sync { padding: 0; background: var(--studio); }
+.display-sync { padding: 0; }
 .display-sync .sync-shell:has(header[hidden]) { grid-template-rows: minmax(0,1fr); }
 .display-sync .sync-result-prompt { max-width: 32ch; }
 .display-sync .sync-result-vote { font-size: clamp(15px,2.6vh,34px); }
 .display-sync .sync-result-teams { gap: 1.4vw; padding: 2vh 1vw; }
 .display-sync .sync-result-team { box-shadow: none; }
-.display-sync .sync-result-team.synced { background: #103d36; border-color: var(--mint); }
-.display-sync .sync-result-team:not(.synced) { background: #491e30; border-color: var(--danger); }
 .display-sync .sync-prompt-panel h2 { max-width: 34ch; text-wrap: balance; }

@@ -1,18 +1,18 @@
-.listing-phone { align-self: start; border-color: #52bdb5; background: var(--panel); box-shadow: 0 1rem 2.2rem #050b3555; }
+.listing-phone { align-self:start; }
 .listing-phone-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .8rem; margin-top: .8rem; }
 .listing-phone-heading h2 { margin: .1rem 0 0; overflow-wrap: anywhere; text-align: left; }
-.listing-phone-kicker { margin: 0; color: #8ee1d9; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.listing-phone-kicker { margin: 0; color: var(--accent); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 #listing-countdown { --clock-size: 3.6rem; border: 3px solid var(--gold); border-radius: 50%; color: var(--gold); font-variant-numeric: tabular-nums; }
-.listing-phone-prompt { margin: .65rem 0; color: #eafffd; font-weight: 750; line-height: 1.35; }
-.listing-phone-meta { display: flex; justify-content: space-between; gap: .5rem; margin-bottom: .55rem; color: #a8d8d5; font-size: .72rem; font-weight: 800; }
-.listing-entry-form { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; padding: .3rem 0; background: var(--raised); }
-.listing-entry-form input { min-width: 0; padding: .8rem; border: 2px solid #73cfc8; border-radius: .65rem; background: #f6ffff; color: #173b3d; font-size: 1rem; }
+.listing-phone-prompt { margin: .65rem 0; color: var(--text); font-weight: 750; line-height: 1.35; }
+.listing-phone-meta { display: flex; justify-content: space-between; gap: .5rem; margin-bottom: .55rem; color: var(--muted); font-size: .72rem; font-weight: 800; }
+.listing-entry-form { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; padding: .3rem 0; background: var(--panel); }
+.listing-entry-form input { min-width:0; }
 .listing-entry-form button { padding: .75rem; border-radius: .65rem; font-weight: 700; color: var(--night); background: var(--gold); }
 .listing-entry-form input:disabled, .listing-entry-form button:disabled { cursor: not-allowed; opacity: .58; }
 .listing-phone-items { display: grid; max-height: min(48vh, 27rem); gap: .5rem; margin: .65rem 0; padding: 0; overflow-y: auto; list-style: none; counter-reset: listing-item; }
-.listing-phone-items li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .55rem; padding: .5rem .6rem; border: 1px solid #b9eeee; border-radius: .65rem; background: #f7ffff; color: #173b3d; font-weight: 750; overflow-wrap: anywhere; counter-increment: listing-item; }
-.listing-phone-items li::before { display: grid; width: 1.65rem; aspect-ratio: 1; place-items: center; border-radius: 50%; background: #d6f4f1; color: #12676b; content: counter(listing-item); font-size: .75rem; font-weight: 950; }
-.listing-remove { display: grid; width: 2.75rem; height: 2.75rem; flex: 0 0 auto; place-items: center; padding: .65rem; border: 1px solid #ef98a1; border-radius: .7rem; background: linear-gradient(#fff2f3, #ffdce0); color: #a61f32; box-shadow: 0 .15rem .35rem #63101d24; }
-.listing-remove:hover, .listing-remove:focus-visible { border-color: #c72b40; background: #ffcdd3; outline: 2px solid #fff; }
+.listing-phone-items li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .55rem; padding: .5rem .6rem; font-weight: 750; overflow-wrap: anywhere; counter-increment: listing-item; }
+.listing-phone-items li::before { display: grid; width: 1.65rem; aspect-ratio: 1; place-items: center; border-radius: 50%; background:#08162c;color:var(--accent); content: counter(listing-item); font-size: .75rem; font-weight: 950; }
+.listing-remove { display: grid; width: 2.75rem; height: 2.75rem; flex: 0 0 auto; place-items: center; padding: .65rem; border:1px solid #69354c; border-radius: .7rem; background:#391e31; color:var(--danger); box-shadow: 0 .15rem .35rem #63101d24; }
+.listing-remove:hover, .listing-remove:focus-visible { border-color: #c72b40; background:#52253b; outline: 2px solid #fff; }
 .listing-remove:active { transform: translateY(1px); }
 .listing-remove svg { display: block; width: 100%; height: 100%; fill: currentColor; }

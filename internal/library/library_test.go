@@ -31,9 +31,9 @@ func TestMediaScope(t *testing.T) {
 
 func TestInstanceBranding(t *testing.T) {
 	l := Library{Root: t.TempDir(), Active: "night"}
-	defs := game.Registry{{ID: "ordering", Logo: "Logo_Order_Up.webp"}}
+	defs := game.Registry{{ID: "ordering", Logo: "Logo_Order_Up.svg"}}
 	defaults := l.LogoURLs(defs)
-	if defaults["main"] != "/assets/Logos/quizbox.svg" || defaults["introVideo"] != "/assets/Logos/quizbox.webm" || defaults["ordering"] != "/assets/Logos/Logo_Order_Up.webp" {
+	if defaults["main"] != "/assets/Logos/quizbox.svg" || defaults["introVideo"] != "/assets/Logos/quizbox.webm" || defaults["ordering"] != "/assets/Logos/Logo_Order_Up.svg" {
 		t.Fatal(defaults)
 	}
 	dir := filepath.Join(l.Dir(l.Active), "logos")
@@ -48,5 +48,11 @@ func TestInstanceBranding(t *testing.T) {
 	custom := l.LogoURLs(defs)
 	if custom["introVideo"] != nil || custom["main"] != "/quiz-logos/night/logo_Quiz.png" || custom["ordering"] != "/quiz-logos/night/Logo_Order_Up.png" {
 		t.Fatal(custom)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "Logo_Order_Up.webp"), nil, 0644); err != nil {
+		t.Fatal(err)
+	}
+	if got := l.LogoURLs(defs)["ordering"]; got != "/quiz-logos/night/Logo_Order_Up.webp" {
+		t.Fatal(got)
 	}
 }

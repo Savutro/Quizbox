@@ -11,7 +11,10 @@ export function renderExample(example: Example) {
   return render(example);
 }
 export function rulesExampleShell(gameId: string, kicker: string, title: string, subtitle: string) {
-  const screen = element("section", `display-screen display-rules-example display-rules-example-${gameId}`);
+  const screen = element(
+    "section",
+    `display-screen module-surface ${gameId} display-rules-example display-rules-example-${gameId}`,
+  );
   const card = element("div", "display-rules-example-card");
   const heading = element("header", "display-rules-example-heading");
   heading.append(

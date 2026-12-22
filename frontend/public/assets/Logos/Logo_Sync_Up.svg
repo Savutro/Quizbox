@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+ <title>Sync Up</title>
+ <defs>
+ <radialGradient id="stage" cy=".38" r=".7"><stop stop-color="#ff94ca"/><stop offset=".63" stop-color="#ce257c"/><stop offset="1" stop-color="#591145"/></radialGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fffbbb"/><stop offset=".45" stop-color="#ffd145"/><stop offset=".55" stop-color="#ff9e14"/><stop offset="1" stop-color="#ffdb56"/></linearGradient>
+ <path id="star" d="M0-26L6-6L26 0L6 6L0 26L-6 6L-26 0L-6-6Z" fill="#fffbc1"/>
+ </defs>
+ <rect x="8" y="8" width="496" height="496" rx="85" stroke="#341b24" stroke-width="10" fill="url(#gold)"/>
+ <rect x="24" y="24" width="464" height="464" rx="70" stroke="#591145" stroke-width="9" fill="url(#stage)"/>
+ <rect x="33" y="33" width="446" height="446" rx="60" stroke="#ff94ca" stroke-width="4" fill="none"/>
+ <g stroke="#100d27" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+
+  <path d="M138 111Q205 13 321 74L330 48L371 122L286 126L302 105Q225 64 166 134Z" fill="url(#gold)"/>
+  <path d="M374 236Q307 334 191 273L182 299L141 225L226 221L210 242Q287 283 346 213Z" fill="url(#gold)"/>
+  <path d="M76 179C76 87 240 87 240 179C240 228 186 250 140 241L94 266L101 226Q76 211 76 179Z" fill="white"/>
+  <path d="M436 171C436 263 272 263 272 171C272 122 326 100 372 109L418 84L411 124Q436 139 436 171Z" fill="#ffbfdf"/>
+  <path d="M119 177l26 26 51-54M315 175l26 26 51-54" stroke="#90125d" stroke-width="19" fill="none"/>
+
+ </g>
+ <use href="#star" x="74" y="116"/><use href="#star" x="427" y="72"/><use href="#star" x="255" y="450"/>
+ <g font-family="Arial Black,DejaVu Sans,sans-serif" font-size="103" font-weight="1000" text-anchor="middle" stroke-linejoin="round" paint-order="stroke">
+ <text x="256" y="414" fill="#100d27" stroke="#100d27" stroke-width="27" textLength="403" lengthAdjust="spacingAndGlyphs">SYNC UP</text>
+ <text x="256" y="401" fill="url(#gold)" stroke="#fff2a5" stroke-width="6" textLength="403" lengthAdjust="spacingAndGlyphs">SYNC UP</text>
+ </g></svg>

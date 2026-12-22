@@ -19,7 +19,7 @@ export function listing(
   root: HTMLElement,
   listingState: GameState<Round>,
 ) {
-  const screen = element("section", "display-screen display-listing");
+  const screen = element("section", "display-screen module-surface listing display-listing");
   const round = listingState?.round;
   if (!round) {
     const selection = presentation.questionSelection;

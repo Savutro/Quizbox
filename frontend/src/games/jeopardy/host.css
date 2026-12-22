@@ -1,17 +1,16 @@
-.game-header { position: relative; display: grid; min-height: 3.4rem; flex: 0 0 auto; grid-template-columns: 3.2rem 1fr 3.2rem; align-items: center; padding: 0.3rem 0.45rem; background: var(--blue-dark); }
+.game-header { position: relative; display: grid; min-height: 3.4rem; flex: 0 0 auto; grid-template-columns: 3.2rem 1fr 3.2rem; align-items: center; padding: 0.3rem 0.45rem; background:transparent; }
 .game-header h1 { grid-column: 2; margin: 0; font-size: clamp(1.15rem, 2.5vw, 2rem); text-align: center; }
-#jeopardy-board-view { display: flex; height: 100%; min-height: 0; flex-direction: column; overflow: hidden; background: #000; }
-.jeopardy-reveal-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem .7rem; padding: .35rem .6rem; background: var(--blue-dark); }
+#jeopardy-board-view { display: flex; height: 100%; min-height: 0; flex-direction: column; overflow: hidden; }
+.jeopardy-reveal-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem .7rem; padding: .35rem .6rem; background:transparent; }
 .jeopardy-reveal-controls span { font-size: .8rem; font-weight: 800; }
-.jeopardy-reveal-controls button { min-height: 2rem; padding: .45rem .7rem; background: #fff; color: var(--blue-dark); font-size: .8rem; font-weight: 800; }
 .jeopardy-reveal-controls button:disabled { opacity: .5; }
-#board { display: grid; width: 100%; min-width: 0; min-height: 0; flex: 1 1 auto; gap: var(--board-gap, 0.3rem); padding: var(--board-gap, 0.3rem); overflow: hidden; background: #000; }
-.category, .tile { display: grid; min-width: 0; place-items: center; padding: var(--cell-padding, 0.5rem); overflow: hidden; background: var(--blue); color: var(--yellow); line-height: 1.08; text-align: center; overflow-wrap: anywhere; }
-.category { font-size: var(--category-font-size, 1.1rem); font-weight: bold; color: white; background: #263e64; }
+#board { display: grid; width: 100%; min-width: 0; min-height: 0; flex: 1 1 auto; gap: var(--board-gap, 0.3rem); padding: var(--board-gap, 0.3rem); overflow: hidden; }
+.category, .tile { display: grid; min-width: 0; place-items: center; padding: var(--cell-padding, 0.5rem); overflow: hidden; color: var(--yellow); line-height: 1.08; text-align: center; overflow-wrap: anywhere; }
+.category { font-size: var(--category-font-size, 1.1rem); font-weight: bold; }
 .tile { border: 3px solid transparent; border-radius: 0; font-size: var(--tile-font-size, 2rem); font-weight: bold; }
 .tile:not(.used):hover, .tile:not(.used):focus-visible { border-color: var(--yellow); }
 .tile.used { color: transparent; position: relative; background: var(--panel); cursor: pointer; }
-#jeopardy-question-view { position: relative; display: grid; height: 100%; grid-template-rows: 1fr auto; place-items: center; gap: 1.5rem; padding: clamp(3.8rem, 7vw, 5rem) clamp(1rem, 4vw, 3rem) 1rem; background: var(--studio); text-align: center; }
+#jeopardy-question-view { position: relative; display: grid; height: 100%; grid-template-rows: 1fr auto; place-items: center; gap: 1.5rem; padding: clamp(3.8rem, 7vw, 5rem) clamp(1rem, 4vw, 3rem) 1rem; text-align: center; }
 #question-layout { display: grid; width: min(86rem, 100%); min-height: 0; align-self: stretch; grid-template-columns: minmax(0, 1fr) minmax(13rem, 20rem); gap: clamp(1rem, 2.5vw, 2rem); align-items: center; }
 #card-content { display: grid; width: 100%; height: 100%; min-width: 0; min-height: 0; max-height: 100%; gap: 1.5rem; place-items: center; overflow: hidden; }
 .private-solution-label { padding: .35rem .7rem; border: 1px solid rgb(255 211 0 / 58%); border-radius: 999px; background: rgb(6 13 28 / 78%); color: var(--yellow); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
@@ -23,7 +22,7 @@
 #audio-tracks { display: grid; gap: 0.5rem; }
 .audio-track-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.4rem; }
 .audio-track-controls strong { min-width: 8rem; }
-.audio-track-controls button, .audio-stop-button { padding: 0.45rem 0.65rem; background: #fff; color: var(--blue-dark); font-weight: bold; }
+.audio-track-controls button, .audio-stop-button { padding: .45rem .65rem; background: var(--raised); color: white; font-weight: 700; }
 .audio-stop-button { justify-self: center; background: #e94f64; color: #fff; }
 #question-value { padding: 0.45rem 0.9rem; border: 2px solid var(--yellow); border-radius: 999px; background: rgb(6 13 28 / 72%); color: var(--yellow); font-size: clamp(0.95rem, 2vw, 1.35rem); font-variant-numeric: tabular-nums; font-weight: 700; box-shadow: 0 0.35rem 1rem rgb(0 0 0 / 24%); }
 .media-block { display: grid; gap: 1rem; place-items: center; font-size: clamp(1.6rem, 4.5vw, 3.8rem); font-weight: bold; line-height: 1.2; white-space: pre-wrap; }
@@ -34,8 +33,9 @@
 .media-block img { display: block; width: auto; max-width: min(90vw, 60rem); max-height: 45vh; border-radius: 0.6rem; object-fit: contain; box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 30%); }
 .image-error { padding: 0.75rem; border: 2px solid #ffbaba; color: #ffdddd; font-size: 1rem; }
 #question-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
-#question-controls button { padding: 0.75rem 1.15rem; background: #fff; color: var(--blue-dark); font-weight: bold; }
-#question-controls .private-solution-button { border: 2px solid var(--yellow); background: var(--blue-dark); color: var(--yellow); }
+#question-controls button { padding: .75rem 1.15rem; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); color: white; font-weight: 700; }
+#question-controls #reveal-button { background: var(--gold); color: var(--night); }
+#question-controls button:hover { border-color: var(--gold); }
 #question-controls .private-solution-button[aria-pressed="true"] { background: var(--yellow); color: var(--blue-dark); }
 #buzzer-panel { display: grid; width: 100%; max-height: 100%; min-height: 18rem; grid-template-rows: auto auto auto minmax(0, 1fr) auto; gap: 0.7rem; padding: 1rem; overflow: hidden; border: 1px solid rgb(255 255 255 / 24%); border-radius: 1rem; background: var(--panel); text-align: left; box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 28%); }
 #buzzer-panel[data-state="buzzed"] { border-color: rgb(255 211 0 / 75%); box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 28%), 0 0 1.5rem rgb(255 211 0 / 14%); }
@@ -70,8 +70,8 @@
 .buzz-remove-button { display: grid; min-width: 2rem; height: 2rem; flex: 0 0 auto; place-items: center; padding: 0 0.55rem; border-radius: 999px; background: rgb(255 255 255 / 13%); color: inherit; font-size: 1.15rem; font-weight: bold; line-height: 1; }
 .buzz-remove-button:hover, .buzz-remove-button:focus-visible { background: #e94f64; color: #fff; }
 .buzz-remove-button:disabled { cursor: wait; opacity: 0.5; }
-#buzzer-control-button { min-height: 2.7rem; padding: 0.7rem; background: var(--yellow); color: #17206a; font-weight: 700; }
-#buzzer-panel[data-state="open"] #buzzer-control-button, #buzzer-panel[data-state="buzzed"] #buzzer-control-button { background: #fff; }
+#buzzer-control-button { min-height: 2.7rem; padding: 0.7rem; background: var(--yellow); color:var(--night); font-weight: 700; }
+#buzzer-panel[data-state="open"] #buzzer-control-button, #buzzer-panel[data-state="buzzed"] #buzzer-control-button { color:var(--text); background:var(--raised); border:1px solid var(--line); }
 #buzzer-control-button:disabled { cursor: wait; opacity: 0.6; }
 @media (max-width: 850px) {
   #jeopardy-question-view { gap: 0.65rem; padding: 3.6rem 0.7rem 0.6rem; }
@@ -92,7 +92,5 @@
   #buzzer-active, #buzzer-empty { grid-column: 1; grid-row: 3; }
   #buzzer-control-button { grid-column: 2; grid-row: 3; }
 }
-#board,#jeopardy-board-view { background: var(--night); }
-.category,.tile { border-radius: 9px; background: linear-gradient(#20385d,#142749); }
 .tile.used::after { position: absolute; inset: 0; display: grid; place-items: center; content: "↶"; color: var(--muted); font-size: 24px; }
 .tile.used:hover::after { color: var(--gold); }

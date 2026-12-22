@@ -1,4 +1,3 @@
-@import "./table.css";
 @import "./theme.css";
 @import "./chooser.css";
 @import "./base.css";
@@ -13,4 +12,5 @@
 @import "../src/games/sync/shared.css";
 @import "./scoreboard.css";
 @import "./victory.css";
+@import "./table.css";
 @import "./round.css";

@@ -25,7 +25,7 @@ interface Presentation {
   orderingMap?: { image: Picture; label: string };
 }
 export function ordering(presentation: Presentation, root: HTMLElement, orderingState: GameState<Round>) {
-  const screen = element("section", "display-screen display-ordering");
+  const screen = element("section", "display-screen module-surface ordering display-ordering");
   const round = orderingState?.round;
   if (!round) {
     const selection = presentation.questionSelection;

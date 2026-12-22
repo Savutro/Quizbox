@@ -1,4 +1,3 @@
-@import "./table.css";
 @import "./theme.css";
 @import "./chooser.css";
 @import "../src/games/sync/shared.css";
@@ -6,6 +5,7 @@
 @import "../src/games/ordering/display.css";
 @import "../src/games/listing/display.css";
 @import "../src/games/sync/display.css";
+@import "./table.css";
 :root { color-scheme: dark; --blue: #2537a4; --blue-dark: #142477; --yellow: var(--gold); --scoreboard-height: clamp(98px, 14vh, 164px); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }

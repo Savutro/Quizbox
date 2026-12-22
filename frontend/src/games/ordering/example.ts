@@ -4,7 +4,7 @@ import { element } from "../../display/dom";
 import { formatInteger } from "../../format-number";
 export default function orderingScoringExample(example: Api.Example) {
   const relative = example.scoringMode === "relative";
-  const screen = element("section", "display-screen display-ordering-example");
+  const screen = element("section", "display-screen module-surface ordering display-ordering-example");
   const content = element("div", "display-ordering-example-card");
   const heading = element("header", "display-ordering-example-heading");
   heading.append(

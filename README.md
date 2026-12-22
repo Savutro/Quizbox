@@ -14,9 +14,11 @@ Host a quiz on your computer, show it on a projector and let teams play from the
 
 Choose the language from the dropdown beside the globe in the host toolbar. Switch between rounds because connected pages reload. English is the default. German, French and Italian are also available. Quizbox saves the choice in `quiz-data/language.txt`. [Bilingual questions](docs/quizzes.md#bilingual-questions) are configured independently.
 
+Play Jeopardy, Order Up, List It, Sync Up, Bluff or Risk It with the same teams. See [participation and scoring](docs/quizzes.md#participation-and-scoring) for uneven teams and Risk It cash-out.
+
 The host toolbar shows the scene published by the server. Click a team name to edit its score or a completed question to unlock it again.
 
-Only localhost can control the quiz. Use a trusted LAN because traffic uses plain HTTP. Run one copy per data folder. **When upgrading, stop Quizbox and keep your existing `quiz-data/`.** Use `-data PATH` to store it elsewhere.
+Only localhost can control the quiz. Use a trusted LAN because traffic uses plain HTTP. Run one copy per data folder. **When upgrading, stop Quizbox and keep your existing `quiz-data/`.** Start a fresh instance for quizzes played before the six-game update. Update scoring fields using the [field guide](docs/quizzes.md#field-guide). Use `-data PATH` to store it elsewhere.
 
 ### Windows and WSL
 

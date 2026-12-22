@@ -5,6 +5,7 @@ import { element } from "../../display/dom.js";
 import { formatInteger } from "../../format-number.js";
 import type { GameState, TimedRound } from "../../display/types.js";
 interface Round extends TimedRound {
+  activeIds: string[][];
   submittedCount: number;
   results: {
     syncTeamId: string;
@@ -58,7 +59,7 @@ export function sync(syncState: SyncState) {
   if (!["results", "distributed"].includes(round.phase)) {
     status.textContent =
       round.phase === "active"
-        ? tr("{1} von {2} Antworten gewählt", round.submittedCount, syncState.participants.length)
+        ? tr("{1} von {2} Antworten gewählt", round.submittedCount, round.activeIds.flat().length)
         : "";
     const panel = element("section", "sync-prompt-panel");
     panel.append(element("h2", "", round.prompt));

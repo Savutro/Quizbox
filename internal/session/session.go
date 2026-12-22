@@ -2,6 +2,7 @@ package session
 
 import (
 	"encoding/json"
+	"errors"
 	"maps"
 	"slices"
 
@@ -48,7 +49,19 @@ func (s Session) Context(v game.Viewer, now int64) game.Context {
 			v.Team = -1
 		}
 	}
-	return game.Context{Viewer: v, Teams: s.Teams, Revision: s.TeamRevision, Now: now}
+	ctx := game.Context{Viewer: v, Teams: s.Teams, Revision: s.TeamRevision, Now: now}
+	if v.Role == "host" {
+		ctx.Groups = make([][]string, len(s.Teams))
+		for device, team := range s.Lobby.Members {
+			if i := s.Lobby.TeamIndex(team); i >= 0 && i < len(ctx.Groups) && v.Online[device] {
+				ctx.Groups[i] = append(ctx.Groups[i], device)
+			}
+		}
+		for _, team := range s.Lobby.Teams {
+			ctx.Scores = append(ctx.Scores, team.Score)
+		}
+	}
+	return ctx
 }
 
 func (s Session) load(d game.Definition) (game.Module, error) {
@@ -138,6 +151,9 @@ func (s *Session) Apply(ctx game.Context, e Envelope, defs game.Registry, config
 		}
 	}
 	if e.Type == "team-lobby" {
+		if !host && (c.Action == "select" || c.Action == "join") && ctx.Team >= 0 && s.locked(defs) {
+			return nil, game.Stale
+		}
 		if err := s.Lobby.apply(ctx.Viewer, c, e.Payload); err != nil {
 			return nil, err
 		}
@@ -180,12 +196,26 @@ func (s *Session) Apply(ctx game.Context, e Envelope, defs game.Registry, config
 	return nil, game.Invalid
 }
 
-const CurrentFormat = 2
+func (s Session) locked(defs game.Registry) bool {
+	for _, d := range defs {
+		if m := s.cache[d.Channel]; m != nil {
+			if guard, ok := m.(interface{ LocksTeams() bool }); ok && guard.LocksTeams() {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+const CurrentFormat = 3
 
 func Restore(data []byte, defs game.Registry) (Session, error) {
 	var s Session
 	if json.Unmarshal(data, &s) != nil || s.Format < 1 || s.Format > CurrentFormat || s.Versions == nil || s.Games == nil || s.Presentation == nil {
 		return Session{}, game.Invalid
+	}
+	if s.Format < 3 && len(s.Games) > 0 {
+		return Session{}, errors.New("This saved round uses older scoring rules. Start a new game.")
 	}
 	if s.State != nil {
 		var ledger Ledger

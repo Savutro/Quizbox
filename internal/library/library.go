@@ -103,13 +103,13 @@ func (l Library) LogoURLs(defs game.Registry) game.View {
 			v[k] = "/assets/Logos/quizbox.svg"
 		}
 		// Existing quiz instances can still override the original PNG artwork.
-		if l.Active != "" && strings.HasSuffix(f, ".webp") {
-			legacy := strings.TrimSuffix(f, ".webp") + ".png"
+		if l.Active != "" && k != "main" {
+			legacy := strings.TrimSuffix(f, filepath.Ext(f)) + ".png"
 			if Regular(filepath.Join(l.Dir(l.Active), "logos", legacy)) {
 				v[k] = "/quiz-logos/" + l.Active + "/" + legacy
 			}
 		}
-		if l.Active != "" && Regular(filepath.Join(l.Dir(l.Active), "logos", f)) {
+		if l.Active != "" && mediaExt.MatchString(f) && Regular(filepath.Join(l.Dir(l.Active), "logos", f)) {
 			v[k] = "/quiz-logos/" + l.Active + "/" + f
 		}
 	}

@@ -283,7 +283,6 @@
     },
     "ordering": {
       "scoringMode": "relative",
-      "pointsPerCorrect": 50,
       "questions": [
         {
           "id": "zahlen-sortieren",
@@ -442,7 +441,8 @@
             "prompt": "Order departures from 10 pm until the next morning."
           }
         }
-      ]
+      ],
+      "maxPoints": 300
     },
     "listing": {
       "questions": [
@@ -530,11 +530,11 @@
             "prompt": "Name things that fit in a passport or wallet. No brands."
           }
         }
-      ]
+      ],
+      "maxPoints": 300
     },
     "sync": {
       "timeLimitSeconds": 15,
-      "pointsPerSync": 100,
       "questions": [
         {
           "id": "quizabend-planen",
@@ -611,6 +611,202 @@
           "prompt": "Wer würde nach der Party noch die ganze Küche aufräumen?",
           "translation": {
             "prompt": "Who would clean the entire kitchen after the party?"
+          }
+        }
+      ],
+      "maxPoints": 300,
+      "maxParticipants": 4
+    },
+    "bluff": {
+      "timeLimitSeconds": 60,
+      "voteSeconds": 25,
+      "correctPoints": 300,
+      "guessPoints": 200,
+      "foolPoints": 100,
+      "foolCap": 300,
+      "questions": [
+        {
+          "id": "wort",
+          "title": "Comics",
+          "prompt": "Was bezeichnet das englische Wort «Grawlix» in einem Comic?",
+          "answer": "Zeichen, die einen Fluch ersetzen",
+          "decoys": [
+            "Striche für eine schnelle Bewegung",
+            "Eine Sprechblase ohne Umriss",
+            "Die Lücke zwischen zwei Bildern"
+          ],
+          "explanation": "Ein wütendes «#@%!» ist ein Grawlix.",
+          "translation": {
+            "prompt": "What does a cartoonist mean by a “grawlix”?",
+            "answer": "Symbols standing in for a swear word",
+            "explanation": "An angry “#@%!” is a grawlix."
+          }
+        },
+        {
+          "id": "archiv",
+          "title": "Archiv · Archive",
+          "prompt": "Ein Buch hat 180 nummerierte Seiten. Wie oft kommt die Ziffer 1 vor?",
+          "answer": "119",
+          "decoys": [
+            "118",
+            "117",
+            "120"
+          ],
+          "explanation": "18 Einer, 20 Zehner und 81 Hunderter.",
+          "translation": {
+            "prompt": "How many times does the digit 1 appear in page numbers 1 through 180?",
+            "answer": "119",
+            "explanation": "18 in the units column, 20 in tens and 81 in hundreds."
+          }
+        },
+        {
+          "id": "fiction",
+          "title": "Champagner · Champagne",
+          "prompt": "Welche Aufgabe hat ein «Muselet» bei einer Champagnerflasche?",
+          "answer": "Den Korken festhalten",
+          "decoys": [
+            "Die Hefe im Flaschenhals sammeln",
+            "Die Füllhöhe anzeigen",
+            "Den Flaschenboden vor Stössen schützen"
+          ],
+          "explanation": "Das Drahtkörbchen sichert den Korken gegen den Druck in der Flasche.",
+          "translation": {
+            "prompt": "What does a muselet do on a bottle of champagne?",
+            "answer": "Holds the cork in place",
+            "explanation": "The wire cage keeps the pressure inside from pushing the cork out."
+          }
+        },
+        {
+          "id": "code",
+          "title": "Tresor · Vault",
+          "prompt": "Wie viele vierstellige PINs haben streng aufsteigende Ziffern? Null darf am Anfang stehen.",
+          "answer": "210",
+          "decoys": [
+            "126",
+            "120",
+            "252"
+          ],
+          "explanation": "Aus zehn Ziffern vier wählen. Die Reihenfolge steht fest.",
+          "translation": {
+            "prompt": "How many four-digit PINs have strictly increasing digits, allowing a leading zero?",
+            "answer": "210",
+            "explanation": "Choose four digits from ten. The order is fixed."
+          }
+        },
+        {
+          "id": "eis",
+          "title": "Alltag · Everyday objects",
+          "prompt": "Welchen Teil eines Schuhs nennt man im Englischen «aglet»?",
+          "answer": "Die Hülse am Ende des Schnürsenkels",
+          "decoys": [
+            "Die oberste Öse für den Schnürsenkel",
+            "Die Schlaufe an der Ferse",
+            "Das Polster unter der Zunge"
+          ],
+          "explanation": "Die kleine Kappe erleichtert das Einfädeln.",
+          "translation": {
+            "prompt": "Which part of a shoe is called an aglet?",
+            "answer": "The covering on the tip of the shoelace",
+            "explanation": "The small cap helps the lace pass through the eyelets."
+          }
+        },
+        {
+          "id": "uhrwerk",
+          "title": "Uhrwerk · Clockwork",
+          "prompt": "Wie oft bilden Stunden- und Minutenzeiger in 24 Stunden einen rechten Winkel?",
+          "answer": "44",
+          "decoys": [
+            "46",
+            "48",
+            "42"
+          ],
+          "explanation": "22 relative Umläufe mit je zwei rechten Winkeln.",
+          "translation": {
+            "prompt": "How many times do the hour and minute hands form a right angle in 24 hours?",
+            "answer": "44",
+            "explanation": "22 relative revolutions with two right angles each."
+          }
+        }
+      ]
+    },
+    "riskit": {
+      "bank": 500,
+      "minBid": 50,
+      "step": 50,
+      "maxBid": 300,
+      "cooldown": true,
+      "timeLimitSeconds": 20,
+      "extensionSeconds": 5,
+      "answerSeconds": 20,
+      "questions": [
+        {
+          "id": "bruecke",
+          "title": "Logik · Logic",
+          "clue": "Eine Brücke im Dunkeln",
+          "prompt": "Vier Leute brauchen 1, 2, 5 und 10 Minuten. Zu zweit gilt die langsamere Zeit. Eine Lampe muss immer mit. Schnellste Gesamtzeit?",
+          "answer": "17 Minuten",
+          "explanation": "1+2 hin, 1 zurück, 5+10 hin, 2 zurück, 1+2 hin.",
+          "translation": {
+            "clue": "A bridge in the dark",
+            "prompt": "Four people cross in 1, 2, 5 and 10 minutes. Two at most, at the slower pace. One torch must travel. Minimum time?",
+            "answer": "17 minutes",
+            "explanation": "Send 1+2, return 1, send 5+10, return 2, send 1+2."
+          }
+        },
+        {
+          "id": "kalender",
+          "title": "Kalender · Calendar",
+          "clue": "Ein ungewöhnlicher Februar",
+          "prompt": "Wie viele Tage hatte der Februar 2000?",
+          "answer": "29",
+          "explanation": "2000 ist durch 400 teilbar.",
+          "translation": {
+            "clue": "An unusual February",
+            "prompt": "How many days did February 2000 have?",
+            "answer": "29",
+            "explanation": "2000 is divisible by 400."
+          }
+        },
+        {
+          "id": "rhythmus",
+          "title": "Musik · Music",
+          "clue": "Ein Stück im Viervierteltakt",
+          "prompt": "Wie lange dauern 32 Takte bei 120 Vierteln pro Minute?",
+          "answer": "64 Sekunden",
+          "explanation": "128 Schläge zu je einer halben Sekunde.",
+          "translation": {
+            "clue": "A piece in 4/4",
+            "prompt": "How long do 32 bars take at 120 quarter notes per minute?",
+            "answer": "64 seconds",
+            "explanation": "128 beats of half a second each."
+          }
+        },
+        {
+          "id": "arena",
+          "title": "Sport · Sport",
+          "clue": "Ein Turnier ohne Rückspiele",
+          "prompt": "Wie viele Spiele gibt es bei acht Teams, wenn jedes Paar einmal spielt?",
+          "answer": "28",
+          "explanation": "8 × 7 ÷ 2",
+          "translation": {
+            "clue": "A single round robin",
+            "prompt": "Eight teams play each other once. How many matches?",
+            "answer": "28",
+            "explanation": "8 × 7 ÷ 2"
+          }
+        },
+        {
+          "id": "einkauf",
+          "title": "Markt · Market",
+          "clue": "Zwei Rabatte",
+          "prompt": "Ein Mantel kostet 200 Franken. Erst 20 %, dann nochmals 25 % günstiger. Endpreis?",
+          "answer": "120 Franken",
+          "explanation": "200 × 0,8 × 0,75",
+          "translation": {
+            "clue": "Two discounts",
+            "prompt": "A coat costs 200 francs. First 20% off, then another 25%. Final price?",
+            "answer": "120 francs",
+            "explanation": "200 × 0.8 × 0.75"
           }
         }
       ]

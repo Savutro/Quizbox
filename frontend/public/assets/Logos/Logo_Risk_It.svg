@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+ <defs>
+ <radialGradient id="stage" cy=".38" r=".7"><stop stop-color="#7bffbd"/><stop offset=".63" stop-color="#048368"/><stop offset="1" stop-color="#033143"/></radialGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fffbbb"/><stop offset=".45" stop-color="#ffd145"/><stop offset=".55" stop-color="#ff9e14"/><stop offset="1" stop-color="#ffdb56"/></linearGradient>
+ <path id="star" d="M0-26L6-6L26 0L6 6L0 26L-6 6L-26 0L-6-6Z" fill="#fffbc1"/>
+ </defs>
+ <rect x="8" y="8" width="496" height="496" rx="85" stroke="#341b24" stroke-width="10" fill="url(#gold)"/>
+ <rect x="24" y="24" width="464" height="464" rx="70" stroke="#033143" stroke-width="9" fill="url(#stage)"/>
+ <rect x="33" y="33" width="446" height="446" rx="60" stroke="#7bffbd" stroke-width="4" fill="none"/>
+ <g transform="rotate(-15 256 186)" stroke="#0a202b" stroke-width="10" stroke-linejoin="round">
+ <rect x="93" y="80" width="326" height="215" fill="url(#gold)" rx="38"/>
+ <rect x="115" y="100" width="282" height="177" fill="#0e554c" rx="27"/>
+ <path d="M135 245l84-95 50 39 62-61-31-8 87-10-15 88-13-33-87 83-48-42-70 54Z" fill="url(#gold)"/>
+ </g>
+ <g stroke="#713509" stroke-width="7" fill="url(#gold)"><ellipse cx="120" cy="270" rx="61" ry="23"/><ellipse cx="120" cy="252" rx="61" ry="23"/><ellipse cx="120" cy="234" rx="61" ry="23"/>
+ <circle cx="383" cy="241" r="58"/><circle cx="383" cy="241" r="45" stroke-width="4"/><path d="M383 209l23 32-23 32-23-32Z" fill="#ae5b0c" stroke="none"/></g>
+ <use href="#star" x="74" y="116"/><use href="#star" x="427" y="72"/><use href="#star" x="255" y="450"/>
+ <g font-family="Arial Black,DejaVu Sans,sans-serif" font-size="103" font-weight="1000" text-anchor="middle" stroke-linejoin="round" paint-order="stroke">
+ <text x="256" y="414" fill="#100d27" stroke="#100d27" stroke-width="27" textLength="403" lengthAdjust="spacingAndGlyphs">RISK IT</text>
+ <text x="256" y="401" fill="url(#gold)" stroke="#fff2a5" stroke-width="6" textLength="403" lengthAdjust="spacingAndGlyphs">RISK IT</text>
+ </g></svg>

@@ -19,7 +19,7 @@ export default function syncRulesExample(example: Api.Example) {
   const result = element("div", "display-rules-example-sync-result");
   result.append(
     element("span", "", tr("3 von 3 wählen Lea")),
-    element("strong", "", tr("Kompletter Sync: +{1} Punkte", formatInteger(example.pointsPerSync))),
+    element("strong", "", tr("Kompletter Sync: +{1} Punkte", formatInteger(example.maxPoints))),
   );
   card.append(votes, result);
   return screen;

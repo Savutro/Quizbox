@@ -32,6 +32,23 @@ export type AnalyticsEvent = { id: string; questionId: string } & (
       }[];
     }
   | {
+      type: "bluff-round";
+      correct: boolean[];
+      points: number[];
+    }
+  | {
+      type: "riskit-round";
+      points: number[];
+      transactions: {
+        questionId: string;
+        bids: { team: number; amount: number; at: number }[] | null;
+        winner: number;
+        correct: boolean;
+        void: boolean;
+        balances: number[];
+      }[];
+    }
+  | {
       type: "sync-round";
       prompt: string;
       teams: { teamIndex: number; syncTeamId: string; synced: boolean; points: number }[];

@@ -19,6 +19,24 @@ func Playable(data []byte) ([]byte, error) {
 	games, _ := root["games"].(map[string]any)
 	for id, value := range games {
 		settings, _ := value.(map[string]any)
+		if id == "bluff" {
+			questions, _ := settings["questions"].([]any)
+			for _, entry := range questions {
+				q, _ := entry.(map[string]any)
+				if tr, _ := q["translation"].(map[string]any); tr != nil {
+					if answer, ok := tr["answer"]; ok {
+						if _, err := bilingual(q["answer"], answer); err != nil {
+							return nil, err
+						}
+						q["answerTranslation"] = answer
+						delete(tr, "answer")
+						if len(tr) == 0 {
+							delete(q, "translation")
+						}
+					}
+				}
+			}
+		}
 		if err := expandGroup(settings); err != nil {
 			return nil, fmt.Errorf("%s: %w", id, err)
 		}
@@ -70,7 +88,7 @@ func expandText(obj map[string]any) error {
 	}
 	for key, value := range translation {
 		switch key {
-		case "name", "question", "answer", "title", "prompt", "displayCategory":
+		case "name", "question", "answer", "title", "prompt", "displayCategory", "clue", "explanation":
 			text, err := bilingual(obj[key], value)
 			if err != nil {
 				return fmt.Errorf("translation.%s: %w", key, err)

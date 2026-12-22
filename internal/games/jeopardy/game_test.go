@@ -8,12 +8,13 @@ import (
 
 func TestBuzzerQueueAndReset(t *testing.T) {
 	g := &Game{}
-	host := game.Context{Viewer: game.Viewer{Role: "host"}, Teams: []string{"Rot", "Blau"}, Revision: "one", Now: 1000}
+	host := game.Context{Viewer: game.Viewer{Role: "host"}, Groups: [][]string{{"a"}, {"b"}}, Teams: []string{"Rot", "Blau"}, Revision: "one", Now: 1000}
 	if err := g.Apply(host, game.Command{Action: "open", QuestionID: "0:1"}); err != nil {
 		t.Fatal(err)
 	}
 	buzz := func(team int, round string, now int64) error {
 		player := host
+		player.Device = []string{"a", "b"}[team]
 		player.Role, player.Team, player.Now = "player", team, now
 		return g.Apply(player, game.Command{RoundID: round, TeamsRevision: host.Revision, TeamIndex: team})
 	}

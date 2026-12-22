@@ -1,5 +1,6 @@
 import { tr, localizeTemplate } from "./i18n.js";
-import { subscribeHostState } from "./host/live-state.js";
+import { word } from "./games/words";
+import { latestHostSnapshot, subscribeHostState } from "./host/live-state.js";
 import type { Route } from "./host/types";
 import {
   clearConfig,
@@ -75,6 +76,12 @@ export function navigate(name: string) {
 }
 
 function requestEndGame() {
+  const auction = latestHostSnapshot()?.riskit;
+  if (auction?.balances && !auction.cashed) {
+    window.alert(word("pendingBank"));
+    if (routeName() !== "riskit") navigate("riskit");
+    return;
+  }
   if (window.confirm(tr("Spiel wirklich beenden und den Endstand anzeigen?"))) navigate("victory");
 }
 
@@ -227,6 +234,14 @@ window.addEventListener("quiz-save-error", (event) => {
 });
 
 const stageStatus = document.querySelector<HTMLElement>("#stage-status")!;
+for (const channel of ["buzzer", "ordering", "listing"] as const) {
+  subscribeHostState(channel, (value, snapshot) => {
+    const screen = snapshot.presentation.screen;
+    if (channel === "buzzer" ? screen !== "jeopardy-question" : screen !== channel) return;
+    const counts = (value as { activeCounts?: number[] }).activeCounts;
+    stageStatus.title = counts?.map((n, i) => value.teams[i] + " · " + n).join("\n") ?? "";
+  });
+}
 const scenes: Record<string, string> = {
   standby: tr("Bereit"),
   "jeopardy-board": "Jeopardy",

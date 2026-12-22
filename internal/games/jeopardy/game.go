@@ -15,6 +15,7 @@ type Buzz struct {
 }
 
 type Game struct {
+	Rotation       game.Rotation
 	ID, QuestionID string
 	Open           bool
 	Started        int64
@@ -33,7 +34,7 @@ var tile = regexp.MustCompile(`^[0-9]+:[0-9]+$`)
 
 func (g *Game) Apply(ctx game.Context, c game.Command) error {
 	if ctx.Role == "player" {
-		if !g.Open || g.ID != c.RoundID || c.TeamsRevision != ctx.Revision || ctx.Team != c.TeamIndex || ctx.Team < 0 || ctx.Team >= len(ctx.Teams) {
+		if !g.Rotation.Has(ctx.Team, ctx.Device) || !g.Open || g.ID != c.RoundID || c.TeamsRevision != ctx.Revision || ctx.Team != c.TeamIndex || ctx.Team < 0 || ctx.Team >= len(ctx.Teams) {
 			return game.Stale
 		}
 		for _, b := range g.Buzzes {
@@ -49,7 +50,10 @@ func (g *Game) Apply(ctx game.Context, c game.Command) error {
 		if !tile.MatchString(c.QuestionID) || len(ctx.Teams) == 0 {
 			return game.Invalid
 		}
-		*g = Game{ID: game.ID(), QuestionID: c.QuestionID, Open: true, Started: ctx.Now}
+		if g.QuestionID != c.QuestionID || g.Rotation.Active == nil {
+			g.Rotation.Pick(ctx.Groups, 0)
+		}
+		*g = Game{Rotation: g.Rotation, ID: game.ID(), QuestionID: c.QuestionID, Open: true, Started: ctx.Now}
 	case "close":
 		g.Open = false
 	case "remove":
@@ -71,7 +75,11 @@ func (g *Game) Snapshot(ctx game.Context) game.View {
 	if len(g.Buzzes) > 0 {
 		active = g.Buzzes[0].Index
 	}
-	return game.View{"teams": ctx.Teams, "teamsRevision": ctx.Revision, "round": game.View{"id": g.ID, "open": g.Open, "questionId": g.QuestionID, "buzzes": append([]Buzz{}, g.Buzzes...), "activeTeamIndex": active}}
+	v := game.View{"teams": ctx.Teams, "teamsRevision": ctx.Revision, "round": game.View{"id": g.ID, "open": g.Open, "questionId": g.QuestionID, "buzzes": append([]Buzz{}, g.Buzzes...), "activeTeamIndex": active}}
+	if g.Open {
+		g.Rotation.Describe(ctx, v)
+	}
+	return v
 }
 
 func (g *Game) Answer(team int, question, category string, points int) game.View {
@@ -86,4 +94,5 @@ func (g *Game) Answer(team int, question, category string, points int) game.View
 	return game.View{"id": game.ID(), "type": "jeopardy-answer", "teamIndex": team, "questionId": question, "category": category, "points": points, "correct": points > 0, "value": max(points, -points), "responseMs": b.Response, "buzzPosition": b.Position}
 }
 
-func (*Game) Due(int64) bool { return false }
+func (*Game) Due(int64) bool    { return false }
+func (g Game) LocksTeams() bool { return g.Open }

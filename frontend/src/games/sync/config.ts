@@ -8,8 +8,8 @@ export function validate(config: QuizConfig) {
   if (!Number.isInteger(sync.timeLimitSeconds) || sync.timeLimitSeconds <= 0) {
     throw new Error(tr("games.sync.timeLimitSeconds muss eine positive Ganzzahl sein."));
   }
-  if (!Number.isInteger(sync.pointsPerSync) || sync.pointsPerSync <= 0) {
-    throw new Error(tr("games.sync.pointsPerSync muss eine positive Ganzzahl sein."));
+  if (!Number.isInteger(sync.maxPoints) || sync.maxPoints <= 0) {
+    throw new Error("games.sync.maxPoints");
   }
   if (!Array.isArray(sync.questions) || !sync.questions.length) {
     throw new Error(tr("games.sync.questions muss mindestens einen Prompt enthalten."));

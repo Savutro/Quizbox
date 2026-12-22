@@ -30,13 +30,39 @@ export interface ListTask extends Task {
   displayCategory: string;
 }
 export interface Games {
+  bluff: {
+    questions: { id: string; title: string; prompt: string; answer: string; decoys: string[] }[];
+    timeLimitSeconds: number;
+    voteSeconds: number;
+    correctPoints: number;
+    guessPoints: number;
+    foolPoints: number;
+    foolCap: number;
+  };
+  riskit: {
+    questions: { id: string; title: string; clue: string; prompt: string; answer: string }[];
+    bank: number;
+    minBid: number;
+    step: number;
+    maxBid: number;
+    timeLimitSeconds: number;
+    extensionSeconds: number;
+    answerSeconds: number;
+    cooldown: boolean;
+  };
+
   jeopardy: {
     categories: { name: string; questions: Tile[]; reviewQuestionAfterAnswer?: boolean }[];
     values: number[];
   };
-  ordering: { questions: OrderTask[]; pointsPerCorrect: number; scoringMode?: "relative" | "exact" };
-  listing: { questions: ListTask[] };
-  sync: { questions: { id: string; prompt: string }[]; timeLimitSeconds: number; pointsPerSync: number };
+  ordering: { questions: OrderTask[]; maxPoints: number; scoringMode?: "relative" | "exact" };
+  listing: { maxPoints: number; questions: ListTask[] };
+  sync: {
+    maxParticipants: number;
+    questions: { id: string; prompt: string }[];
+    timeLimitSeconds: number;
+    maxPoints: number;
+  };
 }
 export type { Roster, Lobby, LobbyTeam, Instance } from "./generated/api";
 export interface Buzz {
@@ -60,7 +86,7 @@ export interface OrderRound extends TimedRound {
   teamOrder: string[];
   revealed: number[];
   scoringMode: "relative" | "exact";
-  pointsPerCorrect: number;
+  maxPoints: number;
   pointsRevealed: boolean;
   rowPoints: number[][];
   roundPoints: number[];
@@ -106,10 +132,11 @@ export interface SyncTeam {
   quizTeamIndices: number[];
 }
 export interface SyncRound extends TimedRound {
+  activeIds: string[][];
   questionId: string;
   submittedCount: number;
   ownSelectionId?: string;
-  pointsPerSync: number;
+  maxPoints: number;
   results: {
     syncTeamId: string;
     points: number;
@@ -150,10 +177,9 @@ export interface AudioCommand {
 export interface Example {
   gameId: string;
   value: number;
-  pointsPerCorrect: number;
+  maxPoints: number;
   scoringMode: string;
   placementPoints: number[];
-  pointsPerSync: number;
 }
 export interface Presentation {
   screen: string;

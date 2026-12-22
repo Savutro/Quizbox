@@ -77,14 +77,11 @@ export default function orderingScoringExample(example: Api.Example) {
   const result = element(
     "strong",
     "display-ordering-example-result",
-    tr(
-      "{1} von {2} {3} richtig  ×  {4}  =  {5} Punkte",
-      correctCount,
-      total,
-      relative ? tr("Paaren") : tr("Positionen"),
-      formatInteger(example.pointsPerCorrect),
-      formatInteger(correctCount * example.pointsPerCorrect),
-    ),
+    correctCount +
+      " / " +
+      total +
+      " · " +
+      tr("{1} Punkte", formatInteger(Math.round((correctCount * example.maxPoints) / total))),
   );
   content.append(heading, rows, evaluation, result);
   screen.append(content);

@@ -1,3 +1,4 @@
+import { word } from "../words";
 import { tr } from "../../i18n.js";
 import { setCountdown, timerControl, timerSeconds } from "../../components/timer";
 import type * as Api from "../../contracts";
@@ -50,9 +51,8 @@ function participantName(id: string) {
 
 function renderLobby() {
   const connected = new Set(syncState.connectedParticipantIds || []);
-  statusLine.textContent = syncState.rosterLocked
-    ? tr("Die Teilnehmerliste ist gesperrt. Wählt einen Prompt.")
-    : tr("Alle Mitspielenden wählen auf dem Handy ihr Team und tragen ihren Namen ein.");
+  statusLine.textContent = word("minimum");
+  let ready = true;
   const teams = document.createElement("div");
   teams.className = "sync-roster";
   syncState.syncTeams.forEach((team) => {
@@ -81,51 +81,18 @@ function renderLobby() {
       row.append(name, remove);
       card.append(row);
     });
-    const mapping = document.createElement("div");
-    mapping.className = "sync-team-mapping";
-    syncState.teams.forEach((quizTeam, quizTeamIndex) => {
-      const label = document.createElement("label");
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.checked = team.quizTeamIndices.includes(quizTeamIndex);
-      input.disabled = syncState.rosterLocked;
-      input.addEventListener("change", async () => {
-        if (!input.checked) {
-          input.checked = true;
-          return;
-        }
-        try {
-          await request("map-quiz-team", { syncTeamId: team.id, quizTeamIndex });
-        } catch (error) {
-          statusLine.textContent = error instanceof Error ? error.message : String(error);
-        }
-      });
-      label.append(input, ` ${quizTeam}`);
-      mapping.append(label);
-    });
-    card.append(mapping);
-    if (!syncState.rosterLocked) {
-      card.append(
-        button(tr("Team löschen"), "danger-button sync-delete-team", (trigger) =>
-          confirmDeleteSyncTeam(team, members.length, trigger),
-        ),
-      );
+    if (members.length < 2) {
+      ready = false;
+      card.append(word("minimum"));
     }
     teams.append(card);
   });
-  if (!teams.childElementCount) {
-    const hint = document.createElement("p");
-    hint.className = "sync-roster-empty";
-    hint.textContent = tr("Noch keine Gruppen. Mit der Standardverteilung übernehmt ihr die Quizteams.");
-    teams.append(hint);
-  }
   const actions = document.createElement("div");
   actions.className = "sync-actions";
   if (!syncState.rosterLocked) {
     actions.append(
-      button(tr("Teilnehmerliste sperren"), "primary-button", () => request("lock-roster")),
+      button(tr("Teilnehmerliste sperren"), "primary-button", () => request("lock-roster"), !ready),
       button(tr("Testspieler hinzufügen"), "secondary-button", () => request("seed-test-players")),
-      button(tr("Standardverteilung"), "secondary-button", confirmStandardDistribution),
     );
   } else {
     actions.append(
@@ -151,44 +118,6 @@ async function confirmDeleteParticipant(
     cancelLabel: tr("Behalten"),
   });
   if (confirmed) await request("delete-participant", { participantId: participant.id });
-  else trigger.disabled = false;
-}
-
-async function confirmDeleteSyncTeam(team: Api.SyncTeam, memberCount: number, trigger: HTMLButtonElement) {
-  const mappedNames = team.quizTeamIndices.map((index) => syncState.teams[index]).join(", ");
-  const details = [
-    memberCount
-      ? memberCount === 1
-        ? tr("Eine registrierte Person wird entfernt.")
-        : tr("{1} registrierte Personen werden entfernt.", memberCount)
-      : "",
-    mappedNames ? tr("Die Zuordnung von {1} wird aufgehoben.", mappedNames) : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const confirmed = await confirmAction({
-    title: tr("«{1}» löschen?", team.name),
-    message: details || tr("Dieses Sync-Up-Team wird gelöscht."),
-    confirmLabel: tr("Team löschen"),
-    cancelLabel: tr("Behalten"),
-  });
-  if (confirmed) await request("delete-sync-team", { syncTeamId: team.id });
-  else trigger.disabled = false;
-}
-
-async function confirmStandardDistribution(trigger: HTMLButtonElement) {
-  let confirmed = true;
-  if (syncState.syncTeams.length || syncState.participants.length) {
-    confirmed = await confirmAction({
-      title: tr("Standardverteilung erstellen?"),
-      message: tr(
-        "Alle bisherigen Sync-Up-Teams und Registrierungen werden ersetzt. Die Quizpunkte bleiben erhalten.",
-      ),
-      confirmLabel: tr("Standardverteilung erstellen"),
-      cancelLabel: tr("Behalten"),
-    });
-  }
-  if (confirmed) await request("standard-distribution");
   else trigger.disabled = false;
 }
 
@@ -236,7 +165,9 @@ function renderOverview() {
   });
   const actions = document.createElement("div");
   actions.className = "sync-actions";
-  actions.append(button(tr("Spiel zurücksetzen"), "danger-button", confirmReset));
+  actions.append(
+    button(tr("Teilnehmerliste entsperren"), "secondary-button", () => request("unlock-roster")),
+  );
   layout.append(prompts);
   content.replaceChildren(layout, actions);
 }
@@ -258,7 +189,10 @@ function renderPrepared(round: Api.SyncRound) {
     ),
     button(tr("Abbrechen"), "danger-button", confirmCancel),
   );
-  panel.append(prompt, timer.label, actions);
+  const players = document.createElement("p");
+  players.textContent =
+    word("active") + " · " + round.activeIds.map((ids) => ids.map(participantName).join(", ")).join(" / ");
+  panel.append(prompt, players, timer.label, actions);
   content.replaceChildren(panel);
 }
 
@@ -266,7 +200,7 @@ function renderActive(round: Api.SyncRound) {
   statusLine.textContent = tr(
     "{1} von {2} Antworten gewählt",
     round.submittedCount,
-    syncState.participants.length,
+    round.activeIds.flat().length,
   );
   const panel = document.createElement("section");
   panel.className = "sync-prompt-panel";
@@ -339,17 +273,6 @@ async function confirmCancel(trigger: HTMLButtonElement) {
     cancelLabel: tr("Frage fortsetzen"),
   });
   if (confirmed) await request("cancel");
-  else trigger.disabled = false;
-}
-
-async function confirmReset(trigger: HTMLButtonElement) {
-  const confirmed = await confirmAction({
-    title: tr("Sync Up zurücksetzen?"),
-    message: tr("Alle Teilnehmer, Antworten und Sync-Punkte werden gelöscht."),
-    confirmLabel: tr("Spiel zurücksetzen"),
-    cancelLabel: tr("Behalten"),
-  });
-  if (confirmed) await request("reset-game");
   else trigger.disabled = false;
 }
 

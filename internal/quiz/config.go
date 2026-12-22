@@ -12,9 +12,10 @@ type Config struct {
 	Games map[string]json.RawMessage
 }
 type Timed struct {
-	Questions                                         []game.Question
-	PointsPerCorrect, PointsPerSync, TimeLimitSeconds int
-	ScoringMode                                       string
+	Questions []game.Question
+	game.Settings
+	MaxPoints, MaxParticipants, TimeLimitSeconds int
+	ScoringMode                                  string
 }
 type Board struct {
 	Values     []int
@@ -39,6 +40,15 @@ func ReadTimed(raw json.RawMessage) (Timed, error) {
 			return Timed{}, game.Invalid
 		}
 		seen[q.ID] = true
+	}
+	if t.MaxPoints == 0 {
+		t.MaxPoints = 300
+	}
+	if t.MaxParticipants == 0 {
+		t.MaxParticipants = 4
+	}
+	if t.MaxPoints < 1 || t.MaxPoints > 100000 || t.MaxParticipants < 2 || t.MaxParticipants > 100 {
+		return Timed{}, game.Invalid
 	}
 	if t.ScoringMode == "" {
 		t.ScoringMode = "relative"
@@ -83,7 +93,7 @@ func (c Config) Question(id string, request game.Question) (game.Question, error
 		if q.ID == "" || q.ID != request.ID {
 			continue
 		}
-		q.PointsPerCorrect, q.PointsPerSync, q.ScoringMode = t.PointsPerCorrect, t.PointsPerSync, t.ScoringMode
+		q.MaxPoints, q.MaxParticipants, q.Settings, q.ScoringMode = t.MaxPoints, t.MaxParticipants, t.Settings, t.ScoringMode
 		if q.TimeLimitSeconds == 0 {
 			q.TimeLimitSeconds = t.TimeLimitSeconds
 		}

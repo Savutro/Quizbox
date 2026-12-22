@@ -1,3 +1,4 @@
+import { word } from "../words";
 import { tr } from "../../i18n.js";
 import { setCountdown, timerControl, timerSeconds } from "../../components/timer";
 import type * as Api from "../../contracts";
@@ -239,12 +240,7 @@ function renderOverview() {
 
 function renderPreview() {
   const question = selectedQuestion!;
-  const scoringMode = state.config!.games.ordering!.scoringMode || "relative";
-  const points = state.config!.games.ordering!.pointsPerCorrect;
-  const maximum =
-    scoringMode === "relative"
-      ? ((question.items.length * (question.items.length - 1)) / 2) * points
-      : question.items.length * points;
+  const maximum = state.config!.games.ordering!.maxPoints;
   setStatus();
   const preview = document.createElement("section");
   preview.className = "ordering-preview";
@@ -252,15 +248,8 @@ function renderPreview() {
   title.textContent = question.title;
   const prompt = document.createElement("p");
   prompt.textContent = question.prompt;
-  const unit = scoringMode === "relative" ? tr("richtigem Paar") : tr("richtiger Position");
   const details = document.createElement("p");
-  details.textContent = tr(
-    "{1} Elemente · {2} Punkte pro {3} · maximal {4} Punkte",
-    question.items.length,
-    formatInteger(points),
-    unit,
-    formatInteger(maximum),
-  );
+  details.textContent = word("max") + " · " + tr("{1} Punkte", formatInteger(maximum));
   const timer = timerControl(question.timeLimitSeconds, "ordering");
   const list = document.createElement("ol");
   question.items.forEach((text) => {

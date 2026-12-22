@@ -36,7 +36,7 @@ func (g *Game) Expire(now int64) bool {
 }
 
 func (g *Game) submit(ctx game.Context, c command) error {
-	if !g.Active(ctx, c.Command) {
+	if !g.Rotation.Has(ctx.Team, ctx.Device) || !g.Active(ctx, c.Command) {
 		return game.Stale
 	}
 	seen := map[string]bool{}
@@ -80,6 +80,7 @@ func (g *Game) Apply(ctx game.Context, base game.Command) error {
 		if err := g.Start(ctx, c.Question); err != nil {
 			return err
 		}
+		g.Rotation.Pick(ctx.Groups, 0)
 		g.Decisions = map[string]int{}
 		g.Drafts = make([][]string, len(ctx.Teams))
 		for i := range g.Drafts {
@@ -134,6 +135,17 @@ func (g *Game) count(i int) int {
 	return n
 }
 
+func (g *Game) placement(higher, tied int) int {
+	maximum := g.Question.MaxPoints
+	if maximum == 0 {
+		maximum = 300
+	}
+	n := len(g.Drafts) - 1
+	if n == 0 {
+		return maximum
+	}
+	return (maximum*(2*(n-higher)-tied+1) + n) / (2 * n)
+}
 func (g *Game) rank(i int) (int, int) {
 	n := g.count(i)
 	higher, tied := 0, 0
@@ -148,7 +160,7 @@ func (g *Game) rank(i int) (int, int) {
 	if n <= 0 {
 		return higher + 1, 0
 	}
-	return higher + 1, 100*(len(g.Drafts)-higher-1) - 50*(tied-1)
+	return higher + 1, g.placement(higher, tied)
 }
 
 func (g *Game) Points() ([]int, error) {
@@ -221,6 +233,9 @@ func (g *Game) results(host bool) []game.View {
 
 func (g *Game) Snapshot(ctx game.Context) game.View {
 	v, d := g.View(ctx)
+	if g.ID != "" {
+		g.Rotation.Describe(ctx, v)
+	}
 	if g.ID == "" {
 		return v
 	}
@@ -229,7 +244,7 @@ func (g *Game) Snapshot(ctx game.Context) game.View {
 	p := make([]int, len(g.Drafts))
 	n := 0
 	for i := range p {
-		p[i] = (len(p) - 1 - i) * 100
+		p[i] = g.placement(i, 1)
 		if g.Phase != "active" {
 			submitted[i] = true
 			n++

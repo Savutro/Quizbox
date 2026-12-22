@@ -18,6 +18,7 @@ type Game struct {
 	Orders            [][]string
 	Revealed          []int
 	ShowPoints        bool
+	Submitted         []bool
 }
 
 func Definition() game.Definition {
@@ -46,7 +47,7 @@ func (g *Game) Apply(ctx game.Context, base game.Command) error {
 	c.Command = base
 
 	if ctx.Role == "player" {
-		if !g.Active(ctx, c.Command) {
+		if !g.Rotation.Has(ctx.Team, ctx.Device) || !g.Active(ctx, c.Command) {
 			return game.Stale
 		}
 		if len(c.Order) != len(g.Correct) {
@@ -57,6 +58,7 @@ func (g *Game) Apply(ctx game.Context, base game.Command) error {
 				return game.Invalid
 			}
 		}
+		g.Submitted[ctx.Team] = true
 		g.Orders[ctx.Team] = c.Order
 		return nil
 	}
@@ -68,7 +70,8 @@ func (g *Game) Apply(ctx game.Context, base game.Command) error {
 		if err := g.Start(ctx, c.Question); err != nil {
 			return err
 		}
-		*g = Game{Round: g.Round, Revealed: []int{}}
+		g.Rotation.Pick(ctx.Groups, 0)
+		*g = Game{Round: g.Round, Revealed: []int{}, Submitted: make([]bool, len(ctx.Teams))}
 		for _, text := range c.Question.Items {
 			g.Correct = append(g.Correct, Item{game.ID(), text})
 		}
@@ -107,13 +110,18 @@ func (g *Game) Apply(ctx game.Context, base game.Command) error {
 	return nil
 }
 
-func (g *Game) scores() ([][]int, []int) {
+func (g *Game) scores() ([][]int, []int, []int) {
 	pos := map[string]int{}
 	for i, it := range g.Correct {
 		pos[it.ID] = i
 	}
 	rows := make([][]int, len(g.Orders))
 	totals := make([]int, len(g.Orders))
+	units := make([]int, len(g.Orders))
+	total := len(g.Correct)
+	if g.Question.ScoringMode != "exact" {
+		total = total * (total - 1) / 2
+	}
 	for team, order := range g.Orders {
 		for i, id := range order {
 			n := 0
@@ -128,29 +136,35 @@ func (g *Game) scores() ([][]int, []int) {
 					}
 				}
 			}
-			points := n * g.Question.PointsPerCorrect
-			rows[team] = append(rows[team], points)
-			totals[team] += points
+			if g.Submitted[team] {
+				units[team] += n
+			}
+			next := (units[team]*g.Question.MaxPoints + total/2) / total
+			rows[team] = append(rows[team], next-totals[team])
+			totals[team] = next
 		}
 	}
-	return rows, totals
+	return rows, totals, units
 }
 
 func (g *Game) Points() ([]int, error) {
 	if !g.ShowPoints || g.Phase != "locked" {
 		return nil, game.Invalid
 	}
-	_, points := g.scores()
+	_, points, _ := g.scores()
 	return points, nil
 }
 
 func (g *Game) Snapshot(ctx game.Context) game.View {
 	v, d := g.View(ctx)
+	if g.ID != "" {
+		g.Rotation.Describe(ctx, v)
+	}
 	if g.ID == "" {
 		return v
 	}
 	d["scoringMode"] = g.Question.ScoringMode
-	d["pointsPerCorrect"] = g.Question.PointsPerCorrect
+	d["maxPoints"] = g.Question.MaxPoints
 	d["shuffledItems"] = g.Shuffled
 	d["revealed"] = g.Revealed
 	d["pointsRevealed"] = g.ShowPoints
@@ -170,7 +184,7 @@ func (g *Game) Snapshot(ctx game.Context) game.View {
 		d["teamOrders"] = g.Orders
 	}
 	if g.ShowPoints && ctx.Role != "player" {
-		d["rowPoints"], d["roundPoints"] = g.scores()
+		d["rowPoints"], d["roundPoints"], _ = g.scores()
 	}
 	return v
 }
@@ -181,8 +195,9 @@ func (g *Game) Analytics(points []int) game.View {
 		total = total * (total - 1) / 2
 	}
 	teams := make([]game.View, len(points))
+	_, _, counts := g.scores()
 	for i, p := range points {
-		units := p / max(1, g.Question.PointsPerCorrect)
+		units := counts[i]
 		teams[i] = game.View{"teamIndex": i, "points": p, "correctUnits": units, "accuracy": float64(units) / float64(max(1, total))}
 	}
 	return game.View{"questionId": g.QuestionID, "title": g.Question.Title, "totalUnits": total, "teams": teams}

@@ -12,7 +12,7 @@ func validateConfig(raw json.RawMessage) error {
 	if err != nil {
 		return err
 	}
-	if t.PointsPerSync <= 0 || t.TimeLimitSeconds <= 0 {
+	if t.MaxPoints <= 0 || t.TimeLimitSeconds <= 0 {
 		return game.Invalid
 	}
 	return nil

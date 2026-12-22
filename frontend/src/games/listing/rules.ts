@@ -1,10 +1,11 @@
+import { word } from "../words";
 import { tr } from "../../i18n.js";
 import { element } from "../../display/dom";
 import { formatInteger } from "../../format-number";
 import type { QuizConfig } from "../../host/types";
 import { listingPlacementPoints } from "../../listing-points.js";
 export function rules(gameId: string, title: string, config: QuizConfig) {
-  const points = listingPlacementPoints(config.teams.length);
+  const points = listingPlacementPoints(config.teams.length, config.games.listing!.maxPoints);
   const graphic = {
     kind: "podium",
     label: tr("Platzierungspunkte"),
@@ -16,7 +17,8 @@ export function rules(gameId: string, title: string, config: QuizConfig) {
   return {
     gameId,
     title,
-    summary: tr("Sammelt als Team möglichst viele unterschiedliche, gültige Begriffe."),
+    summary:
+      tr("Sammelt als Team möglichst viele unterschiedliche, gültige Begriffe.") + " " + word("rotate"),
     steps: [
       tr("Gebt eure Begriffe vor Ablauf der Zeit auf dem Team-Handy ein."),
       tr(

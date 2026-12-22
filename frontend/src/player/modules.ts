@@ -1,3 +1,4 @@
+import { word } from "../games/words";
 import { localizeTemplate } from "../i18n.js";
 import type { PlayerSnapshot as Snapshot } from "../live-client.js";
 import { sendPlayerCommand } from "./commands.js";
@@ -40,6 +41,8 @@ export function playerModules(
   function clear() {
     controller?.abort();
     current?.destroy?.();
+    container.parentElement?.querySelector("#bench")?.remove();
+    container.inert = false;
     current = undefined;
     key = "";
     container.replaceChildren();
@@ -73,6 +76,21 @@ export function playerModules(
         controller.signal.addEventListener("abort", () => window.clearInterval(timer), { once: true });
       }
     }
+    const state = snapshot[module.channel ?? id] as {
+      eligible?: boolean;
+      round?: { phase?: string; open?: boolean };
+    };
+    const inactive = state?.eligible === false && (state.round?.phase === "active" || state.round?.open);
+    container.inert = !!inactive;
+    let note = container.parentElement?.querySelector<HTMLElement>("#bench");
+    if (!note) {
+      note = document.createElement("p");
+      note.id = "bench";
+      note.className = "player-card";
+      note.textContent = word("bench");
+      container.before(note);
+    }
+    note.hidden = !inactive;
     current?.update(snapshot);
     return true;
   }

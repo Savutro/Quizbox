@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -39,7 +40,7 @@ func (a *App) activate(name string) error {
 				return err
 			}
 			if s.Format < session.CurrentFormat {
-				backup := filepath.Join(l.Dir(name), "session.v1.json")
+				backup := filepath.Join(l.Dir(name), fmt.Sprintf("session.v%d.json", s.Format))
 				if _, statErr := os.Stat(backup); errors.Is(statErr, fs.ErrNotExist) {
 					if err = storage.AtomicWrite(backup, data); err != nil {
 						return err

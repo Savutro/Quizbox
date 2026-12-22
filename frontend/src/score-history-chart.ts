@@ -13,6 +13,8 @@ const SCORE_HISTORY_GAME_LABELS: Record<string, string> = {
   ordering: "Order Up",
   listing: "List It",
   sync: "Sync Up",
+  bluff: "Bluff",
+  riskit: "Risk It",
   legacy: tr("Frühere Punkte"),
 };
 

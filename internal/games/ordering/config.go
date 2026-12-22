@@ -13,7 +13,7 @@ func validateConfig(raw json.RawMessage) error {
 	if err != nil {
 		return err
 	}
-	if t.PointsPerCorrect < 1 || (t.ScoringMode != "" && t.ScoringMode != "relative" && t.ScoringMode != "exact") {
+	if t.MaxPoints < 1 || (t.ScoringMode != "" && t.ScoringMode != "relative" && t.ScoringMode != "exact") {
 		return game.Invalid
 	}
 	for _, q := range t.Questions {

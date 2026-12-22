@@ -10,14 +10,14 @@ import (
 func TestTieAndPenalty(t *testing.T) {
 	g := Game{Round: game.Round{Phase: "results"}, Drafts: [][]string{{"A"}, {"B"}, {"C"}}, Decisions: map[string]int{"t0-i0": 1, "t1-i0": 1, "t2-i0": -1}}
 	got, err := g.Points()
-	if err != nil || !slices.Equal(got, []int{150, 150, 0}) {
+	if err != nil || !slices.Equal(got, []int{225, 225, 0}) {
 		t.Fatal(got)
 	}
 }
 
 func TestSubmissionLifecycle(t *testing.T) {
 	g := Game{}
-	ctx := game.Context{Viewer: game.Viewer{Role: "host"}, Teams: []string{"A", "B"}, Revision: "a"}
+	ctx := game.Context{Viewer: game.Viewer{Role: "host"}, Groups: [][]string{{"device"}, {}}, Teams: []string{"A", "B"}, Revision: "a"}
 	apply := func(cmd game.Command) {
 		t.Helper()
 		if err := g.Apply(ctx, cmd); err != nil {
@@ -26,6 +26,7 @@ func TestSubmissionLifecycle(t *testing.T) {
 	}
 	apply(game.Command{Action: "start", Question: game.Question{ID: "rainbow", TimeLimitSeconds: 20}})
 	ctx.Role = "player"
+	ctx.Device = "device"
 	input := game.Command{RoundID: g.ID, TeamsRevision: "a", Raw: []byte(`{"items":[" Red ","red","  light   blue  "," "]}`)}
 	apply(input)
 	if !slices.Equal(g.Drafts[0], []string{"Red", "light blue"}) {
@@ -49,7 +50,7 @@ func TestSubmissionLifecycle(t *testing.T) {
 	apply(game.Command{Action: "decide", Raw: []byte(`{"itemId":"t0-i1","countImpact":0}`)})
 	apply(game.Command{Action: "finish-review"})
 	points, err := g.Points()
-	if err != nil || !slices.Equal(points, []int{100, 0}) {
+	if err != nil || !slices.Equal(points, []int{300, 0}) {
 		t.Fatal(points, err)
 	}
 	if g.Analytics(points)["teams"].([]game.View)[0]["accepted"] != 1 {

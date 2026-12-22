@@ -14,9 +14,11 @@ import (
 	"time"
 
 	"quizbox/internal/game"
+	"quizbox/internal/games/bluff"
 	"quizbox/internal/games/jeopardy"
 	"quizbox/internal/games/listing"
 	"quizbox/internal/games/ordering"
+	"quizbox/internal/games/riskit"
 	syncgame "quizbox/internal/games/sync"
 )
 
@@ -30,7 +32,7 @@ func setup(t testing.TB) *App {
 	if err := os.WriteFile(filepath.Join(path, "quiz-config.json"), []byte(`{"games":{"listing":{"questions":[{"id":"one","prompt":"Beispiele","timeLimitSeconds":2}]}}}`), 0644); err != nil {
 		t.Fatal(err)
 	}
-	a, err := New(root, fstest.MapFS{"player.html": {Data: []byte("phone")}}, game.Registry{jeopardy.Definition(), ordering.Definition(), listing.Definition(), syncgame.Definition()}, "192.168.1.11", 8000)
+	a, err := New(root, fstest.MapFS{"player.html": {Data: []byte("phone")}}, game.Registry{bluff.Definition(), riskit.Definition(), jeopardy.Definition(), ordering.Definition(), listing.Definition(), syncgame.Definition()}, "192.168.1.11", 8000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,9 +82,16 @@ func TestLAN(t *testing.T) {
 	}
 }
 
+func seat(a *App, id string, team int) {
+	a.session.Lobby.Members[id] = a.session.Lobby.Teams[team].ID
+	a.clients[&client{viewer: game.Viewer{Role: "player", Device: id}}] = true
+}
 func TestConcurrentBuzz(t *testing.T) {
 	a := setup(t)
 	start(t, a)
+	for i := range 30 {
+		seat(a, fmt.Sprintf("device-%02d", i), i%2)
+	}
 	command(t, a, "buzzer", `{"action":"open","questionId":"0:0"}`)
 	v := a.snapshot(game.Viewer{Role: "display"})
 	round := v["buzzer"].(game.View)["round"].(game.View)["id"]
@@ -93,11 +102,6 @@ func TestConcurrentBuzz(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			id := fmt.Sprintf("device-%02d", i)
-			selectTeam := fmt.Sprintf(`{"type":"team-lobby","payload":{"action":"select","teamIndex":%d,"deviceId":%q}}`, i%2, id)
-			if res := request(a, "POST", "/api/v1/player/commands", selectTeam, false); res.Code != 200 {
-				t.Error(res.Body)
-				return
-			}
 			buzz := fmt.Sprintf(`{"type":"buzzer","payload":{"teamIndex":%d,"deviceId":%q,"teamsRevision":%q,"roundId":%q}}`, i%2, id, revision, round)
 			if res := request(a, "POST", "/api/v1/player/commands", buzz, false); res.Code != 200 && res.Code != 409 {
 				t.Error(res.Body)
@@ -147,6 +151,7 @@ func TestRestoreAndExpire(t *testing.T) {
 func TestServerOwnedScoring(t *testing.T) {
 	a := setup(t)
 	start(t, a)
+	seat(a, "phone-123", 0)
 	command(t, a, "listing", `{"action":"start","question":{"id":"one","title":"forged","timeLimitSeconds":30}}`)
 	r := a.snapshot(game.Viewer{Role: "host"})["listing"].(game.View)["round"].(game.View)
 	if r["title"] == "forged" {
@@ -160,7 +165,7 @@ func TestServerOwnedScoring(t *testing.T) {
 			t.Fatalf("%s: %s", key, resp.Body)
 		}
 	}
-	player("team-lobby", `{"deviceId":"phone-123","action":"select","teamIndex":0}`)
+
 	player("listing", fmt.Sprintf(`{"deviceId":"phone-123","teamIndex":0,"teamsRevision":%q,"roundId":%q,"items":["Rot"]}`, a.session.TeamRevision, id))
 	command(t, a, "listing", `{"action":"lock"}`)
 	command(t, a, "listing", `{"action":"decide","itemId":"t0-i0","countImpact":1}`)
@@ -170,7 +175,7 @@ func TestServerOwnedScoring(t *testing.T) {
 	if err := a.activate("night"); err != nil {
 		t.Fatal(err)
 	}
-	if a.session.Lobby.Teams[0].Score != 100 {
+	if a.session.Lobby.Teams[0].Score != 300 {
 		t.Fatal(a.session.Lobby.Teams)
 	}
 	before := a.session.Revision
@@ -222,7 +227,7 @@ func TestSessionBackup(t *testing.T) {
 		t.Fatal(err)
 	}
 	backup, err := os.ReadFile(filepath.Join(dir, "session.v1.json"))
-	if err != nil || !bytes.Equal(backup, raw) || a.session.Format != 2 {
+	if err != nil || !bytes.Equal(backup, raw) || a.session.Format != 3 {
 		t.Fatal("migration did not retain original")
 	}
 }

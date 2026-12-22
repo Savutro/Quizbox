@@ -12,9 +12,11 @@ import (
 
 	"quizbox/frontend"
 	"quizbox/internal/game"
+	"quizbox/internal/games/bluff"
 	"quizbox/internal/games/jeopardy"
 	"quizbox/internal/games/listing"
 	"quizbox/internal/games/ordering"
+	"quizbox/internal/games/riskit"
 	"quizbox/internal/games/sync"
 	"quizbox/internal/network"
 	"quizbox/internal/server"
@@ -35,7 +37,7 @@ func main() {
 			log.Printf("LAN %s %s", addr.Name, addr.IP)
 		}
 	}
-	defs := game.Registry{jeopardy.Definition(), ordering.Definition(), listing.Definition(), sync.Definition()}
+	defs := game.Registry{bluff.Definition(), riskit.Definition(), jeopardy.Definition(), ordering.Definition(), listing.Definition(), sync.Definition()}
 	app, err := server.New(*data, frontend.Files(), defs, *ip, *port)
 	if err != nil {
 		log.Fatal(err)

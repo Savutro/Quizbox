@@ -13,19 +13,30 @@ type Viewer struct {
 	Role, Device    string
 	Team, Connected int
 	Online          map[string]bool
+	Disconnected    map[string]int64
 }
 
 type Context struct {
 	Viewer
 	Teams    []string
+	Groups   [][]string
+	Scores   []int
 	Revision string
 	Now      int64
 }
 
+type Settings struct {
+	VoteSeconds, CorrectPoints, GuessPoints, FoolPoints, FoolCap int
+	Bank, MinBid, Step, MaxBid, ExtensionSeconds, AnswerSeconds  int
+	Cooldown                                                     *bool
+}
 type Question struct {
-	ID, Title, Prompt, ScoringMode                    string
-	TimeLimitSeconds, PointsPerCorrect, PointsPerSync int
-	Items                                             []string
+	ID, Title, Prompt, ScoringMode               string
+	TimeLimitSeconds, MaxPoints, MaxParticipants int
+	Items                                        []string
+	Answer, Explanation, Clue, AnswerTranslation string
+	Decoys                                       []string
+	Settings                                     Settings
 }
 
 type Command struct {
@@ -75,6 +86,7 @@ func Decode(data json.RawMessage) (Command, error) {
 
 // Round holds only the fields shared by timed games.
 type Round struct {
+	Rotation              Rotation
 	ID, QuestionID, Phase string
 	Question              Question
 	Deadline              int64
@@ -117,7 +129,7 @@ func (r *Round) Control(c Command, ready bool) error {
 		if r.ID == "" || (c.Action == "close") != (r.Phase == "distributed") {
 			return Invalid
 		}
-		*r = Round{Completed: r.Completed}
+		*r = Round{Completed: r.Completed, Rotation: r.Rotation}
 	default:
 		return Invalid
 	}
@@ -149,3 +161,4 @@ type AnswerRecorder interface {
 }
 
 func (r Round) Due(now int64) bool { return r.Phase == "active" && now >= r.Deadline }
+func (r Round) LocksTeams() bool   { return r.ID != "" && r.Phase != "distributed" }

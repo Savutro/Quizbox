@@ -1,3 +1,4 @@
+import { word } from "../words";
 import { tr } from "../../i18n.js";
 import { element } from "../../display/dom";
 import { formatInteger } from "../../format-number";
@@ -9,7 +10,8 @@ export function rules(gameId: string, title: string, config: QuizConfig) {
   return {
     gameId,
     title,
-    summary: tr("Wählt ein Feld, hört gut zu und buzzert, sobald ihr die Antwort wisst."),
+    summary:
+      tr("Wählt ein Feld, hört gut zu und buzzert, sobald ihr die Antwort wisst.") + " " + word("rotate"),
     steps: [
       tr("Ein Team wählt eine Kategorie und einen Punktewert."),
       tr("Sobald die Spielleitung den Buzzer freigibt, darf jedes Team buzzern."),

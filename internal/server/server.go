@@ -27,6 +27,7 @@ import (
 )
 
 type App struct {
+	disconnected    map[string]int64
 	language        string
 	config          quiz.Config
 	presence        uint64

@@ -60,6 +60,12 @@ Complete the [Module interface](../internal/game/game.go) on `*Game`. See the [s
 
 Export persistent fields for JSON storage. Use `ctx.Now` for time and `ctx.Team` for membership. An unassigned phone has team index −1. With `Timed` enabled, Go resolves questions by ID from the variation. Use `Round.Start`, `Round.Active` and `Round.Control` for shared checks.
 
+Choose a participation model using the [shared helpers](../internal/game/participation.go).
+
+- For equal numbers of active phones, call `g.Rotation.Pick(ctx.Groups, 0)` once when the host opens a question. Retain the rotation across rounds. Check `Has(ctx.Team, ctx.Device)` on every submission and call `Describe` in the snapshot. For named participants, [Sync Up](../internal/games/sync/game.go) rotates registered IDs instead.
+- For one team controller, initialise `game.NewControllers(ctx)` each question. Call `Handle` before accepting player input or a host release. Return immediately when it handles a command. Use `Describe` to publish control status without exposing device IDs. See [Bluff](../internal/games/bluff/game.go).
+- For a bank spanning multiple questions, keep balances outside the embedded round. [Risk It](../internal/games/riskit/game.go) records each transaction and pays the ledger once. Test restoring between questions and retrying settlement.
+
 For automatic awards, implement `game.Scorable`. The embedded round supplies `RoundID`. Return points in quiz team order from `Points`, implement `Analytics` and handle the internal `confirm-distribution` action. Go saves the award, history and round transition together.
 
 ## 3. Add the three browser views

@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ request }) => {
   expect((await request.post("/api/v1/language", { data: JSON.stringify("de") })).ok()).toBe(true);
 });
-test("play all four games with host, phone and display", async ({ page: host, browser }) => {
+test("play all six games with host, phone and display", async ({ page: host, browser }) => {
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const screen = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const capture = async (scene: string) => {
@@ -27,6 +27,7 @@ test("play all four games with host, phone and display", async ({ page: host, br
       }),
     );
   };
+  test.setTimeout(100000);
   const errors: string[] = [];
   for (const page of [host, phone, screen]) {
     page.on("pageerror", (e) => {
@@ -54,7 +55,7 @@ test("play all four games with host, phone and display", async ({ page: host, br
   const hub = async () => {
     await host.locator(".back-to-hub:visible").first().click();
     // The audience sees each score award in order before changing screens.
-    await expect(screen.locator(".display-hub-game")).toHaveCount(4, { timeout: 15000 });
+    await expect(screen.locator(".display-hub-game")).toHaveCount(6, { timeout: 15000 });
   };
   await host.goto("/");
   await host.locator("#master-config option").first().waitFor({ state: "attached" });
@@ -118,7 +119,7 @@ test("play all four games with host, phone and display", async ({ page: host, br
   await expect(phone.getByText("Beigetreten")).toBeVisible();
   await capture("lobby");
   await host.click("#start-button");
-  await expect(screen.locator(".display-hub-game")).toHaveCount(4);
+  await expect(screen.locator(".display-hub-game")).toHaveCount(6);
   await host.locator(".team-name").first().click();
   await expect(host.locator("#score-editor-dialog")).toBeVisible();
   await host.click("#score-editor-cancel");
@@ -217,10 +218,39 @@ test("play all four games with host, phone and display", async ({ page: host, br
   await click("Punkte verteilen");
   await click("Zurück zu den Aufgaben");
   await hub();
+  await enter("bluff");
+  await host.locator(".bluff main .table-tile").first().click();
+  await phone.locator(".bluff input").fill("A fake answer");
+  await phone.getByRole("button", { name: "Abgeben", exact: true }).click();
+  await expect(phone.locator(".bluff")).toContainText("A fake answer");
+  await click("Jetzt schliessen");
+  await expect(screen.locator(".bluff")).not.toContainText("A fake answer");
+  await click("Findet die Wahrheit");
+  await expect(phone.locator(".bluff button.table-tile:disabled")).toHaveCount(1);
+  await phone.locator(".bluff button.table-tile:enabled").first().click();
+  await expect(phone.locator(".bluff button.leading")).toHaveCount(1);
+  await capture("bluff");
+  await click("Jetzt schliessen");
+  for (let i = 0; i < 4; i++) await click("Weiter aufdecken");
+  await click("Punkte verteilen");
+  await click("Weiter");
+  await hub();
+  await enter("riskit");
+  await host.locator(".riskit main .table-tile").first().click();
+  await phone.getByRole("button", { name: "Bieten 300" }).click();
+  await expect(screen.locator(".top-bid")).toContainText("300");
+  await capture("auction");
+  await expect(host.getByRole("button", { name: "Richtig", exact: true })).toBeVisible({ timeout: 10000 });
+  await click("Richtig");
+  await expect(phone.locator(".riskit")).toContainText("800");
+  host.once("dialog", (dialog) => dialog.accept());
+  await click("Guthaben auszahlen");
+  await expect(host.getByText("Guthaben auszahlen", { exact: true })).toHaveCount(0);
+  await hub();
   await enter("sync");
   await host.locator(".sync-actions").first().waitFor({ state: "attached" });
   await capture("register");
-  await click("Standardverteilung");
+
   await click("Testspieler hinzufügen");
   await click("Teilnehmerliste sperren");
   await host.locator(".sync-question-card").first().click();
@@ -258,7 +288,7 @@ test("play all four games with host, phone and display", async ({ page: host, br
   const played = (await screen.locator("html").getAttribute("data-played")) ?? "";
   for (const file of ["selection", "tension", "buzzer", "winner", "start", "points-positive"])
     expect(played).toContain(file + ".mp3");
-  expect(new Set(played.split(" ").filter((url) => url.includes("/music-"))).size).toBe(4);
+  expect(new Set(played.split(" ").filter((url) => url.includes("/music-"))).size).toBe(6);
   expect(errors).toEqual([]);
 });
 
@@ -296,7 +326,7 @@ test("50 live phone connections, snapshot privacy and viewport widths", async ({
   }
 });
 
-test("the demo includes all four games and decodable pictures and audio", async ({ page, request }) => {
+test("the demo includes all six games and decodable pictures and audio", async ({ page, request }) => {
   const path = "/quiz-content/beispiel-quiz/";
   const response = await request.get(path + "quiz-config.json");
   expect(response.ok()).toBeTruthy();
@@ -364,10 +394,17 @@ test("50 connected devices submit distinct Sync Up votes and reconnect", async (
     shownRuleGameIds: [],
     revealVisitedGameIds: [],
   });
-  const roster = await command("sync", { action: "standard-distribution" });
+  const roster = (await (await request.get("/api/v1/snapshot")).json()).roster;
   const devices = Array.from({ length: 50 }, (_, i) => "test-phone-" + i);
   await Promise.all(
     devices.map(async (deviceId) => {
+      expect(
+        (
+          await request.post("/api/v1/player/commands", {
+            data: { type: "team-lobby", payload: { deviceId, action: "select", teamIndex: 0 } },
+          })
+        ).ok(),
+      ).toBe(true);
       const res = await request.post("/api/v1/player/commands", {
         data: {
           type: "sync",
@@ -376,7 +413,6 @@ test("50 connected devices submit distinct Sync Up votes and reconnect", async (
             name: deviceId,
             deviceId,
             teamsRevision: roster.teamsRevision,
-            syncTeamId: roster.syncTeams[0].id,
           },
         },
       });
@@ -489,7 +525,7 @@ test("50 connected devices submit distinct Sync Up votes and reconnect", async (
 
 test("manage a saved quiz with the host dialogs", async ({ page }) => {
   await page.goto("/#/master");
-  await expect(page.locator("#module-strip img")).toHaveCount(4);
+  await expect(page.locator("#module-strip img")).toHaveCount(6);
   await page.selectOption("#master-config", "template");
   await page.fill("#master-slot-name", "management-test");
   await page.getByRole("button", { name: "Spiel erstellen" }).click();

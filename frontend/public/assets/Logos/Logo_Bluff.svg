@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+ <defs>
+ <radialGradient id="stage" cy=".38" r=".7"><stop stop-color="#fc97ff"/><stop offset=".63" stop-color="#702fcd"/><stop offset="1" stop-color="#230c60"/></radialGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fffbbb"/><stop offset=".45" stop-color="#ffd145"/><stop offset=".55" stop-color="#ff9e14"/><stop offset="1" stop-color="#ffdb56"/></linearGradient>
+ <path id="star" d="M0-26L6-6L26 0L6 6L0 26L-6 6L-26 0L-6-6Z" fill="#fffbc1"/>
+ </defs>
+ <rect x="8" y="8" width="496" height="496" rx="85" stroke="#341b24" stroke-width="10" fill="url(#gold)"/>
+ <rect x="24" y="24" width="464" height="464" rx="70" stroke="#230c60" stroke-width="9" fill="url(#stage)"/>
+ <rect x="33" y="33" width="446" height="446" rx="60" stroke="#fc97ff" stroke-width="4" fill="none"/>
+ <g stroke="#241037" stroke-width="9" stroke-linejoin="round">
+ <g transform="rotate(15 305 174)"><rect x="226" y="58" width="150" height="186" rx="21" fill="#ffebe1"/><path d="M301 83l46 69-46 66-46-66Z" fill="#ee406d"/></g>
+ <g transform="rotate(-14 183 170)"><rect x="114" y="50" width="150" height="187" rx="21" fill="white"/><path d="M188 78q-88 84-20 92l20-13-20 47h40l-20-47 20 13q68-8-20-92Z" fill="#37144e"/></g>
+ <path d="M56 167Q154 126 256 185Q360 126 456 167L418 256Q343 322 256 235Q170 322 94 256Z" fill="url(#gold)"/>
+ <path d="M124 187Q172 183 216 220Q148 245 124 187M388 187Q340 183 296 220Q364 245 388 187" fill="#3d1768"/></g>
+ <use href="#star" x="74" y="116"/><use href="#star" x="427" y="72"/><use href="#star" x="255" y="450"/>
+ <g font-family="Arial Black,DejaVu Sans,sans-serif" font-size="103" font-weight="1000" text-anchor="middle" stroke-linejoin="round" paint-order="stroke">
+ <text x="256" y="414" fill="#100d27" stroke="#100d27" stroke-width="27" textLength="403" lengthAdjust="spacingAndGlyphs">BLUFF</text>
+ <text x="256" y="401" fill="url(#gold)" stroke="#fff2a5" stroke-width="6" textLength="403" lengthAdjust="spacingAndGlyphs">BLUFF</text>
+ </g></svg>

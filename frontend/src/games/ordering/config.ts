@@ -5,8 +5,8 @@ export function validate(config: QuizConfig) {
   const ordering = config.games.ordering;
   if (!ordering || typeof ordering !== "object" || Array.isArray(ordering))
     throw new Error(tr("games.ordering muss ein Objekt sein."));
-  if (!Number.isInteger(ordering.pointsPerCorrect) || ordering.pointsPerCorrect <= 0) {
-    throw new Error(tr("games.ordering.pointsPerCorrect muss eine positive Ganzzahl sein."));
+  if (!Number.isInteger(ordering.maxPoints) || ordering.maxPoints <= 0) {
+    throw new Error("games.ordering.maxPoints");
   }
   if (ordering.scoringMode !== undefined && !["relative", "exact"].includes(ordering.scoringMode)) {
     throw new Error(tr("games.ordering.scoringMode muss relative oder exact sein."));

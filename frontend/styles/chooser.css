@@ -43,3 +43,9 @@
   filter: brightness(1.1);
   box-shadow: var(--shadow), 0 0 24px #f8c85d60;
 }
+:is(.game-cards,.display-hub-games):has(> :nth-child(5)) {
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:clamp(8px,2cqh,20px);
+ width:min(100cqw,145cqh,90rem);
+}
+#module-step[inert] {opacity:.6}

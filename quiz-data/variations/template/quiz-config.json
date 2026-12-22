@@ -1,26 +1,53 @@
 {
   "title": "TEMPLATE — All fields",
   "teams": [
-    { "name": "Team A", "startingScore": 0, "color": "sun" },
-    { "name": "Team B", "startingScore": 0, "color": "cyan" }
+    {
+      "name": "Team A",
+      "startingScore": 0,
+      "color": "sun"
+    },
+    {
+      "name": "Team B",
+      "startingScore": 0,
+      "color": "cyan"
+    }
   ],
   "games": {
     "jeopardy": {
-      "values": [100],
+      "values": [
+        100
+      ],
       "categories": [
         {
           "name": "Category name",
-          "translation": { "name": "Kategoriename" },
+          "translation": {
+            "name": "Kategoriename"
+          },
           "reviewQuestionAfterAnswer": true,
           "questions": [
             {
               "question": "Question text",
-              "questionImage": { "src": "assets/formen.png", "alt": "Three coloured shapes" },
-              "questionAudio": { "src": "assets/signal.wav", "label": "Question clip" },
+              "questionImage": {
+                "src": "assets/formen.png",
+                "alt": "Three coloured shapes"
+              },
+              "questionAudio": {
+                "src": "assets/signal.wav",
+                "label": "Question clip"
+              },
               "answer": "Answer text",
-              "answerImage": { "src": "assets/paare.png", "alt": "Four connected dots" },
-              "answerAudio": { "src": "assets/oktave.wav", "label": "Answer clip" },
-              "translation": { "question": "Fragetext", "answer": "Antworttext" }
+              "answerImage": {
+                "src": "assets/paare.png",
+                "alt": "Four connected dots"
+              },
+              "answerAudio": {
+                "src": "assets/oktave.wav",
+                "label": "Answer clip"
+              },
+              "translation": {
+                "question": "Fragetext",
+                "answer": "Antworttext"
+              }
             }
           ]
         }
@@ -28,25 +55,39 @@
     },
     "ordering": {
       "scoringMode": "relative",
-      "pointsPerCorrect": 50,
       "questions": [
         {
           "id": "order-1",
           "title": "Round title",
           "prompt": "Put these items in order.",
           "timeLimitSeconds": 45,
-          "items": ["First", "Second", "Third"],
+          "items": [
+            "First",
+            "Second",
+            "Third"
+          ],
           "itemMaps": {
-            "First": { "src": "assets/formen.png", "alt": "Illustration for the first item" }
+            "First": {
+              "src": "assets/formen.png",
+              "alt": "Illustration for the first item"
+            }
           },
-          "solutionImage": { "src": "assets/paare.png", "alt": "Solution diagram" },
+          "solutionImage": {
+            "src": "assets/paare.png",
+            "alt": "Solution diagram"
+          },
           "translation": {
             "title": "Rundentitel",
             "prompt": "Bringt die Begriffe in die richtige Reihenfolge.",
-            "items": ["Erstens", "Zweitens", "Drittens"]
+            "items": [
+              "Erstens",
+              "Zweitens",
+              "Drittens"
+            ]
           }
         }
-      ]
+      ],
+      "maxPoints": 300
     },
     "listing": {
       "questions": [
@@ -62,16 +103,73 @@
             "prompt": "Nennt Begriffe aus dieser Kategorie."
           }
         }
-      ]
+      ],
+      "maxPoints": 300
     },
     "sync": {
       "timeLimitSeconds": 15,
-      "pointsPerSync": 200,
       "questions": [
         {
           "id": "sync-1",
           "prompt": "Who best fits this description?",
-          "translation": { "prompt": "Auf wen trifft diese Beschreibung am besten zu?" }
+          "translation": {
+            "prompt": "Auf wen trifft diese Beschreibung am besten zu?"
+          }
+        }
+      ],
+      "maxPoints": 300,
+      "maxParticipants": 4
+    },
+    "bluff": {
+      "timeLimitSeconds": 60,
+      "voteSeconds": 25,
+      "correctPoints": 300,
+      "guessPoints": 200,
+      "foolPoints": 100,
+      "foolCap": 300,
+      "questions": [
+        {
+          "id": "bluff-1",
+          "title": "Category",
+          "prompt": "Difficult prompt",
+          "answer": "Correct answer",
+          "decoys": [
+            "Decoy A",
+            "Decoy B",
+            "Decoy C"
+          ],
+          "explanation": "Why it is correct",
+          "translation": {
+            "prompt": "Schwierige Frage",
+            "answer": "Richtige Antwort",
+            "explanation": "Erklärung"
+          }
+        }
+      ]
+    },
+    "riskit": {
+      "bank": 500,
+      "minBid": 50,
+      "step": 50,
+      "maxBid": 300,
+      "cooldown": true,
+      "timeLimitSeconds": 20,
+      "extensionSeconds": 5,
+      "answerSeconds": 20,
+      "questions": [
+        {
+          "id": "risk-1",
+          "title": "Category",
+          "clue": "Short hint",
+          "prompt": "Full question",
+          "answer": "Answer",
+          "explanation": "Explanation",
+          "translation": {
+            "clue": "Kurzer Hinweis",
+            "prompt": "Ganze Frage",
+            "answer": "Antwort",
+            "explanation": "Erklärung"
+          }
         }
       ]
     }

@@ -8,6 +8,8 @@ export type PlayerOrdering = Api.RoundState<
 export type PlayerListing = Api.RoundState<Omit<Api.ListRound, "drafts" | "review">>;
 export type PlayerSync = Api.Sync;
 export interface Channels {
+  bluff: import("./games/bluff/types").Bluff;
+  riskit: import("./games/riskit/types").Risk;
   revision: number;
   presenceRevision: number;
   presentation: Api.Presentation;

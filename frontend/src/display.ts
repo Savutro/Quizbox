@@ -262,8 +262,17 @@ function syncCues(previous: typeof liveSnapshot | undefined, next: typeof liveSn
     playCue("reveal");
   const from = roundPhase(previous, before.screen);
   const to = roundPhase(next, after.screen);
-  if (from !== "active" && to === "active") playCue("start");
-  if (from === "active" && to && to !== "active") playCue("lock");
+  const timed = ["active", "writing", "voting", "auction"];
+  if (from !== to && to && timed.includes(to)) playCue("start");
+  else if (from && timed.includes(from) && to && from !== to) playCue("lock");
+  else if (
+    after.screen === "riskit" &&
+    to === "auction" &&
+    (next.riskit.round?.bids?.length ?? 0) > (previous.riskit.round?.bids?.length ?? 0)
+  )
+    playCue("place");
+  else if ((after.screen === "riskit" || after.screen === "bluff") && to === "results" && from !== to)
+    playCue("reveal");
 }
 
 function syncDisplayBackgroundMusic(immediate = false) {

@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"time"
 
@@ -18,6 +19,7 @@ type client struct {
 
 func (a *App) context(v game.Viewer) game.Context {
 	v.Online = map[string]bool{}
+	v.Disconnected = maps.Clone(a.disconnected)
 	teams := map[int]bool{}
 	for c := range a.clients {
 		if c.viewer.Role == "player" {
@@ -106,7 +108,26 @@ func (a *App) live(w http.ResponseWriter, r *http.Request, local bool) {
 	c.changed <- struct{}{}
 	a.presenceChanged()
 	a.mu.Unlock()
-	defer func() { a.mu.Lock(); delete(a.clients, c); a.presenceChanged(); a.mu.Unlock() }()
+	defer func() {
+		a.mu.Lock()
+		delete(a.clients, c)
+		if id := c.viewer.Device; id != "" {
+			if a.disconnected == nil {
+				a.disconnected = map[string]int64{}
+			}
+			a.disconnected[id] = a.now().UnixMilli()
+			time.AfterFunc(5*time.Second, func() {
+				a.mu.Lock()
+				defer a.mu.Unlock()
+				if a.now().UnixMilli()-a.disconnected[id] >= 5000 {
+					delete(a.disconnected, id)
+					a.presenceChanged()
+				}
+			})
+		}
+		a.presenceChanged()
+		a.mu.Unlock()
+	}()
 	for {
 		select {
 		case <-ctx.Done():

@@ -103,11 +103,12 @@ func TestBoardProgressAndAwards(t *testing.T) {
 		bad(`{"action":"progress","revision":1,`+invalid+"}", 400)
 	}
 	command(t, a, "session", `{"action":"progress","revision":1,"activeQuestion":{"categoryIndex":0,"rowIndex":0},"usedTiles":["0:0"],"shownRuleGameIds":["jeopardy"]}`)
+	seat(a, "device-1", 0)
 	command(t, a, "buzzer", `{"action":"open","questionId":"0:0"}`)
 	v := game.Viewer{Role: "player", Device: "device-1"}
 	round := a.snapshot(v)["buzzer"].(game.View)["round"].(game.View)["id"]
 	for _, e := range []session.Envelope{
-		{Type: "team-lobby", Payload: json.RawMessage(`{"action":"select","teamIndex":0}`)},
+
 		{Type: "buzzer", Payload: json.RawMessage(fmt.Sprintf(`{"teamIndex":0,"teamsRevision":%q,"roundId":%q}`, a.session.TeamRevision, round))},
 	} {
 		if _, err := a.playerCommand(v, e); err != nil {

@@ -26,7 +26,19 @@ export function view(area: HTMLElement, s: Risk) {
     if (auction && r.rest >= 0) area.append(el("p", "", word("rest") + " · " + s.teams[r.rest]));
   } else if (!s.balances) area.append(el("h2", "", "Risk It"));
   if (s.balances) {
-    area.append(el("small", "", s.cashed ? word("done") : word("wallet")));
-    teamCards(area, s.teams, s.balances, r?.winner ?? -1);
+    area.append(el("small", "", s.cashed ? word("payout") : word("wallet")));
+    const payouts = s.payouts ?? s.balances;
+    teamCards(
+      area,
+      s.teams,
+      s.cashed ? payouts : s.balances,
+      r?.winner ?? -1,
+      s.cashed
+        ? undefined
+        : (i) => {
+            const limit = r?.phase === "auction" ? word("max") + " " + r.bidLimits[i] + " · " : "";
+            return limit + word("payout") + " " + payouts[i];
+          },
+    );
   }
 }

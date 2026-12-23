@@ -263,7 +263,21 @@ test("play all six games with host, phone and display", async ({ page: host, bro
   await expect(host.getByRole("button", { name: "Richtig", exact: true })).toBeInViewport({ ratio: 1 });
   await capture("risk-answer");
   await click("Richtig");
-  await expect(phone.locator(".riskit")).toContainText("800");
+  await expect(phone.locator(".riskit")).toContainText("Auszahlung 800");
+  await click("Weiter");
+  await host.locator(".riskit .question-picker button:enabled").first().click();
+  const bidSlider = phone.getByRole("slider", { name: "Bieten" });
+  await expect(bidSlider).toHaveAttribute("max", "450");
+  await bidSlider.press("End");
+  await phone.getByRole("button", { name: "Bieten 450" }).click();
+  await expect(screen.locator(".top-bid")).toContainText("450");
+  await expect(host.getByRole("button", { name: "Richtig", exact: true })).toBeVisible({ timeout: 10000 });
+  await click("Richtig");
+  for (const page of [host, phone, screen]) {
+    await expect(page.locator(".table-tile").filter({ hasText: "Auszahlung 912" }).first()).toContainText(
+      "1250",
+    );
+  }
   host.once("dialog", (dialog) => dialog.accept());
   await click("Guthaben auszahlen");
   await expect(host.getByText("Guthaben auszahlen", { exact: true })).toHaveCount(0);
@@ -286,6 +300,8 @@ test("play all six games with host, phone and display", async ({ page: host, bro
   await click("Punkte verteilen");
   await capture("sync-result");
   await click("Weiter");
+  // Let the close command finish before the reload can cancel its request.
+  await expect(host.locator(".sync-question-card.completed")).toBeVisible();
   await host.reload();
   await expect(host.locator(".sync-question-card.completed")).toBeVisible();
   host.once("dialog", (dialog) => dialog.accept());

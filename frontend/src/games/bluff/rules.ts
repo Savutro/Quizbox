@@ -6,10 +6,20 @@ export function rules(gameId: string, title: string, config: QuizConfig) {
   const summary = word("writer");
   const steps = [
     word("anonymous"),
-    word("truth") + " +" + game.correctPoints + " · " + word("guess") + " +" + game.guessPoints,
-    word("trick") + " +" + game.foolPoints + " · " + word("max") + " " + game.foolCap,
+    word("truth") +
+      " +" +
+      game.correctPoints +
+      " · " +
+      word("guess") +
+      " +" +
+      Math.min(game.guessPoints, game.correctPoints),
+    word("trick") +
+      " · " +
+      word("max") +
+      " " +
+      Math.min(game.foolCap, Math.max(0, game.correctPoints - game.guessPoints)),
   ];
-  const value = game.guessPoints;
+  const value = Math.min(game.guessPoints, game.correctPoints);
   const graphic = "A  ·  B  ·  C  ·  D";
   return {
     gameId,

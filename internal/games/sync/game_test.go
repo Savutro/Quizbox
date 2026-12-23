@@ -69,7 +69,7 @@ func TestPairScores(t *testing.T) {
 	for _, tc := range []struct {
 		votes []string
 		want  int
-	}{{[]string{"a", "a", "b"}, 100}, {[]string{"a", "a", "b", "b"}, 100}, {[]string{"a", "a", "", ""}, 50}, {[]string{"a", "a", "a", "b"}, 150}} {
+	}{{[]string{"a", "a", "b"}, 0}, {[]string{"a", "a", "b", "b"}, 33}, {[]string{"a", "a", "", ""}, 0}, {[]string{"a", "a", "a", "b"}, 100}} {
 		g := fresh()
 		g.Question.MaxPoints = 300
 		g.Votes = map[string]string{}

@@ -10,6 +10,7 @@ import { readChannel } from "../../slot-api.js";
 import { confirmAction } from "../../confirm-dialog.js";
 import { subscribeHostState } from "../../host/live-state.js";
 import { moduleCommands } from "../control-state.js";
+import { word } from "../words";
 import { listingPlacementPoints } from "../../listing-points.js";
 
 let visibleQuestionCount = 0;
@@ -169,10 +170,10 @@ function renderPreview() {
   prompt.className = "listing-preview-prompt";
   setQuizText(prompt, question.prompt);
   const details = document.createElement("p");
-  details.textContent = tr(
-    "Platzierungspunkte {1}",
-    listingPlacementPoints(state.teams.length, state.config!.games.listing!.maxPoints).join(" / "),
-  );
+  details.textContent =
+    word("rankBonus") +
+    " · " +
+    listingPlacementPoints(state.teams.length, state.config!.games.listing!.maxPoints).join(" / ");
   const timer = timerControl(question.timeLimitSeconds, "listing");
   const actions = document.createElement("div");
   actions.className = "listing-actions";

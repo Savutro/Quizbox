@@ -37,7 +37,7 @@ func validate(raw json.RawMessage) error {
 	if err != nil {
 		return err
 	}
-	for _, n := range []int{cfg.VoteSeconds, cfg.CorrectPoints, cfg.GuessPoints, cfg.FoolPoints, cfg.FoolCap} {
+	for _, n := range []int{cfg.VoteSeconds, cfg.CorrectPoints, cfg.GuessPoints, cfg.FoolCap} {
 		if n <= 0 || n > 86400 {
 			return game.Invalid
 		}
@@ -206,8 +206,10 @@ func (g *Game) Points() ([]int, error) {
 	}
 	s := g.Question.Settings
 	p := make([]int, len(g.Votes))
+	eligible := len(g.Votes)
 	for i, ok := range g.Correct {
 		if ok {
+			eligible--
 			p[i] = s.CorrectPoints
 		}
 	}
@@ -217,12 +219,18 @@ func (g *Game) Points() ([]int, error) {
 			if vote == o.ID {
 				count++
 				if o.True {
-					p[i] += s.GuessPoints
+					p[i] += min(s.GuessPoints, s.CorrectPoints)
 				}
 			}
 		}
+		opponents := eligible - len(o.Authors)
+		if opponents <= 0 || len(o.Authors) == 0 {
+			continue
+		}
+		pool := min(s.FoolCap, max(0, s.CorrectPoints-s.GuessPoints))
+		shares := opponents * len(o.Authors)
 		for _, i := range o.Authors {
-			p[i] += min(s.FoolCap, count*s.FoolPoints/len(o.Authors))
+			p[i] += (pool*count + shares/2) / shares
 		}
 	}
 	return p, nil

@@ -209,7 +209,12 @@ func (g *Game) results() ([]game.View, []int) {
 			votes = append(votes, game.View{"participantId": id, "selectedParticipantId": vote})
 		}
 		total := len(members) * (len(members) - 1) / 2
-		points[i] = (matched*g.Question.MaxPoints + total/2) / total
+		// With n equally likely choices, a random pair agrees 1/n of the time.
+		n := len(members)
+		if n > 1 {
+			scale := (n - 1) * total
+			points[i] = (max(0, n*matched-total)*g.Question.MaxPoints + scale/2) / scale
+		}
 		results = append(results, game.View{"syncTeamId": teamID(i), "synced": matched == total, "points": points[i], "votes": votes})
 	}
 	return results, points

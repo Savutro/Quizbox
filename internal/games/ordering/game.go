@@ -139,7 +139,7 @@ func (g *Game) scores() ([][]int, []int, []int) {
 			if g.Submitted[team] {
 				units[team] += n
 			}
-			next := (units[team]*g.Question.MaxPoints + total/2) / total
+			next := (units[team]*units[team]*g.Question.MaxPoints + total*total/2) / (total * total)
 			rows[team] = append(rows[team], next-totals[team])
 			totals[team] = next
 		}

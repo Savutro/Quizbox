@@ -4,10 +4,13 @@ import { element as el } from "../../display/dom";
 export function rules(gameId: string, title: string, config: QuizConfig) {
   const game = config.games.riskit!;
   const summary = word("pool");
+  const peak = game.maxBid + Math.floor(game.maxBid / (2 * game.step)) * game.step;
   const steps = [
-    word("wallet") + " " + game.bank + " · " + word("max") + " " + game.maxBid,
+    word("wallet") + " " + game.bank + " · " + word("max") + " " + game.maxBid + " → " + peak,
     word("double"),
-    word("take"),
+    word("take")
+      .replace("{full}", String(game.bank + game.maxBid))
+      .replace("{cap}", String(game.bank + 2 * game.maxBid)),
   ];
   const value = game.maxBid;
   const graphic = game.bank + " → " + (game.bank + value) + " / " + (game.bank - value);

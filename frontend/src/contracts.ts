@@ -36,7 +36,6 @@ export interface Games {
     voteSeconds: number;
     correctPoints: number;
     guessPoints: number;
-    foolPoints: number;
     foolCap: number;
   };
   riskit: {

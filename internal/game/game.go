@@ -26,9 +26,9 @@ type Context struct {
 }
 
 type Settings struct {
-	VoteSeconds, CorrectPoints, GuessPoints, FoolPoints, FoolCap int
-	Bank, MinBid, Step, MaxBid, ExtensionSeconds, AnswerSeconds  int
-	Cooldown                                                     *bool
+	VoteSeconds, CorrectPoints, GuessPoints, FoolCap            int
+	Bank, MinBid, Step, MaxBid, ExtensionSeconds, AnswerSeconds int
+	Cooldown                                                    *bool
 }
 type Question struct {
 	ID, Title, Prompt, ScoringMode               string

@@ -8,7 +8,7 @@ export function rules(gameId: string, title: string, config: QuizConfig) {
   const points = listingPlacementPoints(config.teams.length, config.games.listing!.maxPoints);
   const graphic = {
     kind: "podium",
-    label: tr("Platzierungspunkte"),
+    label: word("rankBonus"),
     points,
     note: tr(
       "Bei Gleichstand werden die Punkte aller gemeinsam belegten Plätze zusammengezählt und gleichmässig geteilt.",
@@ -24,7 +24,7 @@ export function rules(gameId: string, title: string, config: QuizConfig) {
       tr(
         "Doppelte Begriffe zählen nur einmal; ungültige Antworten können abgelehnt oder mit einem Minuspunkt gewertet werden.",
       ),
-      tr("Die Teams werden nach der Zahl ihrer gültigen Begriffe platziert."),
+      word("listScore"),
     ],
     graphic: {
       kind: graphic.kind,

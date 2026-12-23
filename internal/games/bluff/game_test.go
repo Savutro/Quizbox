@@ -11,7 +11,7 @@ import (
 func TestAnonymousRound(t *testing.T) {
 	var g Game
 	ctx := game.Context{Viewer: game.Viewer{Role: "host"}, Teams: []string{"A", "B", "C", "D"}, Groups: [][]string{{"a"}, {"b"}, {"c"}, {"d"}}}
-	q := game.Question{ID: "one", Prompt: "?", Answer: "Answer X", Decoys: []string{"One", "Two", "Three"}, TimeLimitSeconds: 60, Settings: game.Settings{VoteSeconds: 25, CorrectPoints: 300, GuessPoints: 200, FoolPoints: 100, FoolCap: 300}}
+	q := game.Question{ID: "one", Prompt: "?", Answer: "Answer X", Decoys: []string{"One", "Two", "Three"}, TimeLimitSeconds: 60, Settings: game.Settings{VoteSeconds: 25, CorrectPoints: 300, GuessPoints: 150, FoolCap: 150}}
 	if err := g.Apply(ctx, game.Command{Action: "start", Question: q}); err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestAnonymousRound(t *testing.T) {
 		}
 	}
 	points, err := g.Points()
-	if err != nil || !slices.Equal(points, []int{300, 250, 50, 0}) {
+	if err != nil || !slices.Equal(points, []int{300, 225, 75, 0}) {
 		t.Fatal(points, err)
 	}
 }
@@ -82,5 +82,16 @@ func TestAllTeamsKnowAnswer(t *testing.T) {
 	p, err := g.Points()
 	if err != nil || !slices.Equal(p, []int{300, 300}) {
 		t.Fatal(g.Phase, p, err)
+	}
+}
+
+func TestProportionalBluff(t *testing.T) {
+	g := Game{Round: game.Round{Phase: "results", Question: game.Question{Settings: game.Settings{CorrectPoints: 300, GuessPoints: 150, FoolCap: 150}}}, Choices: []Choice{{ID: "truth", True: true}, {ID: "fake", Authors: []int{0}}}}
+	for _, votes := range [][]string{{"truth", "fake", ""}, {"truth", "fake", "fake", "truth", ""}} {
+		g.Votes = votes
+		g.Correct = make([]bool, len(votes))
+		if p, err := g.Points(); err != nil || p[0] != 225 {
+			t.Fatal(p, err)
+		}
 	}
 }

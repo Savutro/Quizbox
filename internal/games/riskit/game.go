@@ -3,7 +3,7 @@ package riskit
 
 import (
 	"encoding/json"
-	"math/rand/v2"
+
 	"slices"
 	"strings"
 
@@ -26,6 +26,9 @@ type Result struct {
 }
 type Game struct {
 	game.Round
+	OpeningBank, BaseBid    int
+	BidLimits               []int
+	Ceiling                 int
 	Controls                game.Controllers
 	Balances, Wins, Initial []int
 	History                 []Result
@@ -80,15 +83,8 @@ func (g *Game) start(ctx game.Context, q game.Question) error {
 	if g.solvent() == 0 {
 		return game.Invalid
 	}
-	g.Rest = -1
-	if g.solvent() >= 3 && (q.Settings.Cooldown == nil || *q.Settings.Cooldown) {
-		for i := len(g.History) - 1; i >= 0; i-- {
-			if !g.History[i].Void {
-				g.Rest = g.History[i].Winner
-				break
-			}
-		}
-	}
+	g.OpeningBank, g.BaseBid = q.Settings.Bank, q.Settings.MaxBid
+	g.prepareLimits(q.Settings)
 	g.Controls = game.NewControllers(ctx)
 	g.Phase = "auction"
 	g.Top = 0
@@ -97,30 +93,76 @@ func (g *Game) start(ctx game.Context, q game.Question) error {
 	g.HardStop = ctx.Now + 60000
 	return nil
 }
+
+// Profit unlocks half its value in extra bidding power, up to 150% of the base bid.
+func (g *Game) prepareLimits(s game.Settings) {
+	g.Rest = -1
+	g.BidLimits = make([]int, len(g.Balances))
+	for i, b := range g.Balances {
+		if b < s.MinBid {
+			continue
+		}
+		limit := min(b, s.MaxBid+min(s.MaxBid, max(0, b-s.Bank))/2)
+		g.BidLimits[i] = s.MinBid + (limit-s.MinBid)/s.Step*s.Step
+	}
+	if s.Cooldown == nil || *s.Cooldown {
+		last, prior := -1, -1
+		for i := len(g.History) - 1; i >= 0; i-- {
+			if g.History[i].Void {
+				continue
+			}
+			if last < 0 {
+				last = g.History[i].Winner
+				if last < 0 {
+					break
+				}
+				continue
+			}
+			prior = g.History[i].Winner
+			break
+		}
+		if last >= 0 && g.BidLimits[last] > 0 {
+			switch n := g.solvent(); {
+			case n >= 3:
+				g.Rest = last
+				g.BidLimits[last] = 0
+			case n == 2 && last == prior:
+				// Keep a duel open, but let the opponent match after consecutive wins.
+				for i, limit := range g.BidLimits {
+					if i != last && limit > 0 {
+						g.BidLimits[last] = min(g.BidLimits[last], limit)
+					}
+				}
+			}
+		}
+	}
+	g.Ceiling = slices.Max(g.BidLimits)
+}
+
 func (g Game) canBid(i int) bool {
-	if i < 0 || i >= len(g.Balances) || i == g.Rest || g.Phase != "auction" {
+	if i < 0 || i >= len(g.BidLimits) || i == g.Rest || g.Phase != "auction" {
 		return false
 	}
-	if g.Top == g.Question.Settings.MaxBid {
-		return g.Balances[i] >= g.Top && !slices.ContainsFunc(g.Bids, func(b Bid) bool { return b.Team == i && b.Amount == g.Top })
+	if g.Top == g.Ceiling {
+		return g.BidLimits[i] >= g.Top && !slices.ContainsFunc(g.Bids, func(b Bid) bool { return b.Team == i && b.Amount == g.Top })
 	}
-	return (len(g.Bids) == 0 || g.Bids[len(g.Bids)-1].Team != i) && g.Balances[i] >= g.nextBid()
+	return (len(g.Bids) == 0 || g.Bids[len(g.Bids)-1].Team != i) && g.BidLimits[i] >= g.nextBid()
 }
 func (g Game) nextBid() int {
 	s := g.Question.Settings
 	if g.Top == 0 {
 		return s.MinBid
 	}
-	return min(g.Top+s.Step, s.MaxBid)
+	return min(g.Top+s.Step, g.Ceiling)
 }
 func (g *Game) bid(ctx game.Context, amount int) error {
 	s := g.Question.Settings
-	if ctx.Now >= g.Deadline || !g.canBid(ctx.Team) || amount < g.nextBid() || amount > min(g.Balances[ctx.Team], s.MaxBid) || (amount-s.MinBid)%s.Step != 0 {
+	if ctx.Now >= g.Deadline || !g.canBid(ctx.Team) || amount < g.nextBid() || amount > g.BidLimits[ctx.Team] || (amount-s.MinBid)%s.Step != 0 {
 		return game.Invalid
 	}
-	if g.Top != s.MaxBid {
+	if g.Top != g.Ceiling {
 		extend := ctx.Now + int64(s.ExtensionSeconds)*1000
-		if amount == s.MaxBid || extend > g.Deadline {
+		if amount == g.Ceiling || extend > g.Deadline {
 			g.Deadline = min(extend, g.HardStop)
 		}
 	}
@@ -148,9 +190,8 @@ func (g *Game) Expire(now int64) bool {
 		g.finish(false, false)
 		return true
 	}
-	// Random traversal gives an unbiased last tie-break after wins and score.
-	for _, j := range rand.Perm(len(g.Bids)) {
-		b := g.Bids[j]
+	// Bid order breaks a tie when prior wins and entry scores are equal.
+	for _, b := range g.Bids {
 		if b.Amount != g.Top {
 			continue
 		}
@@ -236,7 +277,22 @@ func (g Game) Points() ([]int, error) {
 	if g.Cashed || len(g.History) == 0 || g.ID != "" && g.Phase != "results" {
 		return nil, game.Invalid
 	}
-	return slices.Clone(g.Balances), nil
+	return g.payouts(), nil
+}
+
+// Spendable balances stay uncapped. Only the final scoreboard award is tapered.
+func (g Game) payouts() []int {
+	p := slices.Clone(g.Balances)
+	if g.BaseBid == 0 {
+		return p
+	}
+	full := g.OpeningBank + g.BaseBid
+	for i, b := range p {
+		if b > full {
+			p[i] = full + min(g.BaseBid, (b-full)/4)
+		}
+	}
+	return p
 }
 func (g Game) Analytics(p []int) game.View {
 	return game.View{"questionId": "bank", "transactions": g.History, "points": p}
@@ -244,6 +300,7 @@ func (g Game) Analytics(p []int) game.View {
 func (g Game) Snapshot(ctx game.Context) game.View {
 	v, d := g.View(ctx)
 	v["balances"] = g.Balances
+	v["payouts"] = g.payouts()
 	v["cashed"] = g.Cashed
 	v["settlementId"] = g.RoundID()
 	if ctx.Role == "host" {
@@ -261,7 +318,8 @@ func (g Game) Snapshot(ctx game.Context) game.View {
 	d["bids"] = g.Bids
 	d["nextBid"] = g.nextBid()
 	d["step"] = s.Step
-	d["maxBid"] = s.MaxBid
+	d["maxBid"] = g.Ceiling
+	d["bidLimits"] = g.BidLimits
 	d["canBid"] = g.canBid(ctx.Team)
 	d["solvent"] = g.solvent()
 	if g.Phase == "auction" {

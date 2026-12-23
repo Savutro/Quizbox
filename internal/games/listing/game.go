@@ -2,6 +2,7 @@ package listing
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -135,22 +136,27 @@ func (g *Game) count(i int) int {
 	return n
 }
 
-func (g *Game) placement(higher, tied int) int {
+func (g *Game) maximum() float64 {
 	maximum := g.Question.MaxPoints
 	if maximum == 0 {
 		maximum = 300
 	}
+	return float64(maximum)
+}
+func (g *Game) placement(higher, tied int) float64 {
+	maximum := g.maximum() / 4
 	n := len(g.Drafts) - 1
 	if n == 0 {
 		return maximum
 	}
-	return (maximum*(2*(n-higher)-tied+1) + n) / (2 * n)
+	return maximum * float64(2*(n-higher)-tied+1) / float64(2*n)
 }
 func (g *Game) rank(i int) (int, int) {
 	n := g.count(i)
-	higher, tied := 0, 0
+	higher, tied, best := 0, 0, n
 	for j := range g.Drafts {
 		v := g.count(j)
+		best = max(best, v)
 		if v > n {
 			higher++
 		} else if v == n {
@@ -160,7 +166,8 @@ func (g *Game) rank(i int) (int, int) {
 	if n <= 0 {
 		return higher + 1, 0
 	}
-	return higher + 1, g.placement(higher, tied)
+	performance := 0.75 * g.maximum() * float64(n) / float64(best)
+	return higher + 1, int(math.Round(performance + g.placement(higher, tied)))
 }
 
 func (g *Game) Points() ([]int, error) {
@@ -244,7 +251,7 @@ func (g *Game) Snapshot(ctx game.Context) game.View {
 	p := make([]int, len(g.Drafts))
 	n := 0
 	for i := range p {
-		p[i] = g.placement(i, 1)
+		p[i] = int(math.Round(g.placement(i, 1)))
 		if g.Phase != "active" {
 			submitted[i] = true
 			n++

@@ -3,14 +3,7 @@ import { requireString } from "../../validation";
 export function validate(config: QuizConfig) {
   const g = config.games.bluff!;
   if (!g?.questions?.length) throw new Error("Bluff · questions");
-  for (const k of [
-    "timeLimitSeconds",
-    "voteSeconds",
-    "correctPoints",
-    "guessPoints",
-    "foolPoints",
-    "foolCap",
-  ] as const)
+  for (const k of ["timeLimitSeconds", "voteSeconds", "correctPoints", "guessPoints", "foolCap"] as const)
     if (!Number.isInteger(g[k]) || g[k] < 1) throw new Error("Bluff · " + k);
   const ids = new Set<string>();
   for (const q of g.questions) {

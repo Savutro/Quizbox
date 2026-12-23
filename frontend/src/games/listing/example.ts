@@ -1,3 +1,4 @@
+import { word } from "../words";
 import { tr } from "../../i18n.js";
 import type * as Api from "../../contracts";
 import { element } from "../../display/dom";
@@ -21,7 +22,11 @@ export default function listingRulesExample(example: Api.Example) {
     item.append(element("strong", "", answer), element("span", "", label));
     answers.append(item);
   });
-  const summary = element("strong", "display-rules-example-summary", tr("2 gültige Begriffe"));
+  const summary = element(
+    "strong",
+    "display-rules-example-summary",
+    tr("2 gültige Begriffe") + " · " + word("rankBonus"),
+  );
   const podium = element("div", "display-rules-example-podium");
   example.placementPoints.forEach((points, index) => {
     const place = element("div", `place-${index + 1}`);

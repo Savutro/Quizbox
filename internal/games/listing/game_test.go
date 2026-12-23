@@ -10,7 +10,7 @@ import (
 func TestTieAndPenalty(t *testing.T) {
 	g := Game{Round: game.Round{Phase: "results"}, Drafts: [][]string{{"A"}, {"B"}, {"C"}}, Decisions: map[string]int{"t0-i0": 1, "t1-i0": 1, "t2-i0": -1}}
 	got, err := g.Points()
-	if err != nil || !slices.Equal(got, []int{225, 225, 0}) {
+	if err != nil || !slices.Equal(got, []int{281, 281, 0}) {
 		t.Fatal(got)
 	}
 }
@@ -61,4 +61,16 @@ func TestSubmissionLifecycle(t *testing.T) {
 	}
 	apply(game.Command{Action: "confirm-distribution"})
 	apply(game.Command{Action: "close"})
+}
+
+func TestCloseSecond(t *testing.T) {
+	g := Game{Round: game.Round{Phase: "results"}, Drafts: [][]string{make([]string, 5), make([]string, 4)}, Decisions: map[string]int{}}
+	for i, list := range g.Drafts {
+		for j := range list {
+			g.Decisions[itemID(i, j)] = 1
+		}
+	}
+	if p, err := g.Points(); err != nil || !slices.Equal(p, []int{300, 180}) {
+		t.Fatal(p, err)
+	}
 }

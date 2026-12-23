@@ -105,3 +105,43 @@ func TestSmallAuction(t *testing.T) {
 		t.Fatal("sole bidder", err)
 	}
 }
+
+func TestDuelLeverageAndCashOut(t *testing.T) {
+	var g Game
+	a := game.Context{Teams: []string{"A", "B"}}
+	b := a
+	b.Team = 1
+	q := game.Question{TimeLimitSeconds: 20, Settings: game.Settings{Bank: 500, MinBid: 50, Step: 50, MaxBid: 300, ExtensionSeconds: 5, AnswerSeconds: 20}}
+	for i, limit := range []int{300, 450, 300} {
+		q.ID = []string{"a", "b", "c"}[i]
+		if err := g.start(a, q); err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(g.BidLimits, []int{limit, 300}) || g.bid(a, limit+50) == nil || g.bid(a, limit) != nil {
+			t.Fatal(g.BidLimits)
+		}
+		if err := g.bid(b, 300); (err == nil) != (limit == 300) {
+			t.Fatal("matching", err)
+		}
+		g.Expire(g.Deadline)
+		want := []int{0, 0, 1}[i]
+		if g.Winner != want {
+			t.Fatalf("round %d winner %d", i, g.Winner)
+		}
+		g.finish(true, false)
+		if err := g.Apply(a, game.Command{Action: "next", RoundID: g.ID}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p, err := g.Points()
+	if err != nil || !slices.Equal(g.Balances, []int{1250, 800}) || !slices.Equal(p, []int{912, 800}) || !slices.Equal(p, g.Snapshot(a)["payouts"].([]int)) {
+		t.Fatal(g.Balances, p, err)
+	}
+}
+
+func TestPayoutBounds(t *testing.T) {
+	g := Game{OpeningBank: 500, BaseBid: 300, Balances: []int{0, 200, 500, 800, 1000, 2000, 5000}}
+	if p := g.payouts(); !slices.Equal(p, []int{0, 200, 500, 800, 850, 1100, 1100}) {
+		t.Fatal(p)
+	}
+}

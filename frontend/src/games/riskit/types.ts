@@ -8,6 +8,7 @@ export interface Auction extends TimedRound {
   top: number;
   nextBid: number;
   maxBid: number;
+  bidLimits: number[];
   step: number;
   winner: number;
   canBid?: boolean;
@@ -17,6 +18,7 @@ export interface Auction extends TimedRound {
 }
 export interface Risk extends Table<Auction> {
   balances: number[] | null;
+  payouts: number[] | null;
   cashed: boolean;
   settlementId: string;
 }

@@ -11,7 +11,7 @@ export const mount = phone("riskit", (area, s, team, send) => {
   if (r?.phase === "auction" && s.balances) {
     const bank = s.balances[team];
     if (s.controller && r.canBid) {
-      const last = r.nextBid + Math.floor((Math.min(bank, r.maxBid) - r.nextBid) / r.step) * r.step;
+      const last = r.bidLimits[team];
       const bid = (amount: number) => {
         if (amount !== bank || confirm(word("allin"))) void send("bid", { amount });
       };

@@ -124,9 +124,8 @@
       "timeLimitSeconds": 60,
       "voteSeconds": 25,
       "correctPoints": 300,
-      "guessPoints": 200,
-      "foolPoints": 100,
-      "foolCap": 300,
+      "guessPoints": 150,
+      "foolCap": 150,
       "questions": [
         {
           "id": "bluff-1",

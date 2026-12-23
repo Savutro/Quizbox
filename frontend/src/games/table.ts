@@ -36,11 +36,18 @@ export function heading(area: HTMLElement, r: TimedRound, caption: string, text:
   }
   area.append(head);
 }
-export function teamCards(area: HTMLElement, names: string[], values: number[], selected = -1) {
+export function teamCards(
+  area: HTMLElement,
+  names: string[],
+  values: number[],
+  selected = -1,
+  detail?: (i: number) => string,
+) {
   const grid = el("div", "table-grid");
   names.forEach((name, i) => {
     const team = el("div", "table-tile" + (i === selected ? " leading" : ""));
     team.append(el("small", "", name), el("strong", "", String(values[i])));
+    if (detail) team.append(el("small", "", detail(i)));
     grid.append(team);
   });
   area.append(grid);

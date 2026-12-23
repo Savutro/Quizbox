@@ -81,7 +81,7 @@ export default function orderingScoringExample(example: Api.Example) {
       " / " +
       total +
       " · " +
-      tr("{1} Punkte", formatInteger(Math.round((correctCount * example.maxPoints) / total))),
+      tr("{1} Punkte", formatInteger(Math.round((correctCount / total) ** 2 * example.maxPoints))),
   );
   content.append(heading, rows, evaluation, result);
   screen.append(content);

@@ -10,7 +10,7 @@ import (
 )
 
 func TestPoints(t *testing.T) {
-	for mode, want := range map[string]int{"exact": 100, "relative": 200} {
+	for mode, want := range map[string]int{"exact": 33, "relative": 133} {
 		g := Game{}
 		host := game.Context{Viewer: game.Viewer{Role: "host"}, Groups: [][]string{{"device"}}, Teams: []string{"A"}}
 		if err := g.Apply(host, game.Command{Action: "start", Question: game.Question{ID: "q", Items: []string{"A", "B", "C"}, ScoringMode: mode, MaxPoints: 300, TimeLimitSeconds: 30}}); err != nil {
@@ -42,7 +42,7 @@ func TestPoints(t *testing.T) {
 			t.Fatalf("%s %v", mode, got)
 		}
 		event := g.Analytics(got)
-		if event["totalUnits"] != 3 || event["teams"].([]game.View)[0]["correctUnits"] != want/100 {
+		if event["totalUnits"] != 3 || event["teams"].([]game.View)[0]["correctUnits"] != map[string]int{"exact": 1, "relative": 2}[mode] {
 			t.Fatal(event)
 		}
 		if err := g.Apply(host, game.Command{Action: "confirm-distribution"}); err != nil {

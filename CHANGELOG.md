@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2 - 2026-12-23
+
+### Feature
+
+- **points:** add new point scaling for most modules to balance gameplay for any group size (`bc9ed9d`)
+- further streamline views and separate main lang from translated prompts (`2d9a7c9`)
+- **design:** unify design over all modules and the icons (`3037fd9`)
+- **modules:** update module scoring and beviour, also add 2 new modules (`ad2c86d`)
+
 ## 0.2.1 - 2026-12-21
 
 ### Feature

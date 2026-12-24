@@ -1,3 +1,4 @@
+import { word } from "../words";
 import { tr } from "../../i18n.js";
 import type * as Api from "../../contracts";
 import { element } from "../../display/dom";
@@ -8,7 +9,7 @@ export default function syncRulesExample(example: Api.Example) {
     "sync",
     tr("SYNC UP · BEISPIEL"),
     tr("Wer organisiert am ehesten einen Quizabend?"),
-    tr("Alle wählen heimlich eine Person aus dem eigenen Team."),
+    word("roomRule"),
   );
   const votes = element("div", "display-rules-example-votes");
   ["Lea", "Noah", "Mia"].forEach((name) => {

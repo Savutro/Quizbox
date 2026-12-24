@@ -1,3 +1,4 @@
+import { addTally, modeTitle, participant, representatives } from "./room";
 import { setQuizText } from "../../quiz-text";
 import { word } from "../words";
 import { tr } from "../../i18n.js";
@@ -47,13 +48,13 @@ function button(
 }
 
 function participantName(id: string) {
-  return syncState.participants.find((item) => item.id === id)?.name || tr("Keine Auswahl");
+  return participant(syncState, id);
 }
 
 function renderLobby() {
   const connected = new Set(syncState.connectedParticipantIds || []);
   statusLine.textContent = word("minimum");
-  let ready = true;
+  const ready = syncState.votingMode !== "pending";
   const teams = document.createElement("div");
   teams.className = "sync-roster";
   syncState.syncTeams.forEach((team) => {
@@ -82,10 +83,6 @@ function renderLobby() {
       row.append(name, remove);
       card.append(row);
     });
-    if (members.length < 2) {
-      ready = false;
-      card.append(word("minimum"));
-    }
     teams.append(card);
   });
   const actions = document.createElement("div");
@@ -123,7 +120,10 @@ async function confirmDeleteParticipant(
 }
 
 function renderOverview() {
-  statusLine.textContent = tr("Wählt den nächsten Prompt oder beendet Sync Up.");
+  statusLine.textContent =
+    syncState.votingMode === "room"
+      ? word("roomScore")
+      : tr("Wählt den nächsten Prompt oder beendet Sync Up.");
   const layout = document.createElement("div");
   layout.className = "sync-overview";
   const prompts = document.createElement("div");
@@ -218,6 +218,11 @@ function renderActive(round: Api.SyncRound) {
     button(tr("Runde abbrechen"), "danger-button", confirmCancel),
   );
   panel.replaceChildren(prompt, timer, actions);
+  if (syncState.votingMode === "room") {
+    const voters = document.createElement("p");
+    voters.textContent = representatives(syncState, round);
+    panel.prepend(voters);
+  }
   content.replaceChildren(panel);
 }
 
@@ -263,7 +268,9 @@ function renderResults(round: Api.SyncRound) {
       button(tr("Frage abbrechen"), "danger-button", confirmCancel),
     );
   }
-  content.replaceChildren(heading, resultTeams(round), actions);
+  content.replaceChildren(heading);
+  addTally(content, syncState, round);
+  content.append(resultTeams(round), actions);
 }
 
 async function confirmCancel(trigger: HTMLButtonElement) {
@@ -287,6 +294,7 @@ async function distribute() {
 
 function render(snapshot: Api.Sync) {
   syncState = snapshot;
+  root.querySelector(".sync-heading h1")!.textContent = modeTitle(syncState);
   rulesButton.hidden = Boolean(syncState.round);
   root.querySelector<HTMLElement>(".sync-heading")!.hidden = false;
   if (syncState.round?.phase === "prepared") renderPrepared(syncState.round);

@@ -586,3 +586,63 @@ test("manage a saved quiz with the host dialogs", async ({ page }) => {
   await page.locator("#confirmation-dialog-confirm").click();
   await expect(saved).toHaveCount(0);
 });
+
+test("solo roster rotates one voter per team and offers the whole room", async ({ page, request }) => {
+  const name = "sync-room";
+  const post = async (path: string, data: object) => {
+    const res = await request.post("/api/v1/" + path, { data });
+    expect(res.ok(), await res.text()).toBe(true);
+    return res.json();
+  };
+  const host = (type: string, payload: object) => post("commands", { type, payload, instanceName: name });
+  const snapshot = async () => await (await request.get("/api/v1/snapshot")).json();
+  await post("instances", { name, variationId: "beispiel-quiz" });
+  await host("initialize", { teams: [{ name: "Solo" }, { name: "Group" }] });
+  await host("team-lobby", { action: "lock" });
+  await host("session", {
+    action: "begin",
+    revision: 0,
+    usedTiles: [],
+    shownRuleGameIds: [],
+    revealVisitedGameIds: [],
+  });
+  const teamsRevision = (await snapshot()).roster.teamsRevision;
+  await Promise.all(
+    Array.from({ length: 50 }, async (_, i) => {
+      const deviceId = "room-phone-" + i;
+      await post("player/commands", {
+        type: "team-lobby",
+        payload: { deviceId, action: "select", teamIndex: i === 0 ? 0 : 1 },
+      });
+      await post("player/commands", {
+        type: "sync",
+        payload: { deviceId, action: "register", name: "Person " + i, teamsRevision },
+      });
+    }),
+  );
+  await host("sync", { action: "lock-roster" });
+  await host("presentation", { screen: "sync" });
+  await host("sync", { action: "prepare", question: { id: "quizabend-planen" } });
+  const prepared = (await snapshot()).sync;
+  expect(prepared.votingMode).toBe("room");
+  expect(prepared.round.timeLimitSeconds).toBe(15);
+  expect(prepared.round.activeIds.map((ids: string[]) => ids.length)).toEqual([1, 1]);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.addInitScript((revision) => {
+    localStorage.setItem("quiz-buzzer-device", "room-phone-0");
+    localStorage.setItem("quiz-buzzer-team", JSON.stringify({ index: 0, revision }));
+  }, teamsRevision);
+  await page.goto("/player");
+  await host("sync", { action: "start", timeLimitSeconds: 60 });
+  const choices = page.locator(".sync-account-choice");
+  await expect(choices).toHaveCount(50);
+  await choices.last().click();
+  await expect(choices.last()).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(choices.last()).toHaveAttribute("aria-pressed", "true");
+  const active = (await snapshot()).sync.round;
+  expect(active.submittedCount).toBe(1);
+  expect(active.voteCounts).toBeUndefined();
+  expect(active.favouriteIds).toBeUndefined();
+  expect((await request.delete("/api/v1/instances/" + name)).ok()).toBe(true);
+});

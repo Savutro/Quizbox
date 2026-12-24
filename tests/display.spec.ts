@@ -134,3 +134,50 @@ test("display tries autoplay and respects a manual mute after unlocking", async 
   await page.mouse.click(40, 40);
   await expect(audio).toHaveAttribute("aria-pressed", "false");
 });
+
+test("drumroll stops at the winner and when leaving an unfinished finale", async ({ page }) => {
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      if (this.src.endsWith("/drumroll-loop.mp3")) {
+        const mark = () => (document.documentElement.dataset.drumroll = this.paused ? "off" : "on");
+        this.onplaying = mark;
+        this.onpause = mark;
+      }
+      return play.call(this);
+    };
+  });
+  let show!: (screen: string, count: number) => void;
+  await page.routeWebSocket("**/api/v1/live?role=display", (ws) => {
+    let version = 0;
+    show = (screen, revealedCount) =>
+      ws.send(
+        JSON.stringify({
+          type: "snapshot",
+          data: {
+            roster: { teams: [] },
+            teamLobby: { teams: [] },
+            presentation: {
+              screen,
+              version: ++version,
+              serverSessionId: "final",
+              teams: [],
+              games: [],
+              steps: [{ kind: "podium", rank: 1, score: 100, names: "A" }],
+              revealedCount,
+            },
+          },
+        }),
+      );
+    show("victory", 0);
+  });
+  await page.goto("/display");
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-drumroll", "on");
+  show("victory", 1);
+  await expect(html).toHaveAttribute("data-drumroll", "off");
+  show("victory", 0);
+  await expect(html).toHaveAttribute("data-drumroll", "on");
+  show("hub", 0);
+  await expect(html).toHaveAttribute("data-drumroll", "off");
+});

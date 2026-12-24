@@ -3,23 +3,10 @@ import { setCountdown } from "../../components/timer";
 import type { AnimationContext, SceneContext } from "../../display/modules";
 import { element } from "../../display/dom.js";
 import { formatInteger } from "../../format-number.js";
-import type { GameState, TimedRound } from "../../display/types.js";
-interface Round extends TimedRound {
-  activeIds: string[][];
-  submittedCount: number;
-  results: {
-    syncTeamId: string;
-    synced: boolean;
-    points: number;
-    votes: { participantId: string; selectedParticipantId: string }[];
-  }[];
-}
-interface SyncState extends GameState<Round> {
-  rosterLocked: boolean;
-  connectedParticipantIds?: string[];
-  syncTeams: { id: string; name: string }[];
-  participants: { id: string; name: string; syncTeamId: string }[];
-}
+import type { Sync } from "../../contracts";
+import { addTally, modeTitle, participant, representatives } from "./room";
+import { word } from "../words";
+type SyncState = Omit<Sync, "connectedParticipantIds" | "selfParticipantId">;
 export function sync(syncState: SyncState) {
   const screen = element("section", "display-screen module-surface sync display-sync");
   const round = syncState?.round;
@@ -29,12 +16,11 @@ export function sync(syncState: SyncState) {
   const content = element("main", "");
   status.setAttribute("aria-live", "polite");
   content.id = "sync-content";
-  heading.append(element("h1", "", "Sync Up"), status);
+  heading.append(element("h1", "", syncState ? modeTitle(syncState) : "Sync Up"), status);
   shell.append(heading, content);
   screen.append(shell);
 
   if (!syncState?.rosterLocked) {
-    const connected = new Set(syncState?.connectedParticipantIds || []);
     status.textContent = tr("Alle Mitspielenden wählen auf dem Handy ihr Team und tragen ihren Namen ein.");
     const teams = element("div", "sync-roster");
     syncState?.syncTeams.forEach((team) => {
@@ -42,18 +28,15 @@ export function sync(syncState: SyncState) {
       card.append(element("h2", "", team.name));
       const members = syncState.participants.filter((person) => person.syncTeamId === team.id);
       if (!members.length) card.append(element("p", "", tr("Noch niemand registriert")));
-      members.forEach((person) =>
-        card.append(
-          element("div", `sync-roster-person${connected.has(person.id) ? " connected" : ""}`, person.name),
-        ),
-      );
+      members.forEach((person) => card.append(element("div", "sync-roster-person", person.name)));
       teams.append(card);
     });
     content.append(teams);
     return screen;
   }
   if (!round) {
-    status.textContent = tr("Warten auf den nächsten Prompt");
+    status.textContent =
+      syncState.votingMode === "room" ? word("roomScore") : tr("Warten auf den nächsten Prompt");
     return screen;
   }
   if (!["results", "distributed"].includes(round.phase)) {
@@ -62,6 +45,7 @@ export function sync(syncState: SyncState) {
         ? tr("{1} von {2} Antworten gewählt", round.submittedCount, round.activeIds.flat().length)
         : "";
     const panel = element("section", "sync-prompt-panel");
+    if (syncState.votingMode === "room") panel.append(element("p", "", representatives(syncState, round)));
     panel.append(element("h2", "", round.prompt));
     const timer = element("output", "sync-host-timer");
     setCountdown(
@@ -77,6 +61,7 @@ export function sync(syncState: SyncState) {
   }
   heading.hidden = true;
   content.append(element("h2", "sync-result-prompt", round.prompt));
+  addTally(content, syncState, round);
   const teams = element("div", "sync-result-teams");
   round.results.forEach((result) => {
     const card = element("section", `sync-result-team${result.synced ? " synced" : ""}`);
@@ -86,10 +71,8 @@ export function sync(syncState: SyncState) {
       element("strong", "sync-result-points", `+${formatInteger(result.points)}`),
     );
     result.votes.forEach((vote) => {
-      const voter = syncState.participants.find((person) => person.id === vote.participantId)?.name || "?";
-      const selected =
-        syncState.participants.find((person) => person.id === vote.selectedParticipantId)?.name ||
-        tr("Keine Auswahl");
+      const voter = participant(syncState, vote.participantId);
+      const selected = participant(syncState, vote.selectedParticipantId);
       card.append(element("div", "sync-result-vote", `${voter} → ${selected}`));
     });
     teams.append(card);

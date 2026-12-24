@@ -22,13 +22,11 @@ import {
   gameMusic,
   playCue,
   rampAudio,
-  playWinnerFanfare,
+  syncVictorySounds,
+  suspendVictorySounds,
   setDisplaySoundBlockedHandler,
   setDisplaySoundSettings,
   setDisplaySoundsEnabled,
-  startVictoryDrumroll,
-  stopVictoryDrumroll,
-  stopVictorySounds,
   syncBackgroundMusic,
   unlockDisplaySounds,
 } from "./display-sounds.js";
@@ -48,6 +46,8 @@ let sceneAudioSource: string | null = null;
 let lastSceneAudioCommandId: string | null = null;
 let pendingSceneAudioCommand: Api.AudioCommand | null = null;
 let displayAudioEnabled = true;
+let audioUnlockPending = false;
+let displayConnected = false;
 let audioInteractionRequired = false;
 let resumeSceneAudioAfterEnable = false;
 let presentation: Api.Presentation;
@@ -372,8 +372,10 @@ setDisplaySoundBlockedHandler(requireAudioInteraction);
 setDisplaySoundsEnabled(true);
 
 async function enableAudioFromInteraction() {
-  if (displayAudioEnabled) return;
+  if (displayAudioEnabled || audioUnlockPending) return;
+  audioUnlockPending = true;
   await unlockDisplaySounds();
+  audioUnlockPending = false;
   displayAudioEnabled = true;
   audioInteractionRequired = false;
   setDisplaySoundsEnabled(true);
@@ -387,11 +389,7 @@ async function enableAudioFromInteraction() {
     }
     resumeSceneAudioAfterEnable = false;
   }
-  const winnerIndex =
-    presentation?.screen === "victory"
-      ? (presentation.steps?.findIndex((step) => step.kind === "podium" && step.rank === 1) ?? -1)
-      : -1;
-  if (winnerIndex >= 0 && presentation.revealedCount <= winnerIndex) startVictoryDrumroll();
+  if (displayConnected && presentation) syncVictorySounds(presentation, presentation);
   syncDisplayBackgroundMusic();
 }
 
@@ -479,33 +477,6 @@ function scoreHistory() {
   const screen = element("section", "display-screen display-score-history");
   screen.append(createScoreHistoryChart(presentation.teams, presentation.scoreHistory));
   return screen;
-}
-
-function syncVictorySounds(
-  previousPresentation: Api.Presentation | null,
-  nextPresentation: Api.Presentation,
-  initial = false,
-) {
-  if (nextPresentation?.screen !== "victory") {
-    if (previousPresentation?.screen === "victory") stopVictorySounds();
-    return;
-  }
-  const winnerIndex =
-    nextPresentation.steps?.findIndex((step) => step.kind === "podium" && step.rank === 1) ?? -1;
-  if (winnerIndex < 0) return;
-  const winnerRevealed = nextPresentation.revealedCount > winnerIndex;
-  const previousWinnerIndex =
-    previousPresentation?.screen === "victory"
-      ? (previousPresentation.steps?.findIndex((step) => step.kind === "podium" && step.rank === 1) ?? -1)
-      : -1;
-  const winnerWasRevealed =
-    previousWinnerIndex >= 0 && previousPresentation!.revealedCount > previousWinnerIndex;
-
-  if (winnerRevealed) stopVictoryDrumroll();
-  else startVictoryDrumroll();
-  if (!initial && previousPresentation?.screen === "victory" && !winnerWasRevealed && winnerRevealed) {
-    playWinnerFanfare();
-  }
 }
 
 function sceneKey() {
@@ -811,7 +782,8 @@ async function drainPresentationQueue() {
       const previousPresentation = presentation;
       presentation = nextPresentation;
       setDisplaySoundSettings(presentation.audioSettings);
-      syncVictorySounds(previousPresentation, nextPresentation, previousPresentation === null);
+      if (displayConnected && !presentationQueue.length)
+        syncVictorySounds(previousPresentation, nextPresentation);
       handleSceneAudioCommand();
       render();
       if (plan) {
@@ -845,6 +817,8 @@ function receivePresentation(nextPresentation: Api.Presentation) {
 }
 
 function setDisplayConnection(connected: boolean) {
+  displayConnected = connected;
+  if (!connected) suspendVictorySounds();
   connection.textContent = connected
     ? tr("Verbunden")
     : tr("Verbindung zur Spielleitung wird wiederhergestellt…");
@@ -871,6 +845,8 @@ const liveConnection = connectDisplaySession({
     if (module?.update) module.update(root, { presentation, snapshot });
     syncDisplayBackgroundMusic(immediate);
     const presentationQueued = receivePresentation(snapshot.presentation);
+    if (!presentationQueued && !displayScoreAnimationActive && presentation?.screen === "victory")
+      syncVictorySounds(presentation, presentation);
     if (!presentationQueued && gameStateChanged && !displayScoreAnimationActive) render();
   },
 });
@@ -886,4 +862,8 @@ window.addEventListener("resize", () => {
   fitModuleScene(root.querySelector(".display-screen"));
   if (presentation) displayModule(presentation.screen)?.module.resize?.(root, presentation);
 });
-window.addEventListener("pagehide", () => liveConnection.close());
+window.addEventListener("pagehide", () => {
+  displayConnected = false;
+  suspendVictorySounds();
+  liveConnection.close();
+});

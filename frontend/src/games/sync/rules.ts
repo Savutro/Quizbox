@@ -13,9 +13,13 @@ export function rules(gameId: string, title: string, config: QuizConfig) {
     title,
     summary: tr("Wie gut seid ihr als Team auf derselben Wellenlänge?"),
     steps: [
-      word("rotate"),
-      tr("Alle wählen heimlich eine Person aus dem eigenen Team."),
-      word("pairs") + " " + word("max") + " " + formatPoints(game.maxPoints),
+      tr("Alle wählen heimlich eine Person aus dem eigenen Team.") +
+        " " +
+        word("rotate") +
+        " " +
+        word("pairs"),
+      word("roomRule"),
+      word("roomScore") + " · " + word("max") + " " + formatPoints(game.maxPoints),
     ],
     graphic: {
       kind: graphic.kind,

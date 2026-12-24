@@ -8,3 +8,7 @@
 .sync-current-player { display: block; margin-bottom: .75rem; font-size: 1.1rem; text-align: center; }
 .sync-phone > h2 { text-align: center; }
 #sync-countdown { --clock-size: 4.6rem; margin: .5rem auto; border: .3rem solid var(--gold); border-radius: 50%; color: var(--gold); }
+.sync-account-choices.room { max-height: 45dvh; overflow-y: auto; grid-template-columns: repeat(2,minmax(0,1fr)); overscroll-behavior: contain; }
+.sync-account-choices.room h3 { grid-column: 1 / -1; margin: .4rem 0 0; color: var(--gold); }
+.sync-account-choice { overflow-wrap: anywhere; }
+.sync-account-choice.selected { outline: 2px solid var(--gold); outline-offset: -3px; }

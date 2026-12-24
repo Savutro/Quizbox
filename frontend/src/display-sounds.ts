@@ -152,7 +152,11 @@ export function setDisplaySoundBlockedHandler(handler: (error: unknown) => void)
 }
 
 export function unlockDisplaySounds() {
-  const audioElements = [...Object.values(sounds), ...Object.values(music).map(({ audio }) => audio)];
+  // Never prime the looping finale effect during ordinary audio unlock.
+  const audioElements = [
+    ...Object.values(sounds).filter((a) => a !== sounds.drumroll),
+    ...Object.values(music).map(({ audio }) => audio),
+  ];
   const unlocks = audioElements.map(async (audio) => {
     const wasMuted = audio.muted;
     audio.muted = true;
@@ -170,6 +174,7 @@ export function unlockDisplaySounds() {
 export function setDisplaySoundsEnabled(enabled: boolean) {
   soundsEnabled = Boolean(enabled);
   if (!soundsEnabled) {
+    stopDrumroll();
     clearTimeout(buzzerStopTimer);
     clearTimeout(duckRestoreTimer);
     musicDuck = 1;
@@ -199,6 +204,7 @@ export function setDisplaySoundSettings(settings: Api.AudioSettings) {
     return;
   channelSettings = next;
   if (!channelSettings.effectsEnabled) {
+    stopDrumroll();
     clearTimeout(buzzerStopTimer);
     Object.values(sounds).forEach((audio) => {
       audio.pause();
@@ -239,21 +245,66 @@ export const playPointSound = (points: number) =>
     ? (duckMusic(1100), playFromStart(points < 0 ? sounds.pointsNegative : sounds.pointsPositive))
     : Promise.resolve();
 
-export function startVictoryDrumroll() {
-  if (!soundsEnabled || !channelSettings.effectsEnabled) return Promise.resolve();
-  if (!sounds.drumroll.paused) return Promise.resolve();
-  return playFromStart(sounds.drumroll);
-}
+// A single continuous wait for first place has one budget, even when
+// presentation updates, reconnects or mute toggles interrupt playback.
+const DRUMROLL_LIMIT = 20_000;
+let drumrollDeadline = 0;
+let drumrollTimer: number | undefined;
+let drumrollGeneration = 0;
 
-export function stopVictoryDrumroll() {
+function stopDrumroll() {
+  ++drumrollGeneration;
+  clearTimeout(drumrollTimer);
+  drumrollTimer = undefined;
   sounds.drumroll.pause();
   sounds.drumroll.currentTime = 0;
 }
 
-export const playWinnerFanfare = () => playFromStart(sounds.winner);
-
-export function stopVictorySounds() {
-  stopVictoryDrumroll();
+export function suspendVictorySounds() {
+  stopDrumroll();
   sounds.winner.pause();
   sounds.winner.currentTime = 0;
+}
+
+function podiumState(p?: Api.Presentation | null) {
+  if (p?.screen !== "victory") return "off";
+  const first = p.steps?.findIndex((step) => step.kind === "podium" && step.rank === 1) ?? -1;
+  if (first < 0) return "off";
+  return p.revealedCount > first ? "revealed" : "waiting";
+}
+
+export function syncVictorySounds(previous: Api.Presentation | null, current: Api.Presentation) {
+  const state = podiumState(current);
+  if (state !== "waiting") {
+    drumrollDeadline = 0;
+    if (state === "off") {
+      if (previous?.screen === "victory" || drumrollTimer !== undefined) suspendVictorySounds();
+      return;
+    }
+    stopDrumroll();
+    if (podiumState(previous) === "waiting") void playFromStart(sounds.winner);
+    return;
+  }
+  if (podiumState(previous) !== "waiting" || previous?.serverSessionId !== current.serverSessionId) {
+    suspendVictorySounds();
+    drumrollDeadline = 0;
+  }
+  if (!soundsEnabled || !channelSettings.effectsEnabled || drumrollTimer !== undefined) return;
+  const now = performance.now();
+  if (!drumrollDeadline) drumrollDeadline = now + DRUMROLL_LIMIT;
+  if (now >= drumrollDeadline) return;
+  const generation = ++drumrollGeneration;
+  drumrollTimer = window.setTimeout(stopDrumroll, drumrollDeadline - now);
+  const audio = sounds.drumroll;
+  audio.currentTime = 0;
+  void audio
+    .play()
+    .then(() => {
+      if (generation !== drumrollGeneration && drumrollTimer === undefined) audio.pause();
+    })
+    .catch((error) => {
+      if (generation !== drumrollGeneration) return;
+      stopDrumroll();
+      reportFailure(error);
+    });
 }

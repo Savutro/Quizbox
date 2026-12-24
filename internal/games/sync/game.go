@@ -73,7 +73,7 @@ func (g *Game) player(ctx game.Context, c command) error {
 	}
 	id := g.Devices[ctx.Device]
 	if c.Action == "vote" {
-		if g.Phase != "active" || ctx.Now >= g.Deadline || c.RoundID != g.ID || !g.Rotation.Has(ctx.Team, id) || !g.Rotation.Has(ctx.Team, c.SelectedParticipantID) {
+		if g.Phase != "active" || ctx.Now >= g.Deadline || c.RoundID != g.ID || !g.Rotation.Has(ctx.Team, id) || !g.canSelect(ctx.Team, c.SelectedParticipantID) {
 			return game.Stale
 		}
 		g.Votes[id] = c.SelectedParticipantID
@@ -108,21 +108,40 @@ type command struct {
 	TimeLimitSeconds                           int
 }
 
-func (g *Game) groups(ctx game.Context) ([][]string, error) {
-	groups := make([][]string, len(ctx.Teams))
-	if len(groups) == 0 {
-		return nil, game.Invalid
+// A locked roster cannot change, so reconnecting does not change the mode.
+func (g *Game) roster(size int) ([][]string, string) {
+	groups := make([][]string, size)
+	mode := "team"
+	if size == 0 || len(g.Members) < 2 {
+		return nil, "pending"
 	}
 	for i := range groups {
 		for _, m := range g.members(teamID(i)) {
 			groups[i] = append(groups[i], m.ID)
 		}
-		if len(groups[i]) < 2 {
-			return nil, game.Invalid
+		switch len(groups[i]) {
+		case 0:
+			return nil, "pending"
+		case 1:
+			mode = "room"
 		}
 	}
-	return groups, nil
+	return groups, mode
 }
+
+// In room mode exactly one voter occupies each team seat. The entire
+// registered roster remains selectable, including people between turns.
+func (g *Game) roomVote() bool {
+	return len(g.Rotation.Active) > 1 && len(g.Rotation.Active[0]) == 1
+}
+
+func (g *Game) canSelect(team int, id string) bool {
+	if !g.roomVote() {
+		return g.Rotation.Has(team, id)
+	}
+	return slices.ContainsFunc(g.Members, func(m Member) bool { return m.ID == id })
+}
+
 func (g *Game) Apply(ctx game.Context, base game.Command) error {
 	c := command{Command: base}
 	if err := base.Fields(&c); err != nil {
@@ -149,8 +168,8 @@ func (g *Game) Apply(ctx game.Context, base game.Command) error {
 			}
 		}
 	case "lock-roster":
-		if _, err := g.groups(ctx); err != nil {
-			return err
+		if _, mode := g.roster(len(ctx.Teams)); mode == "pending" {
+			return game.Invalid
 		}
 		g.Locked = true
 	case "unlock-roster":
@@ -159,14 +178,19 @@ func (g *Game) Apply(ctx game.Context, base game.Command) error {
 		}
 		g.Locked = false
 	case "prepare":
-		groups, err := g.groups(ctx)
-		if err != nil || !g.Locked {
+		groups, mode := g.roster(len(ctx.Teams))
+		if mode == "pending" || !g.Locked {
 			return game.Invalid
 		}
 		if err := g.Start(ctx, c.Question); err != nil {
 			return err
 		}
-		g.Rotation.Pick(groups, c.Question.MaxParticipants)
+		if mode == "room" {
+			g.Rotation.Pick(groups, 1)
+			g.Question.TimeLimitSeconds = 15
+		} else {
+			g.Rotation.Pick(groups, c.Question.MaxParticipants)
+		}
 		g.Phase = "prepared"
 		g.Deadline = 0
 		g.Votes = map[string]string{}
@@ -184,7 +208,11 @@ func (g *Game) Apply(ctx game.Context, base game.Command) error {
 		for _, m := range g.Members {
 			team, _ := strconv.Atoi(m.Team)
 			if m.Test && g.Rotation.Has(team, m.ID) {
-				g.Votes[m.ID] = g.Rotation.Active[team][0]
+				if g.roomVote() {
+					g.Votes[m.ID] = g.Members[0].ID
+				} else {
+					g.Votes[m.ID] = g.Rotation.Active[team][0]
+				}
 			}
 		}
 	default:
@@ -193,9 +221,36 @@ func (g *Game) Apply(ctx game.Context, base game.Command) error {
 	return nil
 }
 func (g Game) LocksTeams() bool { return g.Locked }
+
+// A single vote never makes a favourite, even when everyone picks differently.
+func (g *Game) roomTally() (map[string]int, int) {
+	counts := map[string]int{}
+	highest := 0
+	for _, ids := range g.Rotation.Active {
+		if target := g.Votes[ids[0]]; target != "" {
+			counts[target]++
+			highest = max(highest, counts[target])
+		}
+	}
+	return counts, highest
+}
+
 func (g *Game) results() ([]game.View, []int) {
 	results := []game.View{}
 	points := make([]int, len(g.Rotation.Active))
+	if g.roomVote() {
+		counts, highest := g.roomTally()
+		for i, ids := range g.Rotation.Active {
+			voter := ids[0]
+			target := g.Votes[voter]
+			hit := highest >= 2 && counts[target] == highest
+			if hit {
+				points[i] = g.Question.MaxPoints
+			}
+			results = append(results, game.View{"syncTeamId": teamID(i), "synced": hit, "points": points[i], "votes": []game.View{{"participantId": voter, "selectedParticipantId": target}}})
+		}
+		return results, points
+	}
 	for i, members := range g.Rotation.Active {
 		votes := []game.View{}
 		freq := map[string]int{}
@@ -230,6 +285,8 @@ func (g *Game) Points() ([]int, error) {
 
 func (g *Game) Snapshot(ctx game.Context) game.View {
 	v, d := g.View(ctx)
+	_, mode := g.roster(len(ctx.Teams))
+	v["votingMode"] = mode
 	v["participants"] = g.Members
 	teams := []Team{}
 	for i, name := range ctx.Teams {
@@ -256,6 +313,17 @@ func (g *Game) Snapshot(ctx game.Context) game.View {
 	d["maxPoints"] = g.Question.MaxPoints
 	if g.Phase == "results" || g.Phase == "distributed" {
 		d["results"], _ = g.results()
+		if g.roomVote() {
+			counts, highest := g.roomTally()
+			favourites := []string{}
+			for _, m := range g.Members {
+				if highest >= 2 && counts[m.ID] == highest {
+					favourites = append(favourites, m.ID)
+				}
+			}
+			d["voteCounts"] = counts
+			d["favouriteIds"] = favourites
+		}
 	}
 	return v
 }
@@ -265,5 +333,9 @@ func (g *Game) Analytics(points []int) game.View {
 	for i, p := range points {
 		teams[i] = game.View{"teamIndex": i, "syncTeamId": teamID(i), "synced": p == g.Question.MaxPoints, "points": p}
 	}
-	return game.View{"questionId": g.QuestionID, "prompt": g.Question.Prompt, "teams": teams}
+	mode := "team"
+	if g.roomVote() {
+		mode = "room"
+	}
+	return game.View{"votingMode": mode, "questionId": g.QuestionID, "prompt": g.Question.Prompt, "teams": teams}
 }

@@ -132,6 +132,8 @@ export interface SyncTeam {
 }
 export interface SyncRound extends TimedRound {
   activeIds: string[][];
+  favouriteIds?: string[];
+  voteCounts?: Record<string, number>;
   questionId: string;
   submittedCount: number;
   ownSelectionId?: string;
@@ -152,6 +154,7 @@ export type Ordering = RoundState<OrderRound>;
 export type Listing = RoundState<ListRound>;
 export interface Sync extends RoundState<SyncRound> {
   rosterLocked: boolean;
+  votingMode: "pending" | "team" | "room";
   syncTeams: SyncTeam[];
   participants: Member[];
   connectedParticipantIds: string[];

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0 - 2026-12-25
+
+### Fix
+
+- improve audio playback and add sync up 1 player support (`9b3c8bb`)
+
 ## 0.2.2 - 2026-12-23
 
 ### Feature
